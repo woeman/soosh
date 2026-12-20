@@ -102,3 +102,7 @@ h2 { margin: 0; font-size: 28px; font-weight: 700; }
 #title .titleTop { text-align: center; }
 #title .titleCard { gap: 10px; }
 .titleVeg { display: none; }
+
+/* A separate opening with its own progress. */
+.after-hours-entry { display: block; text-align: center; color: #5c351a; font-weight: 700; padding: 12px 8px; text-underline-offset: 3px; }
+.after-hours-entry:focus-visible { outline: 2px solid currentColor; border-radius: 6px; }

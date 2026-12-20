@@ -59,3 +59,15 @@ BRIEF.md          design brief
 To change the game, edit the files in `src/` and run `node build.mjs`. To check the rules and level balance: `node tests/bot.mjs 40`.
 
 All art is drawn in code for now, so there are no image files yet. The characters, names and setting are original.
+
+## After Hours
+
+Choose **Soosh: After Hours** on the title screen, or open [the After Hours entry](after-hours/index.html). This edition has the new 3D kitchen opening, a first carrot escape and a freezer follow-on. The chopping board sits fully on the walnut counter throughout the landing. You can skip the opening or turn it off in Settings. It streams a local 3.4 MB MP4 and goes directly to the puzzle if playback is unavailable.
+
+Classic Soosh is unchanged and keeps its existing local save. After Hours has separate saved progress, so its revised opening puzzles cannot overwrite classic stars or settings. The owner's previous private-site save remains with that site because browser saves are per site.
+
+To rebuild or test the After Hours edition:
+```sh
+node after-hours/build.mjs
+cd after-hours && node tests/opening.cjs && node tests/spatial-intro.cjs
+```
