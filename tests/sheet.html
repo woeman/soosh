@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><body style="margin:0;background:#2d3a6e"><canvas id=c width=1100 height=760></canvas>
+<script src="../src/logic.js"></script><script src="../src/art.js"></script>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+const moods=['scared','shock','squeeze','happy','hope','sleep'];
+const b=Art.board(4,1,90,[true,true,false,true],1);x.drawImage(b.canvas,700,620);
+for(let t=0;t<7;t++)moods.forEach((m,j)=>{x.save();x.translate(70+j*105,60+t*95);Art.piece(x,t,0,38,{mood:m,t:1.2,lx:0.5,ly:-0.3,tear:m=='scared'&&t%3==0,sweat:m=='scared'&&t%2==0,wob:1});x.restore();});
+[1,2,3,4].forEach((s,j)=>{x.save();x.translate(720+j*95,80);Art.piece(x,j,s,38,{mood:'scared',t:1});x.restore();});
+x.save();x.translate(760,250);Art.knife(x,220,0.5);x.restore();
+Art.frost(x,700,320,90,1,1);Art.frost(x,800,320,90,2,1);
+</script></body></html>

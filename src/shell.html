@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Soosh</title>
+<meta name="claude:search" content="A cute match-three puzzle game set on a sushi chopping board. Scared little fruit and vegetables with worried faces escape the board when three or more line up, while a sleepy chef goes back and forth to the cool room in short 3D scenes. Swap neighbours, make specials, and meet each level's goal in a set number of moves, or watch it play itself.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*@@STYLE@@*/
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv" aria-label="Game board"></canvas>
+  <canvas id="three" aria-hidden="true"></canvas>
+
+  <div id="hud" hidden>
+    <button class="round" id="menuBtn" aria-label="Pause">
+      <svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
+    </button>
+    <div id="goals"></div>
+    <div id="moves"><b id="movesN">20</b><span>moves</span></div>
+  </div>
+  <div id="score" hidden><span id="scoreN">0</span></div>
+  <button id="watchPill" hidden><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg><span>Watching · tap to play</span></button>
+  <button id="skip" hidden aria-label="Skip scene">Skip <svg viewBox="0 0 24 24"><path d="M6 6l7 6-7 6M13 6l7 6-7 6"/></svg></button>
+
+  <!-- title -->
+  <section class="screen" id="title">
+    <div class="titleTop">
+      <h1><span>S</span><span>o</span><span>o</span><span>s</span><span>h</span></h1>
+    </div>
+    <div class="titleCard">
+      <div class="titleVeg" id="titleVeg"></div>
+      <button class="big primary" id="playBtn">Play</button>
+      <button class="big" id="watchBtn"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg> Watch it play</button>
+      <div class="row">
+        <button class="small" id="levelsBtn">Levels</button>
+        <button class="small" id="setBtn">Sound &amp; music</button>
+      </div>
+      <p class="keys">Keys: arrows or I J K L · Space</p>
+    </div>
+  </section>
+
+  <section class="screen" id="levels" hidden>
+    <div class="panel">
+      <h2>Levels</h2>
+      <div id="levelGrid"></div>
+      <button class="small" data-back>Back</button>
+    </div>
+  </section>
+
+  <section class="screen" id="settings" hidden>
+    <div class="panel">
+      <h2>Sound &amp; music</h2>
+      <label class="toggle"><input type="checkbox" id="sfxOn" checked> Sound effects</label>
+      <label class="toggle"><input type="checkbox" id="musOn" checked> Music</label>
+      <p class="note">Music slots: pick an MP3 for each scene.</p>
+      <div id="musicSlots"></div>
+      <button class="small" data-back>Back</button>
+    </div>
+  </section>
+
+  <section class="screen dim" id="pause" hidden>
+    <div class="panel">
+      <h2>Paused</h2>
+      <button class="big primary" id="resumeBtn">Resume</button>
+      <button class="big" id="restartBtn">Restart level</button>
+      <div class="row">
+        <button class="small" id="pLevelsBtn">Levels</button>
+        <button class="small" id="pTitleBtn">Title</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen dim" id="card" hidden>
+    <div class="panel" id="cardBody"></div>
+  </section>
+</div>
+
+<script>
+/*@@LOGIC@@*/
+</script>
+<script>
+/*@@ART@@*/
+</script>
+<script>
+/*@@GAME@@*/
+</script>
+<script type="module">
+/*@@SCENES@@*/
+</script>
+</body>
+</html>

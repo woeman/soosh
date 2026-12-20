@@ -8,7 +8,9 @@ There is no timer. Each level has a goal and a number of moves, and running out 
 
 This is a first prototype. See `BRIEF.md` for the full design brief and open questions.
 
-## Controls
+## Play it
+
+Open `index.html` in a browser (phone or computer). Everything is in that one file. The 3D scenes load three.js from a CDN, so they need an internet connection; without it the game skips them and still plays.
 
 - **Swap:** drag a piece onto a neighbour, or tap one then tap a neighbour.
 - **Keys:** arrows or I J K L move the yellow cursor, Space picks a piece, then a direction swaps. In a 3D scene, I J K L turn the camera and Space skips. W toggles watch mode, H shows a hint, Esc pauses.
@@ -26,6 +28,34 @@ Swapping two specials together makes a bigger effect.
 
 ## Music
 
-Original tracks from Cadence go in `music/`: `menu.mp3`, `board.mp3`, `chef.mp3`, `sleep.mp3`, and stingers `win.mp3`, `lose.mp3`, `combo.mp3`.
+`index.html` looks for these files next to it and plays them if they're there:
 
-All art is drawn in code for now. The characters, names and setting are original.
+| Scene | File |
+|---|---|
+| Menu | `music/menu.mp3` |
+| Board | `music/board.mp3` |
+| Chef scene (cool room) | `music/chef.mp3` |
+| Sleeping chef | `music/sleep.mp3` |
+
+Stingers: `music/win.mp3`, `music/lose.mp3`, `music/combo.mp3`. The names are set in `MUSIC_FILES` near the top of `src/game.js`. In the game, Sound & music also lets you pick a file for each slot to try one out.
+
+## Folder layout
+
+```
+index.html        the whole game in one page (built from src/)
+build.mjs         puts src/ together into index.html: node build.mjs
+src/shell.html    the page: screens, buttons, HUD
+src/style.css     the look of the menus and HUD
+src/logic.js      board rules and levels (no drawing)
+src/art.js        every picture, drawn in code: veg, faces, board, knife, frost
+src/game.js       play, animation, sound effects, music slots, watch mode, keys
+src/scenes.js     the 3D chef scenes (three.js)
+music/            tracks from Cadence
+tests/bot.mjs     plays all 12 levels with the bot and checks the rules hold
+tests/play.mjs    opens the page in a headless browser and takes screenshots
+BRIEF.md          design brief
+```
+
+To change the game, edit the files in `src/` and run `node build.mjs`. To check the rules and level balance: `node tests/bot.mjs 40`.
+
+All art is drawn in code for now, so there are no image files yet. The characters, names and setting are original.
