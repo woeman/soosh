@@ -16,6 +16,10 @@ Open `index.html` in a browser (phone or computer). Everything is in that one fi
 - **Keys:** arrows or I J K L move the yellow cursor, Space picks a piece, then a direction swaps. In a 3D scene, I J K L turn the camera and Space skips. W toggles watch mode, H shows a hint, Esc pauses.
 - **Watch it play:** the game plays itself. Tap anywhere to take over.
 
+## Install it on a phone
+
+Open the hosted game in Chrome, then menu > Add to Home screen > Install. It opens full screen with its own icon and always loads the newest published version, so it needs a connection to start. The settings are in `manifest.webmanifest`. The icons are drawn with the game's own art: after changing `src/art.js`, redraw them with `node tests/icons.mjs`.
+
 ## Specials
 
 | Line up | You get | What it does |
@@ -51,8 +55,10 @@ src/art.js        every picture, drawn in code: veg, faces, board, knife, frost
 src/game.js       play, animation, sound effects, music slots, watch mode, keys
 src/scenes.js     the 3D chef scenes (three.js)
 music/            tracks from Cadence
+manifest.webmanifest, icons/   what a phone needs to install the game
 tests/bot.mjs     plays all 12 levels with the bot and checks the rules hold
 tests/play.mjs    opens the page in a headless browser and takes screenshots
+tests/icons.mjs   draws the app icons from src/art.js
 BRIEF.md          design brief
 ```
 
