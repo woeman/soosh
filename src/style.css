@@ -36,7 +36,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 
 /* screens */
 .screen { position: absolute; inset: 0; display: grid; place-items: center; z-index: 10; padding: 20px; }
-.screen.dim { background: rgba(20, 24, 60, .55); }
+.screen.dim { background: rgba(28, 14, 12, .6); }
 [hidden] { display: none !important; }
 .panel, .titleCard { background: var(--cream); border-radius: 28px; padding: 22px 20px; width: min(380px, 100%); box-shadow: 0 10px 0 rgba(20, 25, 60, .35), 0 20px 50px rgba(0,0,0,.3); display: grid; gap: 12px; text-align: center; animation: pop .35s cubic-bezier(.2, 1.6, .5, 1); }
 .titleCard { background: transparent; box-shadow: none; animation: none; }
@@ -114,6 +114,8 @@ html, body { background: #1a1012; }
 #three.live { z-index: 0; pointer-events: none; }
 .beside #hud { left: var(--bx); right: auto; width: var(--bw); max-width: none; margin: 0; transform: translateX(-50%); padding-left: 0; padding-right: 0; }
 .beside #score, .beside #watchPill { left: var(--bx); }
+.flat #hud { left: var(--bx); right: auto; width: var(--bw); max-width: none; margin: 0; transform: translateX(-50%); padding-left: 0; padding-right: 0; }
+.flat #score, .flat #watchPill { left: var(--bx); }
 #score { text-shadow: 0 1px 4px rgba(0,0,0,.8); }
 #loading { position: absolute; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(26, 16, 18, .55); }
 #loading i { width: 16px; height: 16px; border-radius: 50%; background: #ffd27a; animation: hop .8s ease-in-out infinite; }
@@ -130,4 +132,9 @@ html, body { background: #1a1012; }
 }
 @media (min-aspect-ratio: 115/100) and (max-height: 520px) {
   #title { gap: 6px; } h1 { font-size: 56px; } #title .big { min-height: 44px; font-size: 18px; } #title .small { min-height: 38px; } .keys { display: none; }
+}
+/* a phone on its side: cards must fit in about 340 px */
+@media (min-aspect-ratio: 115/100) and (max-height: 520px) {
+  .screen { padding: 8px 20px; }
+  #cardBody { gap: 6px !important; } #cardBody .big { min-height: 46px; } #cardBody .small { min-height: 38px; } #cardBody .tipRow canvas { zoom: .8; } #cardBody .cardChef { width: 96px; height: 96px; }
 }

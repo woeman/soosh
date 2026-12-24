@@ -197,7 +197,8 @@ function buildKitchen(R, scene, A) {
   [0.7, 1.25, 1.8].forEach((y, r) => { box(1.1, 0.03, 0.35, steel, D, y, Z - 1.3); for (let k = 0; k < 4; k++) box(0.2, 0.16 + ((k + r) % 3) * 0.05, 0.22, std({ color: [0x8fbf6a, 0xe0a050, 0xd8e6ee, 0xb06a80][(k + r) % 4], roughness: 0.7 }), D - 0.4 + k * 0.27, y + 0.11, Z - 1.28); });
   K.door = new THREE.Group(); K.door.position.set(D - dw, 0, Z + 0.1); scene.add(K.door);
   const dp = add(new THREE.Mesh(new THREE.BoxGeometry(dw * 2, 2.12, 0.09), steel), dw, 1.07, 0, K.door); dp.castShadow = true;
-  add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.1), std({ color: 0x9fd8ff, emissive: 0x5fb4ea, emissiveIntensity: 0.9, roughness: 0.2 })), dw, 1.55, 0.004, K.door);
+  const doorPane = std({ color: 0x2c4656, emissive: 0x5fb4ea, emissiveIntensity: 0.15, roughness: 0.2 });
+  add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.1), doorPane), dw, 1.55, 0.004, K.door);
   [[0, 1.55, 0.5, 0.04], [0, 1.55, 0.04, 0.5]].forEach(([, y, w, h]) => add(new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.11), steel), dw, y, 0.004, K.door));
   const lever = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.34, 4, 10), std({ color: 0xc9cfd6, metalness: 1, roughness: 0.18 })), dw * 2 - 0.12, 1.05, 0.1, K.door); lever.rotation.z = 0.1;
   [0.35, 1.8].forEach(y => add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.2, 10), black), 0.01, y, 0.05, K.door));
@@ -326,7 +327,7 @@ function buildKitchen(R, scene, A) {
     clockT += dt / 60; K.mHand.rotation.z = -(clockT % 1) * Math.PI * 2 - (K.clockSpin || 0) * 12; K.hHand.rotation.z = -((clockT % 12) / 12) * Math.PI * 2 - (K.clockSpin || 0);
     const cp = K.chef.root.position, near = Math.max(0, 1 - Math.hypot(cp.x - N, cp.z - Z) / 0.9);
     K.noren.forEach((g, k) => { g.rotation.x = Math.sin(t * 1.3 + k) * 0.03 + near * (0.55 + 0.25 * Math.sin(t * 6 + k)); });
-    K.door.rotation.y = -cold * 1.75; K.coldLight.intensity = cold * 3.2;
+    K.door.rotation.y = -cold * 1.75; K.coldLight.intensity = cold * 3.2; doorPane.emissiveIntensity = 0.15 + cold * 0.7;
     K.mist.forEach(m => { m.life += dt; if (m.life > 2.6 && cold > 0.3) { m.life = Math.random() * 0.5; m.s.position.set(D + (Math.random() - 0.5) * 0.8, 0.1 + Math.random() * 1.2, Z + 0.15); m.vx = (Math.random() - 0.25) * 0.4; m.vy = -0.1 + Math.random() * 0.06; m.vz = 0.3 + Math.random() * 0.45; } m.s.position.x += m.vx * dt; m.s.position.y = Math.max(0.08, m.s.position.y + m.vy * dt); m.s.position.z += m.vz * dt; m.s.material.opacity = m.life < 2.6 ? Math.sin((m.life / 2.6) * Math.PI) * 0.34 : 0; m.s.scale.setScalar(0.45 + Math.min(3, m.life) * 0.45); });
     for (let k = 0; k < K.bubbles.length; k++) { const b2 = K.bubbles[k]; b2.t += dt; const pop = b2.t < 0.25 ? smooth(b2.t / 0.25) * 1.1 : b2.t > b2.life - 0.4 ? smooth((b2.life - b2.t) / 0.4) : 1; b2.s.scale.setScalar(Math.max(0.001, b2.size * pop * (b2.grow ? 0.7 + b2.t * 0.35 : 1))); b2.s.position.y += b2.rise * dt; b2.s.position.x += (b2.drift || 0) * dt + (b2.grow ? Math.sin(b2.t * 3 + b2.seed) * 0.04 * dt : 0); if (b2.t > b2.life) { scene.remove(b2.s); b2.s.material.dispose(); K.bubbles.splice(k--, 1); } }
   };

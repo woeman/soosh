@@ -51,7 +51,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 
 /* screens */
 .screen { position: absolute; inset: 0; display: grid; place-items: center; z-index: 10; padding: 20px; }
-.screen.dim { background: rgba(20, 24, 60, .55); }
+.screen.dim { background: rgba(28, 14, 12, .6); }
 [hidden] { display: none !important; }
 .panel, .titleCard { background: var(--cream); border-radius: 28px; padding: 22px 20px; width: min(380px, 100%); box-shadow: 0 10px 0 rgba(20, 25, 60, .35), 0 20px 50px rgba(0,0,0,.3); display: grid; gap: 12px; text-align: center; animation: pop .35s cubic-bezier(.2, 1.6, .5, 1); }
 .titleCard { background: transparent; box-shadow: none; animation: none; }
@@ -129,6 +129,8 @@ html, body { background: #1a1012; }
 #three.live { z-index: 0; pointer-events: none; }
 .beside #hud { left: var(--bx); right: auto; width: var(--bw); max-width: none; margin: 0; transform: translateX(-50%); padding-left: 0; padding-right: 0; }
 .beside #score, .beside #watchPill { left: var(--bx); }
+.flat #hud { left: var(--bx); right: auto; width: var(--bw); max-width: none; margin: 0; transform: translateX(-50%); padding-left: 0; padding-right: 0; }
+.flat #score, .flat #watchPill { left: var(--bx); }
 #score { text-shadow: 0 1px 4px rgba(0,0,0,.8); }
 #loading { position: absolute; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(26, 16, 18, .55); }
 #loading i { width: 16px; height: 16px; border-radius: 50%; background: #ffd27a; animation: hop .8s ease-in-out infinite; }
@@ -145,6 +147,11 @@ html, body { background: #1a1012; }
 }
 @media (min-aspect-ratio: 115/100) and (max-height: 520px) {
   #title { gap: 6px; } h1 { font-size: 56px; } #title .big { min-height: 44px; font-size: 18px; } #title .small { min-height: 38px; } .keys { display: none; }
+}
+/* a phone on its side: cards must fit in about 340 px */
+@media (min-aspect-ratio: 115/100) and (max-height: 520px) {
+  .screen { padding: 8px 20px; }
+  #cardBody { gap: 6px !important; } #cardBody .big { min-height: 46px; } #cardBody .small { min-height: 38px; } #cardBody .tipRow canvas { zoom: .8; } #cardBody .cardChef { width: 96px; height: 96px; }
 }
 
 </style>
@@ -1432,6 +1439,7 @@ const Art = (() => {
   // Is the 3D kitchen up and running? Then the sleeping chef shows above the board (phone) or beside it (wide screen).
   const kitchen = () => !!(window.Scenes && window.Scenes.ready);
   const wide = () => W / H >= 1.15;
+  const flat = () => wide() && H < 520; // a phone on its side: the board takes the full height and the counters move beside it
   const walnut = new Image(); walnut.onload = () => layout(); walnut.src = 'models/walnut.webp';
   let bgLive = null, cover = 0, titleLive = false;
   function paintCounter(b, x, y, w, h) {
@@ -1449,9 +1457,9 @@ const Art = (() => {
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const gw = game ? game.W : 8, gh = game ? game.H : 8;
     const hud = $('#hud'), titleMode = hud.hidden, live = kitchen() && !titleMode;
-    document.body.classList.toggle('beside', live && wide());
-    const top = titleMode ? Math.min(150, H * 0.15) : hud.getBoundingClientRect().bottom + 30;
-    const bottom = titleMode ? Math.min(230, H * 0.25) : 24 + (watching ? 50 : 0);
+    document.body.classList.toggle('beside', live && wide()); document.body.classList.toggle('flat', !titleMode && flat());
+    const top = titleMode ? Math.min(150, H * 0.15) : flat() ? 18 : hud.getBoundingClientRect().bottom + 30;
+    const bottom = titleMode ? Math.min(230, H * 0.25) : flat() ? 12 : 24 + (watching ? 50 : 0);
     const chefRoom = live && !wide() ? Math.min(150, H * 0.17) : 0;
     cs = Math.floor(Math.min((W - 16) / (gw + 0.84), (H - top - bottom - chefRoom) / (gh + 0.84), 78));
     pad = Math.round(cs * 0.42);
@@ -1460,6 +1468,7 @@ const Art = (() => {
     by0 = Math.round(top + Math.max(0, (H - top - bottom - bh) / 2));
     if (live && wide()) { bx0 = Math.round(Math.max((W - bw) / 2, W - bw - Math.max(20, W * 0.055))); hud.style.left = $('#score').style.left = ''; document.body.style.setProperty('--bx', bx0 + bw / 2 + 'px'); document.body.style.setProperty('--bw', Math.max(bw, 380) + 'px'); }
     else if (live) by0 = Math.round(H - bottom - bh);
+    if (!titleMode && flat()) { bx0 = Math.round(W - bw - Math.max(20, W * 0.055)); document.body.style.setProperty('--bx', bx0 / 2 + 'px'); document.body.style.setProperty('--bw', Math.min(bx0 - 28, 420) + 'px'); }
     bx = bx0 + pad; by = by0 + pad;
     const sheet = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const b = c.getContext('2d'); b.scale(dpr, dpr); return [c, b]; };
     surf = game ? Art.board(game.W, game.H, cs, game.active, dpr) : Art.board(8, 8, cs, new Array(64).fill(true), dpr);
@@ -2334,7 +2343,7 @@ const Art = (() => {
   window.Off = {
     get game() { return game; }, get mode() { return mode; }, enterLevel, toTitle, Music,
     setWatching, startLevel, layout, playMove, botTurn, win: () => winFlow(), lose: () => loseFlow(),
-    quick(i) { demo = false; hideScreens(); levelRun++; if (window.Scenes) window.Scenes.stopLive(); startLevel(i); mode = 'play'; goLive(); }, // a level without its opening scene
+    quick(i) { demo = watching = false; hideScreens(); levelRun++; if (window.Scenes) window.Scenes.stopLive(); startLevel(i); mode = 'play'; goLive(); }, // a level without its opening scene
     get sprites() { return sprites; }, chefWakes,
     get busy() { return busy; },
     redraw: () => draw(0),
@@ -2545,7 +2554,8 @@ function buildKitchen(R, scene, A) {
   [0.7, 1.25, 1.8].forEach((y, r) => { box(1.1, 0.03, 0.35, steel, D, y, Z - 1.3); for (let k = 0; k < 4; k++) box(0.2, 0.16 + ((k + r) % 3) * 0.05, 0.22, std({ color: [0x8fbf6a, 0xe0a050, 0xd8e6ee, 0xb06a80][(k + r) % 4], roughness: 0.7 }), D - 0.4 + k * 0.27, y + 0.11, Z - 1.28); });
   K.door = new THREE.Group(); K.door.position.set(D - dw, 0, Z + 0.1); scene.add(K.door);
   const dp = add(new THREE.Mesh(new THREE.BoxGeometry(dw * 2, 2.12, 0.09), steel), dw, 1.07, 0, K.door); dp.castShadow = true;
-  add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.1), std({ color: 0x9fd8ff, emissive: 0x5fb4ea, emissiveIntensity: 0.9, roughness: 0.2 })), dw, 1.55, 0.004, K.door);
+  const doorPane = std({ color: 0x2c4656, emissive: 0x5fb4ea, emissiveIntensity: 0.15, roughness: 0.2 });
+  add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.1), doorPane), dw, 1.55, 0.004, K.door);
   [[0, 1.55, 0.5, 0.04], [0, 1.55, 0.04, 0.5]].forEach(([, y, w, h]) => add(new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.11), steel), dw, y, 0.004, K.door));
   const lever = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.34, 4, 10), std({ color: 0xc9cfd6, metalness: 1, roughness: 0.18 })), dw * 2 - 0.12, 1.05, 0.1, K.door); lever.rotation.z = 0.1;
   [0.35, 1.8].forEach(y => add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.2, 10), black), 0.01, y, 0.05, K.door));
@@ -2674,7 +2684,7 @@ function buildKitchen(R, scene, A) {
     clockT += dt / 60; K.mHand.rotation.z = -(clockT % 1) * Math.PI * 2 - (K.clockSpin || 0) * 12; K.hHand.rotation.z = -((clockT % 12) / 12) * Math.PI * 2 - (K.clockSpin || 0);
     const cp = K.chef.root.position, near = Math.max(0, 1 - Math.hypot(cp.x - N, cp.z - Z) / 0.9);
     K.noren.forEach((g, k) => { g.rotation.x = Math.sin(t * 1.3 + k) * 0.03 + near * (0.55 + 0.25 * Math.sin(t * 6 + k)); });
-    K.door.rotation.y = -cold * 1.75; K.coldLight.intensity = cold * 3.2;
+    K.door.rotation.y = -cold * 1.75; K.coldLight.intensity = cold * 3.2; doorPane.emissiveIntensity = 0.15 + cold * 0.7;
     K.mist.forEach(m => { m.life += dt; if (m.life > 2.6 && cold > 0.3) { m.life = Math.random() * 0.5; m.s.position.set(D + (Math.random() - 0.5) * 0.8, 0.1 + Math.random() * 1.2, Z + 0.15); m.vx = (Math.random() - 0.25) * 0.4; m.vy = -0.1 + Math.random() * 0.06; m.vz = 0.3 + Math.random() * 0.45; } m.s.position.x += m.vx * dt; m.s.position.y = Math.max(0.08, m.s.position.y + m.vy * dt); m.s.position.z += m.vz * dt; m.s.material.opacity = m.life < 2.6 ? Math.sin((m.life / 2.6) * Math.PI) * 0.34 : 0; m.s.scale.setScalar(0.45 + Math.min(3, m.life) * 0.45); });
     for (let k = 0; k < K.bubbles.length; k++) { const b2 = K.bubbles[k]; b2.t += dt; const pop = b2.t < 0.25 ? smooth(b2.t / 0.25) * 1.1 : b2.t > b2.life - 0.4 ? smooth((b2.life - b2.t) / 0.4) : 1; b2.s.scale.setScalar(Math.max(0.001, b2.size * pop * (b2.grow ? 0.7 + b2.t * 0.35 : 1))); b2.s.position.y += b2.rise * dt; b2.s.position.x += (b2.drift || 0) * dt + (b2.grow ? Math.sin(b2.t * 3 + b2.seed) * 0.04 * dt : 0); if (b2.t > b2.life) { scene.remove(b2.s); b2.s.material.dispose(); K.bubbles.splice(k--, 1); } }
   };

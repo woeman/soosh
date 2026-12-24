@@ -135,6 +135,7 @@
   // Is the 3D kitchen up and running? Then the sleeping chef shows above the board (phone) or beside it (wide screen).
   const kitchen = () => !!(window.Scenes && window.Scenes.ready);
   const wide = () => W / H >= 1.15;
+  const flat = () => wide() && H < 520; // a phone on its side: the board takes the full height and the counters move beside it
   const walnut = new Image(); walnut.onload = () => layout(); walnut.src = 'models/walnut.webp';
   let bgLive = null, cover = 0, titleLive = false;
   function paintCounter(b, x, y, w, h) {
@@ -152,9 +153,9 @@
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const gw = game ? game.W : 8, gh = game ? game.H : 8;
     const hud = $('#hud'), titleMode = hud.hidden, live = kitchen() && !titleMode;
-    document.body.classList.toggle('beside', live && wide());
-    const top = titleMode ? Math.min(150, H * 0.15) : hud.getBoundingClientRect().bottom + 30;
-    const bottom = titleMode ? Math.min(230, H * 0.25) : 24 + (watching ? 50 : 0);
+    document.body.classList.toggle('beside', live && wide()); document.body.classList.toggle('flat', !titleMode && flat());
+    const top = titleMode ? Math.min(150, H * 0.15) : flat() ? 18 : hud.getBoundingClientRect().bottom + 30;
+    const bottom = titleMode ? Math.min(230, H * 0.25) : flat() ? 12 : 24 + (watching ? 50 : 0);
     const chefRoom = live && !wide() ? Math.min(150, H * 0.17) : 0;
     cs = Math.floor(Math.min((W - 16) / (gw + 0.84), (H - top - bottom - chefRoom) / (gh + 0.84), 78));
     pad = Math.round(cs * 0.42);
@@ -163,6 +164,7 @@
     by0 = Math.round(top + Math.max(0, (H - top - bottom - bh) / 2));
     if (live && wide()) { bx0 = Math.round(Math.max((W - bw) / 2, W - bw - Math.max(20, W * 0.055))); hud.style.left = $('#score').style.left = ''; document.body.style.setProperty('--bx', bx0 + bw / 2 + 'px'); document.body.style.setProperty('--bw', Math.max(bw, 380) + 'px'); }
     else if (live) by0 = Math.round(H - bottom - bh);
+    if (!titleMode && flat()) { bx0 = Math.round(W - bw - Math.max(20, W * 0.055)); document.body.style.setProperty('--bx', bx0 / 2 + 'px'); document.body.style.setProperty('--bw', Math.min(bx0 - 28, 420) + 'px'); }
     bx = bx0 + pad; by = by0 + pad;
     const sheet = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const b = c.getContext('2d'); b.scale(dpr, dpr); return [c, b]; };
     surf = game ? Art.board(game.W, game.H, cs, game.active, dpr) : Art.board(8, 8, cs, new Array(64).fill(true), dpr);
@@ -1037,7 +1039,7 @@
   window.Off = {
     get game() { return game; }, get mode() { return mode; }, enterLevel, toTitle, Music,
     setWatching, startLevel, layout, playMove, botTurn, win: () => winFlow(), lose: () => loseFlow(),
-    quick(i) { demo = false; hideScreens(); levelRun++; if (window.Scenes) window.Scenes.stopLive(); startLevel(i); mode = 'play'; goLive(); }, // a level without its opening scene
+    quick(i) { demo = watching = false; hideScreens(); levelRun++; if (window.Scenes) window.Scenes.stopLive(); startLevel(i); mode = 'play'; goLive(); }, // a level without its opening scene
     get sprites() { return sprites; }, chefWakes,
     get busy() { return busy; },
     redraw: () => draw(0),

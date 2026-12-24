@@ -6,11 +6,17 @@ Between some levels a short 3D scene shows the chef in the kitchen: coming back,
 
 There is no timer. Each level has a goal and a number of moves, and running out only offers five more moves or a fresh try.
 
-This is a first prototype. See `BRIEF.md` for the full design brief and open questions.
+While you play, the chef sleeps at his counter behind the board. He breathes and snores, and a noisy run of matches makes him stir or sit up for a look round, so everyone on the board freezes until he drops off again. That is only for show: it never costs a move.
+
+See `BRIEF.md` for the full design brief and open questions.
+
+![Soosh title screen](docs/title.jpg)
 
 ## Play it
 
-Open `index.html` in a browser (phone or computer). Everything is in that one file. The 3D scenes load three.js from a CDN, so they need an internet connection; without it the game skips them and still plays.
+Serve this folder and open it in a browser (phone or computer), for example `python3 -m http.server 8000`, then http://localhost:8000. The 3D kitchen loads its models from `models/` and three.js from `vendor/`, which browsers block when the page is opened straight from disk. If the kitchen can't start, the game skips it and still plays.
+
+On an older phone, turn off **Chef moves while you play** in Sound & music. The game also lowers the kitchen's picture quality by itself when frames get slow.
 
 - **Swap:** drag a piece onto a neighbour, or tap one then tap a neighbour.
 - **Keys:** arrows or I J K L move the yellow cursor, Space picks a piece, then a direction swaps. In a 3D scene, I J K L turn the camera and Space skips. W toggles watch mode, H shows a hint, Esc pauses.
@@ -53,24 +59,28 @@ src/style.css     the look of the menus and HUD
 src/logic.js      board rules and levels (no drawing)
 src/art.js        every picture, drawn in code: veg, faces, board, knife, frost
 src/game.js       play, animation, sound effects, music slots, watch mode, keys
-src/scenes.js     the 3D chef scenes (three.js)
+src/kitchen.js    the 3D chef and kitchen: models, lights, steam, snow, poses
+src/scenes.js     the chef scenes, and the live kitchen behind the board
+models/           chef, kitchen props and textures
+vendor/           three.js 0.170 and its loaders (MIT licence)
 music/            tracks from Cadence
 manifest.webmanifest, icons/   what a phone needs to install the game
 tests/bot.mjs     plays all 12 levels with the bot and checks the rules hold
-tests/play.mjs    opens the page in a headless browser and takes screenshots
+tests/play.mjs    opens the page (give it the address) in a headless browser and takes screenshots
 tests/icons.mjs   draws the app icons from src/art.js
+docs/             screenshots
 BRIEF.md          design brief
 ```
 
 To change the game, edit the files in `src/` and run `node build.mjs`. To check the rules and level balance: `node tests/bot.mjs 40`.
 
-All art is drawn in code for now, so there are no image files yet. The characters, names and setting are original.
+The veg, board and menus are drawn in code. The chef and the kitchen props are 3D models made for this game with Meshy, then shrunk for phones (meshopt and WebP). The chef's face is one picture with four expressions, `models/chef-face.webp`, which `src/kitchen.js` projects onto his head. The characters, names and setting are original.
 
 ## After Hours
 
 Choose **Soosh: After Hours** on the title screen, or open [the After Hours entry](after-hours/index.html). This edition has the new 3D kitchen opening, a first carrot escape and a freezer follow-on. The chopping board sits fully on the walnut counter throughout the landing. You can skip the opening or turn it off in Settings. It streams a local 3.4 MB MP4 and goes directly to the puzzle if playback is unavailable.
 
-Classic Soosh is unchanged and keeps its existing local save. After Hours has separate saved progress, so its revised opening puzzles cannot overwrite classic stars or settings. The owner's previous private-site save remains with that site because browser saves are per site.
+Classic Soosh keeps its own local save. After Hours has separate saved progress, so its revised opening puzzles cannot overwrite classic stars or settings. The owner's previous private-site save remains with that site because browser saves are per site.
 
 To rebuild or test the After Hours edition:
 ```sh
