@@ -106,3 +106,28 @@ h2 { margin: 0; font-size: 28px; font-weight: 700; }
 /* A separate opening with its own progress. */
 .after-hours-entry { display: block; text-align: center; color: #5c351a; font-weight: 700; padding: 12px 8px; text-underline-offset: 3px; }
 .after-hours-entry:focus-visible { outline: 2px solid currentColor; border-radius: 6px; }
+
+/* the 3D kitchen: over the board during story scenes, behind it while you play */
+html, body { background: #1a1012; }
+#cv { z-index: 1; }
+#three { z-index: 2; }
+#three.live { z-index: 0; pointer-events: none; }
+.beside #hud { left: var(--bx); right: auto; width: var(--bw); max-width: none; margin: 0; transform: translateX(-50%); padding-left: 0; padding-right: 0; }
+.beside #score, .beside #watchPill { left: var(--bx); }
+#score { text-shadow: 0 1px 4px rgba(0,0,0,.8); }
+#loading { position: absolute; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(26, 16, 18, .55); }
+#loading i { width: 16px; height: 16px; border-radius: 50%; background: #ffd27a; animation: hop .8s ease-in-out infinite; }
+#loading i:nth-child(2) { animation-delay: .12s; background: #ff8a6a; }
+#loading i:nth-child(3) { animation-delay: .24s; background: #8fd36a; }
+@keyframes hop { 50% { transform: translateY(-16px); } }
+.cardChef { width: 148px; height: 148px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 5px #fff, var(--shadow); }
+#title { background: linear-gradient(rgba(20,10,12,.72), rgba(20,10,12,0) 26%, rgba(20,10,12,0) 52%, rgba(20,10,12,.9) 82%); }
+.after-hours-entry { color: #ffe2b0; padding: 6px 8px; }
+.titleCard { width: min(360px, 100%); }
+@media (min-aspect-ratio: 115/100) {
+  #title { align-items: flex-start; justify-content: center; gap: 22px; padding-left: max(28px, 6vw); background: linear-gradient(90deg, rgba(20,10,12,.9), rgba(20,10,12,.55) 28%, rgba(20,10,12,0) 52%); }
+  #title .titleTop { width: min(360px, 38vw); } #title .titleCard { width: min(360px, 38vw); padding: 0; }
+}
+@media (min-aspect-ratio: 115/100) and (max-height: 520px) {
+  #title { gap: 6px; } h1 { font-size: 56px; } #title .big { min-height: 44px; font-size: 18px; } #title .small { min-height: 38px; } .keys { display: none; }
+}
