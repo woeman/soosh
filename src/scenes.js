@@ -285,7 +285,7 @@ const SCENES = {
   },
 };
 
-function resize() { if (!R) return; R.setPixelRatio(quality); R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+function resize() { if (!R || !cam) return; R.setPixelRatio(quality); R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
 addEventListener('resize', () => { resize(); if (L) L.dirty = true; });
 
 // ---------- live view: the chef asleep behind the board while you play ----------
