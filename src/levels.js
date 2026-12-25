@@ -5,7 +5,7 @@ const SOOSH_LEVELS = {
   list: [
     {"id":"original-1","name":"First hop","n":5,"goal":{"collect":{"1":20}},"moves":17,"stars":[8,10],"scene":"intro"},
     {"id":"gentle-window-sill","name":"Window sill","w":7,"h":6,"types":[0,1,5,6],"goal":{"collect":{"6":34}},"moves":16,"stars":[6,8]},
-    {"id":"sizes-bento-for-one","name":"Bento for one","w":6,"h":6,"types":[1,2,5,6],"goal":{"collect":{"1":30}},"moves":15,"stars":[5,7],"tip":"specials"},
+    {"id":"sizes-bento-for-one","name":"Bento for one","w":6,"h":6,"types":[1,2,5,6],"goal":{"collect":{"1":30}},"moves":15,"stars":[5,7]},
     {"id":"stories-winding-tunnel","name":"The tunnel","w":8,"h":8,"types":[0,1,3,4],"goal":{"frost":true},"frost":["111.....",".11.....",".111111.",".....11.",".....11.",".111111.",".11.....",".1111111"],"moves":20,"stars":[11,13],"scene":"restock"},
     {"id":"sizes-ladder","name":"Ladder","w":6,"h":9,"types":[0,2,4,5],"goal":{"frost":true},"frost":["......","111111","......","......","111111","......","......","111111","......"],"moves":18,"stars":[9,12]},
     {"id":"kitchen-three-panels","name":"Three panel curtain","w":8,"h":7,"types":[0,2,4,5],"goal":{"collect":{"0":26,"4":26}},"mask":["........","........","........","........",".. .. ..",".. .. ..",".. .. .."],"moves":16,"stars":[6,8]},

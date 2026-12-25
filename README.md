@@ -20,7 +20,10 @@ On an older phone, turn off **Chef moves while you play** in Sound & music. The 
 
 - **Swap:** drag a piece onto a neighbour, or tap one then tap a neighbour.
 - **Keys:** arrows or I J K L move the yellow cursor, Space picks a piece, then a direction swaps. In a 3D scene, I J K L turn the camera and Space skips. W toggles watch mode, H shows a hint, Esc pauses.
-- **Watch it play:** the game plays itself. Tap anywhere to take over.
+- **Watch it play:** the game plays itself. Tap anywhere to take over. You can also hand a level over from the pause menu.
+- **Help:** the first level shows the move, **How to play** in the pause menu explains the specials, and if you pause to think a hand shows a move that helps.
+- **Stars:** the more moves left over, the more stars. The three stars under the move counter show how many are still in reach.
+- **Unfinished levels** are kept (up to six), so you can close the game and carry on.
 
 ## The veg
 
@@ -84,6 +87,7 @@ tests/levels.mjs  checks the levels are well formed, winnable and fair
 levels/           the level factory: candidates, pretend players, judges' scores (see levels/README.md)
 tests/play.mjs    opens the page (give it the address) in a headless browser and takes screenshots
 tests/cast.mjs    draws every face, act and escape of one veg on a sheet: node tests/cast.mjs 4 /tmp/shiitake
+tests/crowd/     a table for AI playtesters: opens the game with a clock they control, so they can look, touch and wait
 tests/icons.mjs   draws the app icons from src/art.js
 tests/shrink.mjs  makes a 3D model smaller for the web (see the note at its top)
 docs/             screenshots

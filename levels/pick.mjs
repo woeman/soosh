@@ -97,7 +97,7 @@ order.forEach((k, s) => {
   const three = Math.max(2, moves - pct(a.sim.puzzler, 0.55)), two = Math.max(1, Math.min(three - 1, moves - pct(a.sim.casual, 0.5)));
   const out = { id: lv.id, name: pins.names[lv.id] || name, ...lv, moves, stars: [two, three] };
   if (s === 0) out.scene = 'intro'; else if (s === 3) out.scene = 'restock'; else if (s % PER === 0) out.scene = 'sleep';
-  if (s === 2) out.tip = 'specials'; if (s === COUNT - 1) out.end = true;
+  if (s === COUNT - 1) out.end = true;
   lines.push(out);
   report.push({ n: s + 1, id: lv.id, moves, casual: passAt(a.sim.casual, moves), newcomer: passAt(a.sim.newcomer, moves), puzzler: passAt(a.sim.puzzler, moves), stars: out.stars, judges: a.avg, games: a.games, kind: a.kind, hand: !!a.l.hand, gaps: a.gaps || a.odd, tested: a.sim.casual.games });
 });
