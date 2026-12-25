@@ -313,7 +313,7 @@
   "newcomer": 0.617,
   "puzzler": 0.958,
   "stars": [
-   4,
+   3,
    5
   ],
   "judges": 5.75,
@@ -398,16 +398,16 @@
  {
   "n": 23,
   "id": "hand-wiper-wiper",
-  "moves": 15,
-  "casual": 0.851,
-  "newcomer": 0.524,
-  "puzzler": 0.973,
+  "moves": 14,
+  "casual": 0.854,
+  "newcomer": 0.505,
+  "puzzler": 0.986,
   "stars": [
-   5,
-   7
+   6,
+   8
   ],
   "judges": 8,
-  "games": 80,
+  "games": 70,
   "kind": "frost",
   "hand": true,
   "gaps": false,
@@ -565,7 +565,7 @@
   "newcomer": 0.323,
   "puzzler": 0.915,
   "stars": [
-   6,
+   5,
    7
   ],
   "judges": 7,
