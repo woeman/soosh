@@ -67,7 +67,7 @@
   const base = (c, k, m = 1, up = 0) => {
     if (Produce.on) {
       const P = Art.FACE[2], r = k / P.k, [x, y] = Produce.spot(2, 134, 129.5); // hides what's left of the picture's own mouth
-      LifeKit.pic(c, 'avoskin', (x - P.x) * r, (y - P.y) * r, 0.29 * r, 0.075 * r, q => LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, 0, 0.6, 1, [[0, '#dcc053'], [1, 'rgba(220,192,83,0)']])));
+      if (!Produce.newBody) LifeKit.pic(c, 'avoskin', (x - P.x) * r, (y - P.y) * r, 0.29 * r, 0.075 * r, q => LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, 0, 0.6, 1, [[0, '#dcc053'], [1, 'rgba(220,192,83,0)']])));
       c.translate(0, -0.14 * k);
     }
     c.translate(0, -up * k); c.save(); if (Produce.on) c.translate(0, 0.07 * k); K.blush(c, k, 2, m); c.restore();
