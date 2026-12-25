@@ -10,3 +10,4 @@ h1 { white-space: nowrap; font-weight: 800; text-shadow: 0 2px 0 #e0a050, 0 4px 
 .big.primary { background: linear-gradient(#ffb347, #d8521c); color: #fff; text-shadow: 0 1px 3px rgba(90,25,0,.6); box-shadow: 0 6px 22px rgba(0,0,0,.45); }
 .titleCard .small { white-space: nowrap; }
 .after-hours-entry { color: #ffe3a6; text-shadow: 0 2px 6px #000; }
+.cardButtons { background: linear-gradient(rgba(246,223,182,0), #f6dfb6 14px); }

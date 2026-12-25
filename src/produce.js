@@ -28,8 +28,14 @@ const Produce = (() => {
     const row = ROW[mood] || (blink > 0.5 ? 2 : 0), w = 2.62 * r * SIZE[t][0], h = 2.62 * r * SIZE[t][1];
     stamp(c, t * C, row * C, C, C, -w / 2, 1.05 * r - h * 0.977, w, h, dpr);
   }
-  function fishBody(c, r, f = {}) { c.save(); c.rotate(Math.sin((f.t || 0) * 3) * 0.08); stamp(c, 0, 3 * C, C, C, -1.15 * r, -1.15 * r, 2.3 * r, 2.3 * r, f.dpr || 2); c.restore(); }
+  function fishBody(c, r, f = {}) { c.save(); c.rotate(Math.sin((f.t || 0) * 3) * 0.08); stamp(c, 0, 3 * C, C, C, -1.35 * r, -1.35 * r, 2.7 * r, 2.7 * r, f.dpr || 2); c.restore(); }
   function mat(c, w, dpr = 2) { stamp(c, C, 3 * C, C, C, -w / 2, -w / 2, w, w, dpr); }
+  // which way a roller goes, and that a puff reaches everyone around it
+  function arrows(c, r) {
+    c.fillStyle = '#fff6df'; c.strokeStyle = '#4a240c'; c.lineWidth = r * 0.14; c.lineJoin = 'round';
+    [-1, 1].forEach(s => { c.beginPath(); c.moveTo(s * 1.26 * r, 0); c.lineTo(s * 0.94 * r, -0.26 * r); c.lineTo(s * 0.94 * r, 0.26 * r); c.closePath(); c.stroke(); c.fill(); });
+  }
+  function puffs(c, r, t) { c.fillStyle = '#b4e35c'; c.strokeStyle = '#44701a'; c.lineWidth = r * 0.06; for (let k = 0; k < 8; k++) { const a = k * TAU / 8 + t * 0.5; c.beginPath(); c.arc(Math.cos(a) * r * 1.05, Math.sin(a) * r * 1.05, r * 0.14, 0, TAU); c.fill(); c.stroke(); } }
   function piece(c, t, s, r, f = {}, dpr = 2) {
     const tt = f.t || 0;
     if (s === 4 || t < 0) { glow(c, r * 1.5, 0.45 + 0.15 * Math.sin(tt * 3), '#8fd0ff'); fishBody(c, r, { t: tt, dpr }); return; }
@@ -37,9 +43,10 @@ const Produce = (() => {
     const act = f.act, p = act && act.pose && !f.still ? act.pose(f) : null, w = f.w == null ? 1 : f.w; // the body language from src/cast/, kept gentle because these are solid things
     if (p) { c.translate((p.x || 0) * r * w, (p.y || 0) * r * w + r * 0.9); c.rotate((p.rot || 0) * w); c.scale(1 + (clamp(p.sx || 1, 0.84, 1.2) - 1) * w, 1 + (clamp(p.sy || 1, 0.8, 1.16) - 1) * w); c.translate(0, -r * 0.9); }
     if (s) glow(c, r * 1.6, 0.5 + 0.2 * Math.sin(tt * 4), s === 3 ? '#9be050' : '#ffc860');
+    if (s === 3) puffs(c, r, tt);
     veg(c, t, r, s && (f.mood || 'scared') === 'scared' ? 'hope' : f.mood || 'scared', f.blink || 0, dpr);
-    if (s === 1) { c.translate(0, 0.68 * r); mat(c, 2.4 * r, dpr); }
-    else if (s === 2) { c.rotate(Math.PI / 2); c.translate(0, -0.7 * r); mat(c, 2.4 * r, dpr); }
+    if (s === 1) { c.translate(0, 0.68 * r); mat(c, 2.4 * r, dpr); arrows(c, r); }
+    else if (s === 2) { c.rotate(Math.PI / 2); c.translate(0, -0.82 * r); mat(c, 2.4 * r, dpr); arrows(c, r); }
     else if (s === 3) stamp(c, 2 * C, 3 * C, C, C, -0.62 * r, -1.62 * r + Math.sin(tt * 4) * 0.04 * r, 1.24 * r, 1.24 * r, dpr);
     c.restore();
   }
@@ -70,21 +77,23 @@ const Produce = (() => {
     return { canvas: c, pad, w, h };
   }
 
-  // Frost: a pane of cloudy ice with cracks and feathery edges, drawn once per size. One layer is thin and clear, two are thick and white.
+  // Frost: a pane of cloudy ice with cracks and feathery edges, drawn once per size. One layer is thin, clear and cracked; two are a solid white block with snow in its corners and a dark blue edge.
   const ice = new Map();
   function pane(cs, thick, v) {
     const key = [Math.round(cs), thick, v].join(); let c = ice.get(key); if (c) return c;
     const S = Math.round(cs * 2); c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), R = Logic.mulberry(v * 31 + 7);
     Art.rr(x, 2, 2, S - 4, S - 4, S * 0.17); x.save(); x.clip();
-    const g = x.createLinearGradient(0, 0, S, S); g.addColorStop(0, `rgba(232,247,255,${thick ? 0.94 : 0.8})`); g.addColorStop(0.5, `rgba(128,190,232,${thick ? 0.88 : 0.66})`); g.addColorStop(1, `rgba(196,230,252,${thick ? 0.92 : 0.76})`); x.fillStyle = g; x.fillRect(0, 0, S, S);
+    const g = x.createLinearGradient(0, 0, S, S); g.addColorStop(0, `rgba(232,247,255,${thick ? 1 : 0.66})`); g.addColorStop(0.5, `rgba(${thick ? '205,230,248' : '128,190,232'},${thick ? 0.98 : 0.56})`); g.addColorStop(1, `rgba(196,230,252,${thick ? 1 : 0.62})`); x.fillStyle = g; x.fillRect(0, 0, S, S);
     for (let k = 0; k < 14; k++) { const px = R() * S, py = R() * S, r = S * (0.08 + R() * 0.2), q = x.createRadialGradient(px, py, 0, px, py, r); q.addColorStop(0, `rgba(255,255,255,${0.12 + R() * 0.16})`); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(px - r, py - r, r * 2, r * 2); }
     x.lineCap = 'round';
     const feather = (px, py, a, len, n) => { const ex = px + Math.cos(a) * len, ey = py + Math.sin(a) * len; x.beginPath(); x.moveTo(px, py); x.lineTo(ex, ey); x.stroke(); if (n) for (let k = 1; k < 5; k++) [-1, 1].forEach(s => feather(px + (ex - px) * k / 5, py + (ey - py) * k / 5, a + s * 0.95, len * 0.34 * (1 - k / 7), n - 1)); };
     x.strokeStyle = `rgba(255,255,255,${thick ? 0.75 : 0.6})`; x.lineWidth = S * 0.011;
     [[0, 0, 0.8], [S, S, 0.8 + Math.PI], [S, 0, Math.PI - 0.8]].slice(0, thick ? 3 : 2).forEach(([px, py, a]) => feather(px, py, a + (R() - 0.5) * 0.5, S * (0.34 + R() * 0.12), 2));
-    if (thick) { x.strokeStyle = 'rgba(90,140,180,0.55)'; x.lineWidth = S * 0.012; let px = S * 0.62, py = 0; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 5; k++) { px += (R() - 0.35) * S * 0.18; py += S * 0.13; x.lineTo(px, py); } x.stroke(); }
+    const snow = [[0.14, 0.16, 0.14], [0.31, 0.1, 0.09], [0.87, 0.87, 0.14], [0.7, 0.92, 0.09], [0.89, 0.13, 0.1], [0.12, 0.89, 0.1]], cracks = [[[0, 0.3], [0.17, 0.23], [0.26, 0]], [[0.17, 0.23], [0.34, 0.36]], [[1, 0.62], [0.82, 0.74], [0.86, 1]], [[0.82, 0.74], [0.64, 0.68]], [[0, 0.84], [0.18, 0.78], [0.23, 1]]];
+    if (thick) snow.forEach(([u, w, q]) => { const g = x.createRadialGradient(S * (u - 0.03), S * (w - 0.04), 0, S * u, S * w, S * q); g.addColorStop(0, '#fff'); g.addColorStop(0.75, '#f1f8fd'); g.addColorStop(1, '#b4d2e8'); x.fillStyle = g; x.beginPath(); x.arc(S * u, S * w, S * q, 0, TAU); x.fill(); });
+    else [['rgba(45,105,160,0.75)', 0.034], ['rgba(255,255,255,0.95)', 0.014]].forEach(([col, w]) => { x.strokeStyle = col; x.lineWidth = S * w; x.lineJoin = 'round'; cracks.forEach(l => { x.beginPath(); l.forEach(([u, q], k) => x[k ? 'lineTo' : 'moveTo'](S * u, S * q)); x.stroke(); }); });
     x.restore();
-    Art.rr(x, 3, 3, S - 6, S - 6, S * 0.17); x.lineWidth = S * 0.022; const e = x.createLinearGradient(0, 0, S, S); e.addColorStop(0, 'rgba(255,255,255,0.95)'); e.addColorStop(0.5, 'rgba(90,160,210,0.75)'); e.addColorStop(1, 'rgba(255,214,160,0.7)'); x.strokeStyle = e; x.stroke();
+    Art.rr(x, 3, 3, S - 6, S - 6, S * 0.17); x.lineWidth = S * 0.022; const e = x.createLinearGradient(0, 0, S, S); e.addColorStop(0, 'rgba(255,255,255,0.95)'); e.addColorStop(0.5, 'rgba(90,160,210,0.75)'); e.addColorStop(1, 'rgba(255,214,160,0.7)'); x.strokeStyle = e; if (thick) { x.strokeStyle = '#4f8fc6'; x.lineWidth = S * 0.05; } x.stroke();
     if (ice.size > 40) ice.clear(); ice.set(key, c); return c;
   }
   function frost(c, x, y, cs, layers, t) {
