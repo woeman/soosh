@@ -6,8 +6,40 @@
   const mix = (a, b, q) => a + (b - a) * q;
   const buzz = (f, n = 0.02, s = 50) => Math.sin(f.t * s) * n; // shaking with rage, or something
 
+  const life = () => typeof Produce !== 'undefined' && Produce.on, skin = () => (life() ? '#de3656' : COL);
+
   // ---------- parts ----------
-  // The body as in art.js, but in two pictures, so the leaves can move. Drawn once per size and kept, like the bodies in art.js.
+  // The lifelike picture cut in three (corners in picture pixels): each leaf with its stem, and the round body with the bud between them. They overlap by a hair, so no seam shows.
+  const BUD = [[129.7, 64], [130.3, 53], [133, 60], [139, 63], [139, 70], [134, 87]];
+  const CUT = [
+    { box: [48, 0, 134, 92], hub: [122.5, 91], at: [[0, 0], [123, 0], [124, 44], [130.3, 53], [129.7, 64], [128, 72], [131, 87], [130, 89], [115, 89], [0, 89]] },
+    { box: [120, 0, 210, 92], hub: [139, 91], at: [[256, 0], [123, 0], [124, 44], [130.3, 53], [133, 60], [139, 63], [139, 70], [134, 87], [134, 89], [146, 89], [256, 89]] },
+    { box: [44, 48, 212, 256], at: [[0, 84], [113, 84], [115, 87.5], [131, 86.5], [128, 72], ...BUD, [145, 87], [147, 84], [256, 84], [256, 256], [0, 256]] },
+  ];
+  const cuts = new Map();
+  function pieces(r) {
+    const d = Math.min(2, window.devicePixelRatio || 1), [ax, ay] = Produce.spot(3, 0, 0), [bx, by] = Produce.spot(3, 256, 256), q = Math.max(8, Math.round(((bx - ax) * r * d) / 4) * 4);
+    let P = cuts.get(q); if (P) return P;
+    const R = q / (bx - ax), sx = q / 256, sy = ((by - ay) * R) / 256;
+    P = CUT.map(({ box, at, hub }) => {
+      const x = Math.floor(box[0] * sx), y = Math.floor(box[1] * sy), im = document.createElement('canvas'), c = im.getContext('2d'); im.width = Math.ceil(box[2] * sx) - x; im.height = Math.ceil(box[3] * sy) - y;
+      c.save(); c.translate(-ax * R - x, -ay * R - y); Produce.body(c, 3, R, 1); c.restore();
+      c.globalCompositeOperation = 'destination-in'; c.translate(-x, -y); c.scale(sx, sy); c.lineWidth = 1.4; c.lineJoin = 'round';
+      const m = new Path2D(); at.forEach(([u, v]) => m.lineTo(u, v)); m.closePath();
+      const k = document.createElement('canvas'); k.width = im.width; k.height = im.height; const b = k.getContext('2d'); b.setTransform(c.getTransform()); b.lineWidth = 1.4; b.fill(m); b.stroke(m);
+      c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(k, 0, 0);
+      return { im, x: ax + x / R, y: ay + y / R, w: im.width / R, h: im.height / R, hub: hub && Produce.spot(3, ...hub) };
+    });
+    if (cuts.size > 12) cuts.clear(); cuts.set(q, P); return P;
+  }
+  function lifeBody(c, r, lean, long, red) {
+    const [L, G, B] = pieces(r), put = (p, x = 0, y = 0) => c.drawImage(p.im, (p.x - x) * r, (p.y - y) * r, p.w * r, p.h * r);
+    [L, G].forEach((p, i) => { const [x, y] = p.hub, s = i ? 1 : -1, n = lean - UP, l = (1 + ((long.length ? long[i] : long) - 1) * 0.6) * (n < 0 ? 1 + 0.5 * n : 1 - 0.12 * n); // tall leaves would reach into the next cell
+      c.save(); c.translate(x * r, y * r); c.rotate(s * n * (n < 0 ? 1.5 : 0.8)); c.scale(l, l); put(p, x, y); c.restore(); });
+    put(B);
+    if (red > 0) { const g = c.globalAlpha; c.globalAlpha = g * Math.min(1, red); LifeKit.pic(c, 'flush', 0, 0.05 * r, 0.8 * r, 0.76 * r, q => LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, 0.1, 0.2, 1, [[0, 'rgba(225,0,20,0.3)'], [0.8, 'rgba(205,0,20,0.42)'], [1, 'rgba(205,0,20,0)']]))); c.globalAlpha = g; }
+  }
+  // The drawn body (when the pictures are missing) as in art.js, but in two pictures, so the leaves can move. Drawn once per size and kept, like the bodies in art.js.
   let kept = {};
   function parts(r) {
     if (kept.r === r) return kept;
@@ -35,6 +67,7 @@
   function ball(c, r) { c.beginPath(); c.ellipse(0, 0.12 * r, 0.8 * r, 0.76 * r, 0, 0, TAU); }
   // lean: how far the leaves fold out, long: their length (one number, or one each), red: a flush, 0..1
   function body(c, r, lean = UP, long = 1, red = 0) {
+    if (life()) return lifeBody(c, r, lean, long, red);
     const P = parts(r), put = q => c.drawImage(q.im, q.x, q.y, q.w, q.h);
     [-1, 1].forEach((s, i) => { c.save(); c.translate(s * 0.12 * r, -0.5 * r); c.rotate(s * lean); c.scale(1, long.length ? long[i] : long); put(P.leaf); c.restore(); });
     put(P.round);
@@ -44,14 +77,16 @@
   const leaves = at => (c, r, f) => { const [l, n = 1, red = 0] = at(f); body(c, r, mix(UP, l, f.w), mix(1, n, f.w), red * f.w); };
   // the kit's arm with a bigger mitten, because a radish's fists have to be seen on a phone
   function arm(c, r, x0, y0, x1, y1, bend) {
-    Kit.arm(c, r, x0, y0, x1, y1, COL, bend);
-    c.lineWidth = 0.06 * r; c.beginPath(); c.arc(x1 * r, y1 * r, 0.19 * r, 0, TAU); c.fill(); c.stroke();
+    Kit.arm(c, r, x0, y0, x1, y1, skin(), bend);
+    if (life()) return Kit.mitt(c, x1 * r, y1 * r, 0.215 * r, skin());
+    c.fillStyle = COL; c.lineWidth = 0.06 * r; c.beginPath(); c.arc(x1 * r, y1 * r, 0.19 * r, 0, TAU); c.fill(); c.stroke();
   }
   // an arm that grows out of its side with the act, so it never pops in
-  const reach = (c, r, f, s, x, y, bend = 0) => { if (f.w < 0.05) return; const o = c.globalAlpha; c.globalAlpha = o * clamp(f.w * 1.6); arm(c, r, s * 0.62, 0.35, mix(s * 0.55, x, f.w), mix(0.3, y, f.w), bend); c.globalAlpha = o; };
-  const feet = (c, r, f, ph, stride = 0.1) => { c.save(); c.translate(0, -0.4 * r * (1 - f.w)); Kit.legs(c, r, ph, COL, { stride }); c.restore(); };
+  const reach = (c, r, f, s, x, y, bend = 0) => { const g = clamp(f.w * 1.3); if (g < 0.2) return; arm(c, r * g, s * 0.6 / g, 0.35 / g, mix(s * 0.55, x, f.w) / g, mix(0.3, y, f.w) / g, bend); };
+  const feet = (c, r, f, ph, stride = 0.1) => { c.save(); c.translate(0, -0.4 * r * (1 - f.w)); Kit.legs(c, r, ph, skin(), { stride }); c.restore(); };
   // a puff of steam with a faint edge, so it shows on pale wood
   function puff(c, x, y, s, a) {
+    if (life()) { a = clamp(a); Kit.puff(c, x, y, s * 1.15, a); return; }
     const o = c.globalAlpha; c.globalAlpha = o * clamp(a); c.beginPath();
     [[-0.55, 0.1, 0.55], [0.55, 0.12, 0.5], [0, -0.3, 0.65]].forEach(([dx, dy, q]) => { c.moveTo(x + (dx + q) * s, y + dy * s); c.arc(x + dx * s, y + dy * s, q * s, 0, TAU); });
     c.strokeStyle = 'rgba(120,80,50,0.5)'; c.lineWidth = s * 0.3; c.stroke(); c.fillStyle = '#fff'; c.fill(); c.globalAlpha = o;
@@ -60,7 +95,11 @@
   function steam(c, r, q, size = 1, side = 0) {
     if (q <= 0 || q >= 1) return;
     const e = 1 - (1 - q) * (1 - q), z = (0.13 + 0.13 * e) * size * r;
-    [-1, 1].forEach(s => { if (!side || side === s) puff(c, s * (0.5 + 0.36 * e) * r, (-0.55 - 0.42 * e) * r, z, q < 0.5 ? 1 : 2 - 2 * q); });
+    [-1, 1].forEach(s => { if (!side || side === s) {
+      const a = q < 0.4 ? 1 : (1 - q) / 0.6;
+      if (life()) [0.62, 0.3].forEach((b, i) => Kit.puff(c, s * (0.56 + 0.4 * e * b) * r, (-0.5 - 0.46 * e * b + 0.03 * Math.sin(q * 9 + i * 2)) * r, z * (0.5 + 0.55 * b), a * (0.5 + 0.4 * b)));
+      puff(c, s * (life() ? 0.66 + 0.32 * e : 0.5 + 0.36 * e) * r, (-0.55 - 0.42 * e) * r, z, a);
+    } });
   }
   // puffs again and again between two times
   function boil(c, r, a, every, life, from = 0, to = 1e9) {
@@ -72,6 +111,7 @@
   const wet = { size: 1.02, water: true };
   // tears standing in both eyes, ready to go
   function brim(c, k, f) {
+    if (life()) return; // the lifelike eyes hold their own
     c.fillStyle = '#a8dcff'; [-1, 1].forEach(s => { c.beginPath(); c.ellipse((s * 0.25 + (f.lx || 0) * 0.05) * k, (0.05 + (f.ly || 0) * 0.05) * k, 0.14 * k, 0.105 * k, 0, 0, Math.PI); c.fill(); });
   }
   // flags the game sets on some of them
@@ -83,7 +123,7 @@
   const growl = (c, k, f) => Kit.mouth(c, k * 1.25, 'teeth', { t: f.t, dy: -0.03 });
   const faces = {
     // glaring, but the eyes are brimming and the lip won't keep still
-    scared(c, k, f) { Kit.blush(c, k, 3); Kit.eyes(c, k, look(f, wet)); if (!(f.blink > 0.3)) brim(c, k, f); brows(c, k); Kit.mouth(c, k, 'wavy', { t: f.t, open: 1.3, dy: 0.03 }); drips(c, k, f); },
+    scared(c, k, f) { Kit.blush(c, k, 3); Kit.eyes(c, k, look(f, wet)); if (!(f.blink > 0.3)) brim(c, k, f); life() ? Kit.brows(c, k, 0.245 + buzz(f, 0.006, 30), 0.33, { weight: 1.3, arch: 0.03 }) : brows(c, k); Kit.mouth(c, k, 'wavy', { t: f.t, open: 1.3, dy: 0.03 }); drips(c, k, f); },
     // growling under its breath
     chatter(c, k, f) { Kit.blush(c, k, 3, 1.2); Kit.eyes(c, k, look(f, wet)); brows(c, k, -0.03 + buzz(f, 0.01)); growl(c, k, f); drips(c, k, f); },
     shock(c, k, f) { Kit.blush(c, k, 3); Kit.wide(c, k, { lx: f.lx, ly: f.ly, size: 1.15 }); brows(c, k, 0.06); Kit.mouth(c, k, 'o', { open: 1.2, w: 1.3 }); },
@@ -99,6 +139,15 @@
   };
   // a mouth wide open and turned down at the corners
   function yell(c, k, o) {
+    if (life()) {
+      const h = 0.18 * k * Math.max(0.45, o);
+      LifeKit.pic(c, 'yell', 0, 0.37 * k - h, 0.25 * k, h, q => {
+        const { blob } = LifeKit, p = () => { q.beginPath(); q.moveTo(-0.8, 0.74); q.bezierCurveTo(-0.84, -0.3, -0.5, -0.84, 0, -0.84); q.bezierCurveTo(0.5, -0.84, 0.84, -0.3, 0.8, 0.74); q.quadraticCurveTo(0.4, 0.5, 0, 0.5); q.quadraticCurveTo(-0.4, 0.5, -0.8, 0.74); q.closePath(); };
+        q.lineJoin = 'round'; p(); q.lineWidth = 0.26; q.strokeStyle = '#9c1a3c'; q.stroke(); q.lineWidth = 0.12; q.strokeStyle = '#2b120b'; q.stroke();
+        const g = q.createLinearGradient(0, -0.8, 0, 0.7); g.addColorStop(0, '#2a0509'); g.addColorStop(1, '#7d1a24'); q.fillStyle = g; q.fill(); q.save(); q.clip();
+        blob(q, 0, 0.55, 0.5, 0.42, '#e2606f'); blob(q, -0.14, 0.38, 0.2, 0.12, 'rgba(255,190,190,0.6)'); blob(q, 0, -0.9, 0.5, 0.36, '#fff3e4'); q.restore();
+      }); return;
+    }
     c.fillStyle = Kit.INK; c.beginPath(); c.moveTo(-0.19 * k, 0.36 * k); c.quadraticCurveTo(-0.17 * k, (0.36 - 0.3 * o) * k, 0, (0.36 - 0.3 * o) * k); c.quadraticCurveTo(0.17 * k, (0.36 - 0.3 * o) * k, 0.19 * k, 0.36 * k); c.quadraticCurveTo(0, 0.31 * k, -0.19 * k, 0.36 * k); c.fill();
     c.fillStyle = '#ff7f8f'; c.beginPath(); c.ellipse(0, 0.29 * k, 0.09 * k, 0.045 * k * o, 0, 0, TAU); c.fill();
   }
@@ -127,8 +176,8 @@
     body: leaves(f => [mix(0.2, 1.2, smooth(part(f.q, 0.5, 0.58))), 1.05, f.q < 0.52 ? 0.5 : 0]),
     back(c, r, f) { const sh = Math.sin(f.a * 24), q = smooth(part(f.q, 0.49, 0.55)); if (q < 1) reach(c, r, f, 1, mix(0.98 + 0.05 * sh, 0.5, q), mix(-0.6 + 0.16 * sh, 0.2, q), 0.25); },
     front(c, r, f) { // both hands clapped over its mouth
-      const q = smooth(part(f.q, 0.52, 0.58)); if (q <= 0) return;
-      c.globalAlpha *= q * f.w; [1, -1].forEach(s => arm(c, r, s * 0.28, 0.7, s * mix(0.4, 0.14, q), mix(0.7, 0.42, q), 0));
+      const q = smooth(part(f.q, 0.52, 0.58)); if (q * f.w < 0.2) return;
+      const g = q * f.w, n = life() ? [0.62, 0.42, 0.15, 0.4, -0.3] : [0.28, 0.7, 0.14, 0.42, 0]; [1, -1].forEach(s => arm(c, r * g, s * n[0] / g, n[1] / g, s * mix(n[0], n[2], q) / g, mix(n[1], n[3], q) / g, s * n[4]));
     },
   };
   // holds its breath until it pops
@@ -181,7 +230,7 @@
     },
     body: leaves(() => [1.25, 0.95, 0.4]),
     front(c, r, f) {
-      [-1, 1].forEach(s => reach(c, r, f, s, s * 0.4, -0.62, s * 0.75));
+      [-1, 1].forEach(s => reach(c, r, f, s, s * (0.4 + 0.45 * Math.sin(Math.PI * f.w)), -0.62, s * 0.75));
       if (f.a > 1.8) steam(c, r, (f.a % 1.8) / 1.0, 0.7, Math.floor(f.a / 1.8) % 2 ? 1 : -1);
     },
   };
@@ -216,8 +265,8 @@
     fly(f) { return { rot: 0.35 * Math.sin(f.q * TAU), sx: 1, sy: 1 + 0.08 * Math.sin(f.q * Math.PI) }; },
     trail: { kind: 'dust', every: 0.05, x: -0.3, y: 0.9, col: '#fff7ee' },
     face(c, k, f) { // slides round the body as it turns
-      const t = turn(f), a = t - 0.45 * Math.sin(t) * speed(f), s = Math.sin(a), n = Math.cos(a); if (n < 0.12) return; // it lingers at the front, so we can see who it is
-      c.translate(s * 0.5 * k, 0); c.scale(n, 1); faces.happy(c, k, f);
+      const t = turn(f), a = t - 0.45 * Math.sin(t) * speed(f), s = Math.sin(a), n = Math.cos(a); if (n < (life() ? 0.22 : 0.12)) return; // it lingers at the front, so we can see who it is
+      c.translate(s * (life() ? 0.42 : 0.5) * k, 0); c.scale(n, 1); faces.happy(c, k, f);
     },
     back(c, r, f) { // steam: out behind on the board, underneath in the air
       const v = speed(f); if (v < 0.05) return;
@@ -231,6 +280,11 @@
   };
   // a white whirl round its middle: the far half goes behind, the near half in front
   function ring(c, r, f, from, v) {
+    if (life()) {
+      const o = c.globalAlpha; c.lineCap = 'round'; c.strokeStyle = '#fffaf0';
+      for (const [a, b] of from ? [[3.24, 6.18]] : [[0.1, 3.04]]) for (const [w, q, d] of [[0.15, 0.13, 0], [0.09, 0.2, 0.2], [0.05, 0.35, 0.45], [0.025, 0.6, 0.8]]) { c.globalAlpha = o * v * q; c.lineWidth = w * r; c.beginPath(); c.ellipse(0, 0.58 * r, 0.98 * r, 0.24 * r, 0, a + d, b - d); c.stroke(); }
+      c.globalAlpha = o; return;
+    }
     c.strokeStyle = `rgba(255,255,255,${0.85 * v})`; c.lineWidth = 0.08 * r; c.lineCap = 'round';
     c.beginPath(); c.ellipse(0, 0.62 * r, 1.0 * r, 0.24 * r, 0, from + 0.1, from + (from ? 3.04 : 0.8)); c.stroke();
     if (!from) { c.beginPath(); c.ellipse(0, 0.62 * r, 1.0 * r, 0.24 * r, 0, 2.3, 3.04); c.stroke(); }

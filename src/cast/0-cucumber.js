@@ -1,18 +1,22 @@
 /* ===== Cucumber: perfectly calm. Honestly. Everything starts cool and cracks, and the sweat drop always gives it away. ===== */
 (() => {
   const K = Cast.Kit, { smooth, part, hump, clamp, TAU, INK } = K, sin = Math.sin;
-  const SKIN = '#79c25c', L = [-0.55, 0.4], R = [0.5, 0.4]; // mitten colour, and where the arms join (the body sits at a slight tilt)
+  const L = [-0.58, 0.42], R = [0.58, 0.42]; // where the arms join
+  const skin = () => Produce.on ? '#5c9636' : '#79c25c';
+  // a spot on the face (in k) as a spot on the body (in r)
+  const at = (x, y) => { const P = Art.FACE[0]; return [P.x + x * P.k, P.y + y * P.k]; };
   const mix = (a, b, q) => a + (b - a) * q;
 
   // ---------- the bits this character is made of ----------
   // the sweat drop: swells at the temple, hangs there, then runs down the cheek
   function sweat(c, k, t, s = 1) {
     const q = (t * 0.3) % 1, run = smooth(part(q, 0.55, 0.95));
-    K.drop(c, 0.5 * k, (-0.3 + run * 0.42) * k, 0.095 * k * s * smooth(part(q, 0, 0.2)), 1 - part(q, 0.88, 1));
+    K.drop(c, (Produce.on ? 0.53 + run * 0.05 : 0.5) * k, (-0.3 + run * 0.42) * k, 0.095 * k * s * smooth(part(q, 0, 0.2)), 1 - part(q, 0.88, 1));
   }
   // cool: white eyes under heavy green lids, one brow up. The more it cracks (0..1), the wider the eyes and the higher the brows.
   // (The kit's heavy lids sit on dark eyes, which turn into sunglasses at phone size.) o: crack, lx, ly
   function cool(c, k, f, o = {}) {
+    if (Produce.on) return coolLife(c, k, f, o);
     const crack = o.crack || 0, w = (0.155 + crack * 0.025) * k, h = (0.165 + crack * 0.045) * k, y = -0.04 * k, p = 0.072 * k;
     const lx = clamp(o.lx == null ? (f.lx || 0) : o.lx, -1, 1), ly = clamp((o.ly == null ? (f.ly || 0) : o.ly) * 0.5 + 0.35, -1, 1);
     const lid = clamp(mix(0.48, 0.12, crack) + (f.blink || 0)), a = Math.asin(1 - 2 * lid); // how far the lid is down, and the angle where it meets the eye
@@ -26,19 +30,34 @@
     });
     K.brows(c, k, 0.3 + crack * 0.12, 0.25, { side: -1 }); K.brows(c, k, 0.36 + crack * 0.05, 0.3, { side: 1, arch: 0.05 });
   }
+  function coolLife(c, k, f, o) {
+    const crack = o.crack || 0, lx = clamp(o.lx == null ? (f.lx || 0) : o.lx, -1, 1), ly = clamp((o.ly == null ? (f.ly || 0) : o.ly) * 0.5 + 0.3, -1, 1), b = f.blink || 0;
+    if (b > 0.45) K.shut(c, k, 'rest');
+    else if (crack > 0.5) K.wide(c, k, { size: 1.12, pupil: 0.95, lx, ly: ly - 0.2, squint: Math.max(0.3, b * 1.5), slant: -0.34 });
+    else K.eyes(c, k, { size: 1.02, lx: lx * 1.2, ly, lid: Math.max(mix(0.46, 0.3, crack * 2), b) });
+    if (crack > 0.5) K.brows(c, k, 0.46, 0.23, { weight: 1.45 });
+    else { K.brows(c, k, 0.27, 0.23, { side: -1, weight: 1.15 }); K.brows(c, k, 0.35, 0.3, { side: 1, arch: 0.05, weight: 1.15 }); }
+  }
+  // the resting smile, held far too long: teeth clenched, one corner already slipping
+  function fake(c, k, t) {
+    if (!Produce.on) return fine(c, k, t);
+    const j = sin(t * 17) * 0.012, sh = () => { c.beginPath(); c.moveTo(-0.22 * k, (0.2 + j) * k); c.bezierCurveTo(-0.1 * k, 0.27 * k, 0.1 * k, 0.21 * k, 0.21 * k, (0.33 - j) * k); c.bezierCurveTo(0.2 * k, 0.43 * k, 0.1 * k, 0.37 * k, 0, 0.385 * k); c.bezierCurveTo(-0.12 * k, 0.4 * k, -0.2 * k, 0.33 * k, -0.22 * k, (0.2 + j) * k); c.closePath(); };
+    c.lineJoin = c.lineCap = 'round'; sh(); c.strokeStyle = INK; c.lineWidth = 0.055 * k; c.stroke(); c.fillStyle = '#fbf1e4'; c.fill();
+    c.strokeStyle = 'rgba(90,40,30,0.75)'; c.lineWidth = 0.014 * k; c.beginPath(); c.moveTo(-0.17 * k, 0.3 * k); c.bezierCurveTo(-0.08 * k, 0.34 * k, 0.08 * k, 0.28 * k, 0.19 * k, 0.36 * k);
+    [[-0.12, 0.24, 0.37], [-0.03, 0.25, 0.385], [0.06, 0.25, 0.375], [0.14, 0.28, 0.385]].forEach(([x, y0, y1]) => { c.moveTo(x * k, y0 * k); c.lineTo(x * k, y1 * k); }); c.stroke();
+  }
   // the smile that says everything is fine, with a quiver at the corner that says it isn't
   function fine(c, k, t, w = 1) {
-    c.strokeStyle = INK; c.lineCap = 'round'; c.lineWidth = 0.055 * k; const j = sin(t * 17) * 0.012 * k;
+    c.strokeStyle = INK; c.lineCap = 'round'; c.lineWidth = (Produce.on ? 0.045 : 0.055) * k; const j = sin(t * 17) * 0.012 * k;
     c.beginPath(); c.moveTo(-0.15 * w * k, 0.21 * k); c.bezierCurveTo(-0.07 * w * k, 0.32 * k + j, 0.0, 0.2 * k - j, 0.06 * w * k, 0.27 * k); c.quadraticCurveTo(0.12 * w * k, 0.32 * k, 0.17 * w * k, 0.19 * k + j); c.stroke();
   }
   // both arms. Hands are [x, y] in units of r, or null; they grow out of the body as the act fades in.
   // ba and bb bend the elbows: outwards is + for a lowered left hand and - for a raised one, and the other way round on the right.
   function arms(c, r, f, a, b, ba = 0.25, bb = -ba) {
     const g = clamp(f.w * 1.2); c.globalAlpha *= clamp(f.w * 3);
-    if (a) K.arm(c, r, L[0], L[1], mix(L[0], a[0], g), mix(L[1], a[1], g), SKIN, ba);
-    if (b) K.arm(c, r, R[0], R[1], mix(R[0], b[0], g), mix(R[1], b[1], g), SKIN, bb);
+    if (a) K.arm(c, r, L[0], L[1], mix(L[0], a[0], g), mix(L[1], a[1], g), skin(), ba);
+    if (b) K.arm(c, r, R[0], R[1], mix(R[0], b[0], g), mix(R[1], b[1], g), skin(), bb);
   }
-  // the kit's puff of breath, moved to where it's wanted
   // a whistled note
   function note(c, x, y, s, a) {
     c.save(); c.globalAlpha *= clamp(a); c.translate(x, y); c.rotate(0.15); c.fillStyle = c.strokeStyle = INK; c.lineCap = 'round'; c.lineWidth = s * 0.28;
@@ -47,6 +66,11 @@
   }
   // the cucumber's own yellow blossom
   function blossom(c, x, y, s) {
+    if (Produce.on) return LifeKit.pic(c, 'cukeflower', x, y, s * 1.15, s * 1.15, q => {
+      const { radial, blob } = LifeKit; blob(q, 0.03, 0.08, 0.95, 0.95, radial(q, 0.03, 0.08, 0.35, 0.95, [[0, 'rgba(20,30,5,0.5)'], [1, 'rgba(20,30,5,0)']]));
+      for (let i = 0; i < 6; i++) { q.save(); q.rotate(i / 6 * TAU + 0.2); q.beginPath(); q.moveTo(0, 0); q.bezierCurveTo(-0.42, -0.3, -0.26, -0.68, 0, -0.92); q.bezierCurveTo(0.26, -0.68, 0.42, -0.3, 0, 0); q.fillStyle = radial(q, 0, 0, 0.1, 0.95, [[0, '#d98a08'], [0.4, '#f8c81c'], [1, '#ffe95e']]); q.fill(); q.strokeStyle = 'rgba(140,84,6,0.65)'; q.lineWidth = 0.04; q.stroke(); q.beginPath(); q.moveTo(0, -0.2); q.lineTo(0, -0.7); q.strokeStyle = 'rgba(190,120,8,0.5)'; q.stroke(); q.restore(); }
+      blob(q, 0, 0, 0.24, 0.24, radial(q, -0.07, -0.08, 0.02, 0.26, [[0, '#ffd45a'], [0.6, '#e8940f'], [1, '#a85f08']]));
+    });
     c.save(); c.translate(x, y); c.lineJoin = 'round'; c.fillStyle = '#ffd84a'; c.strokeStyle = '#a8741a'; c.lineWidth = s * 0.14; c.beginPath();
     for (let i = 0; i < 5; i++) { const a = (i + 0.5) / 5 * TAU - Math.PI / 2; c.arc(Math.cos(a) * s * 0.55, sin(a) * s * 0.55, s * 0.4, a - 1.9, a + 1.9); }
     c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#f08a24'; c.beginPath(); c.arc(0, 0, s * 0.3, 0, TAU); c.fill(); c.restore();
@@ -62,16 +86,16 @@
   // ---------- faces ----------
   const faces = {
     // resting: trying so hard to look relaxed
-    scared(c, k, f) { blush(c, k); const j = (f.wob || 0) * sin(f.t * 47) * 0.012; cool(c, k, f, { crack: 0.75, lx: (f.lx || 0) * 1.7 + j * 6 }); fine(c, k, f.t); sweat(c, k, f.t, 1.2); },
+    scared(c, k, f) { blush(c, k); const j = (f.wob || 0) * sin(f.t * 47) * 0.012; cool(c, k, f, { crack: 0.75, lx: (f.lx || 0) * 1.7 + j * 6 }); fake(c, k, f.t); sweat(c, k, f.t, 1.2); },
     // composure gone, smile still on
     shock(c, k, f) { blush(c, k); K.wide(c, k, { size: 1.15, lx: (f.lx || 0) * 0.4, ly: (f.ly || 0) * 0.4, pupil: 0.85 }); K.brows(c, k, 0.36, 0.3, { arch: 0.03 }); K.mouth(c, k, 'teeth', { t: f.t, w: 1.05 }); sweat(c, k, 1.2, 1.15); },
     // falling: one eye shut, one eye checking how far
-    squeeze(c, k, f) { blush(c, k); K.shut(c, k, 'tight', { side: -1 }); K.wide(c, k, { side: 1, ly: 0.8 }); K.brows(c, k, 0.36, 0.3, { side: 1 }); K.mouth(c, k, 'teeth', { t: f.t, w: 0.9 }); },
+    squeeze(c, k, f) { blush(c, k); K.shut(c, k, 'tight', { side: -1 }); K.wide(c, k, { side: 1, ly: 0.8, size: 0.95 }); K.brows(c, k, 0.36, 0.3, { side: 1 }); K.mouth(c, k, 'teeth', { t: f.t, w: 0.9 }); },
     // playing dead, but one eye has to look
     freeze(c, k, f) {
       blush(c, k); const q = (f.t * 0.42) % 1, open = hump(part(q, 0.45, 0.95), 0.1, 0.9);
       K.shut(c, k, 'rest', { side: -1 });
-      if (open > 0.15) { K.wide(c, k, { side: 1, squint: 1 - open, lx: sin(part(q, 0.5, 0.9) * TAU), size: 1.1 }); K.brows(c, k, 0.36, 0.3, { side: 1 }); } else K.shut(c, k, 'rest', { side: 1 });
+      if (open > 0.15) { K.wide(c, k, { side: 1, squint: 1 - open, lx: sin(part(q, 0.5, 0.9) * TAU), size: Produce.on ? 0.98 : 1.1 }); K.brows(c, k, 0.36, 0.3, { side: 1 }); } else K.shut(c, k, 'rest', { side: 1 });
       K.mouth(c, k, 'flat', { w: 0.8 }); sweat(c, k, f.t, 1.1);
     },
     // knew it would be fine all along
@@ -96,9 +120,9 @@
       else { K.wide(c, k, { size: 1.12, lx: 0.95, ly: mix(-0.7, 0.6, part(q, 0.62, 0.9)) }); K.brows(c, k, 0.36, 0.3); fine(c, k, f.t, 1.15); }
     },
     front(c, r, f) {
-      for (let i = 0; i < 3; i++) { const p = part(f.q, 0.08 + i * 0.16, 0.36 + i * 0.16); if (p > 0 && p < 1) note(c, (-0.62 - p * 0.3) * r, (0.1 - p * 0.95 + sin(p * 9) * 0.05) * r, 0.24 * r * f.w, hump(p, 0.2, 0.7)); }
+      for (let i = 0; i < 3; i++) { const p = part(f.q, 0.08 + i * 0.16, 0.36 + i * 0.16); if (p > 0 && p < 1) note(c, (-0.76 - p * 0.24) * r, (0.1 - p * 0.95 + sin(p * 9) * 0.05) * r, 0.24 * r * f.w, hump(p, 0.2, 0.7)); }
       const run = smooth(part(f.q, 0.62, 0.95)); // the one big drop
-      K.drop(c, (0.5 + run * 0.06) * r, (-0.36 + run * 0.8) * r, 0.2 * r * smooth(part(f.q, 0.3, 0.6)) * f.w, 1);
+      const [dx, dy] = at(0.55, -0.32); K.drop(c, (dx + run * 0.06) * r, (dy + run * 0.95) * r, 0.17 * r * smooth(part(f.q, 0.3, 0.6)) * f.w, 1);
     },
   };
 
@@ -116,16 +140,16 @@
     },
     front(c, r, f) {
       const q = f.q, s = smooth(part(q, 0.42, 0.52)), up = smooth(part(q, 0.7, 0.82)), p = lean.pose(f);
-      const fall = s * (1 - up), top = onBoard(p, f, mix(0.86, 0.98, fall), mix(0.12, 0.62, fall)), foot = onBoard(p, f, mix(0.98, 0.5, fall), 1.05);
+      const fall = s * (1 - up), top = onBoard(p, f, mix(0.86, 0.98, fall), mix(0.12, 0.5, fall)), foot = onBoard(p, f, mix(0.98, 0.22, fall), 1.05);
       c.save(); c.globalAlpha *= f.w; c.lineCap = 'round';
-      [[INK, 0.19], ['#d2452f', 0.11]].forEach(([col, w]) => { c.strokeStyle = col; c.lineWidth = w * r; c.beginPath(); c.moveTo(top[0] * r, top[1] * r); c.lineTo(foot[0] * r, foot[1] * r); c.stroke(); }); c.restore();
+      (Produce.on ? [['#35100a', 0.15, 0], ['#a02c1a', 0.11, 0], ['#d9604a', 0.035, -0.022]] : [[INK, 0.19, 0], ['#d2452f', 0.11, 0]]).forEach(([col, w, d]) => { c.strokeStyle = col; c.lineWidth = w * r; c.beginPath(); c.moveTo((top[0] + d) * r, top[1] * r); c.lineTo((foot[0] + d) * r, foot[1] * r); c.stroke(); }); c.restore();
       const flap = fall * sin(f.a * 30) * 0.2;
       arms(c, r, f, [mix(-0.62, -0.98, fall), mix(0.72, -0.1, fall) + flap], top, mix(0.7, 0.1, fall));
     },
   };
 
   // pats itself down from top to bottom: all still in one piece?
-  const PATS = [[-0.42, -0.62], [0.52, -0.6], [-0.6, 0.02], [0.6, -0.02], [-0.5, 0.72], [0.4, 0.74]];
+  const PATS = [[-0.36, -0.8], [0.44, -0.8], [-0.6, 0.12], [0.68, 0.16], [-0.5, 0.72], [0.4, 0.74]];
   const pat = {
     dur: 2.7,
     pose: f => { const n = part(f.q, 0.08, 0.68) * 6, hit = n > 0 && n < 6 ? Math.abs(sin(n * Math.PI)) : 0, proud = smooth(part(f.q, 0.72, 0.82)); return { sy: 1 - hit * 0.06 + proud * 0.06, sx: 1 + hit * 0.05, rot: n > 0 && n < 6 ? (n % 2 < 1 ? -0.05 : 0.05) * hit : 0 }; },
@@ -160,8 +184,9 @@
     },
     front(c, r, f) {
       const s = thin(f.q), p = part(f.q, 0.66, 0.95);
-      if (s > 0.02) arms(c, r, { w: s * f.w }, [-0.5, 0.78], [0.42, 0.78], 1.1, -1.1);
-      if (p > 0) K.puff(c, (0.42 + p * 0.5) * r, (0.32 - p * 0.15) * r, (0.1 + p * 0.14) * r * f.w, 1 - p);
+      if (s > 0.02) { const u = 1 / (1 + (knife.pose(f).sx - 1) * f.w), g = s * f.w; c.save(); c.scale(u, 1); c.globalAlpha *= clamp(g * 3); // pulled in with the body, but the hands stay round
+        [-1, 1].forEach(n => K.arm(c, r, n * 0.58 / u, 0.36, n * mix(0.58, 0.5, g) / u, mix(0.36, 0.8, g), skin(), n * -0.35)); c.restore(); }
+      if (p > 0) K.puff(c, (0.5 + p * 0.5) * r, (0.2 - p * 0.15) * r, (0.1 + p * 0.14) * r * f.w, 1 - p);
     },
   };
 
@@ -184,7 +209,7 @@
     face(c, k, f) { blush(c, k, 1.2); K.wide(c, k, { size: 1.3, pupil: 0.8, lx: sin(f.a * 9) * 0.8, dy: -0.04 }); K.brows(c, k, 0.41, 0.35); },
     front(c, r, f) {
       const g = smooth(f.q); c.globalAlpha *= clamp(f.w * 3); // elbows low, or the arms look like a moustache
-      K.arm(c, r, -0.54, 0.7, mix(-0.75, -0.1, g), mix(0.3, 0.34, g), SKIN, -0.3); K.arm(c, r, 0.38, 0.74, mix(0.7, 0.14, g), mix(0.3, 0.3, g), SKIN, 0.3);
+      const [mx, my] = at(0, 0.27); K.arm(c, r, -0.52, 0.66, mix(-0.75, mx - 0.12, g), mix(0.3, my + 0.12, g), skin(), -0.2); K.arm(c, r, 0.56, 0.66, mix(0.75, mx + 0.13, g), mix(0.3, my + 0.09, g), skin(), 0.2);
     },
   };
 
@@ -194,8 +219,8 @@
     pose: f => { const g = smooth(f.q); return { rot: -0.3 * g + 0.06 * sin(f.q * Math.PI * 3) * (1 - f.q), x: 0.22 * g }; },
     front(c, r, f) {
       const g = smooth(f.q);
-      blossom(c, -0.03 * r, 0.57 * r, 0.3 * r * g * f.w);
-      arms(c, r, f, [mix(-0.7, -0.22, g), 0.8], [mix(0.65, 0.14, g), 0.8], 0.3, -0.3);
+      blossom(c, 0.02 * r, 0.58 * r, 0.27 * r * g * f.w);
+      arms(c, r, f, [mix(-0.7, -0.17, g), 0.77], [mix(0.7, 0.21, g), 0.77], 0.3, -0.3);
     },
   };
 
@@ -205,8 +230,8 @@
     pose: f => ({ rot: 0.1 * hump(f.q, 0.4, 0.7), sy: 1 - 0.05 * f.q }),
     front(c, r, f) {
       const g = smooth(part(f.q, 0.2, 0.7)), p = part(f.q, 0.6, 1);
-      arms(c, r, f, [-0.62, 0.74], [mix(-0.2, 0.92, g), mix(-0.44, -0.5, g) - 0.08 * sin(g * Math.PI)], 0.8, mix(0.6, 0.12, g));
-      K.drop(c, (mix(0.02, 1.05, g) + p * 0.1) * r, (-0.62 - 0.12 * g + p * p * 0.5) * r, 0.17 * r * f.w, 1 - part(p, 0.6, 1));
+      arms(c, r, f, [-0.62, 0.74], [mix(0.02, 0.98, g), mix(-0.62, -0.5, g) - 0.08 * sin(g * Math.PI)], 0.8, mix(0.85, 0.12, g));
+      K.drop(c, (mix(0.24, 1.1, g) + p * 0.1) * r, (-0.7 - 0.08 * g + p * p * 0.5) * r, 0.14 * r * f.w, 1 - part(p, 0.6, 1));
     },
   };
 
@@ -246,14 +271,14 @@
       const b = bolt(f), still = !f.fly && f.tt > STROLL && f.tt < RUN;
       c.translate(0, -0.3 * r * (1 - smooth(f.a / 0.14))); // the legs slide out from under the body
       if (f.fly && b <= 0.5) arms(c, r, { w: smooth(f.a / 0.1) }, [-0.3, -0.6], [0.4, -0.6], -0.75); // hands behind the head
-      if (f.fly) K.legs(c, r, b > 0.5 ? f.a * 40 : 0.5, SKIN, { stride: 0.35 });
-      else K.legs(c, r, still ? 0 : b > 0.5 ? f.a * 38 : f.a * 7.5, SKIN, { stride: b > 0.5 ? 0.75 : 0.42 });
+      if (f.fly) K.legs(c, r, b > 0.5 ? f.a * 40 : 0.5, skin(), { stride: 0.35 });
+      else K.legs(c, r, still ? 0 : b > 0.5 ? f.a * 38 : f.a * 7.5, skin(), { stride: b > 0.5 ? 0.75 : 0.42 });
     },
     front(c, r, f) {
       const b = bolt(f), g = { w: smooth(f.a / 0.14) }, s = sin(f.a * 34) * 0.22;
       if (f.fly) { if (b > 0.5) arms(c, r, g, [-0.98, -0.2 + s], [0.98, -0.2 - s], -0.1); }
       else if (b > 0) arms(c, r, g, [mix(-0.6, -1.0, b), mix(0.7, -0.3 + s, b)], [mix(0.6, 0.98, b), mix(0.7, -0.35 - s, b)], 0.15, -0.15);
-      else { arms(c, r, g, [-0.62, 0.74], [0.62 + sin(f.a * 7.5) * 0.12, 0.8], 0.8, -0.2); const p = (f.a * 1.7) % 1; if (f.tt < STROLL) note(c, (0.55 + p * 0.4) * r, (-0.1 - p * 0.9) * r, 0.24 * r, hump(p, 0.2, 0.6)); }
+      else { arms(c, r, g, [-0.62, 0.74], [0.62 + sin(f.a * 7.5) * 0.12, 0.8], 0.8, -0.2); const p = (f.a * 1.7) % 1; if (f.tt < STROLL) note(c, (0.8 + p * 0.25) * r, (-0.1 - p * 0.9) * r, 0.24 * r, hump(p, 0.2, 0.6)); }
     },
   };
 

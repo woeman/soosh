@@ -90,7 +90,7 @@ SCENES.chapter4 = (() => {
       else if (t < T.soak) { const k = q(T.dip, T.soak); go(arc(onRim, sunk, k, 0.035), { rot: -0.12 * Math.sin(k * Math.PI), mood: 'hope' }); }
       else if (t < T.out) {
         const br = Math.sin((t - T.soak) * 2.2), calm = t < T.stop, fr = t > T.stop && t < T.lower;
-        go(sunk.clone().add(V(0, calm ? br * 0.002 - 0.004 * (1 - q(T.soak, T.soak + 0.5)) : 0.004, 0)), { rot: calm ? 0.05 * Math.sin((t - T.soak) * 1.1) : fr ? Math.sin(t * 60) * 0.008 * seg(t, T.stop + 1, T.stop + 1.4) : 0, sy: calm ? 1 + br * 0.012 : 1 + 0.08 * seg(t, T.stop + 0.05, T.stop + 0.15) * (1 - seg(t, T.lower, T.set)), mood: calm ? 'hope' : t < T.sit ? 'shock' : 'hope' });
+        go(sunk.clone().add(V(0, calm ? br * 0.002 - 0.004 * (1 - q(T.soak, T.soak + 0.5)) : 0.004, 0)), { rot: calm ? 0.05 * Math.sin((t - T.soak) * 1.1) : fr ? Math.sin(t * 60) * 0.008 * seg(t, T.stop + 1, T.stop + 1.4) : 0, sy: calm ? 1 + br * 0.012 : 1 + 0.08 * seg(t, T.stop + 0.05, T.stop + 0.15) * (1 - seg(t, T.lower, T.set)), mood: calm ? 'phew' : t < T.sit ? 'shock' : 'hope' });
       } else if (t < T.home) { // out, and home, as if nothing had happened
         const o1 = T.out + 0.4, o2 = T.out + 0.75, o3 = T.home - 0.4;
         if (t < o1) go(arc(sunk, onRim, q(T.out, o1), 0.05), { mood: 'hope' }); else if (t < o2) go(arc(onRim, A2, q(o1, o2), 0.05), {}); else if (t < o3) go(A2.clone().lerp(A, smooth(q(o2, o3))), { rot: 0.1 * Math.sin(q(o2, o3) * Math.PI) }); else go(arc(A, h, q(o3, T.home), 0.17), {});

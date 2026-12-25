@@ -176,7 +176,7 @@ SCENES.chapter6 = (() => {
       if (t > T.pat) st.once('pat', () => { if (window.Sfx) [0.17, 0.52].forEach(d => Sfx.tone(220, 165, 0.09, 'sine', 0.09, d)); });
       if (t > T.pat + 0.5) st.once('touched', () => { st.setMood(shy, 'hope'); });
       if (t > T.leave) st.once('all touched', () => { mood(st, 'hope'); if (window.Sfx) [523, 659, 784].forEach((f, k) => Sfx.tone(f, f, 0.5, 'sine', 0.05, k * 0.13)); });
-      if (t > T.leave + 0.75) st.once('sleepy', () => { st.setMood(shy, 'squeeze'); K.bubble('z', over(shy, 0.09), 1.5, 0.07); });
+      if (t > T.leave + 0.75) st.once('sleepy', () => { st.setMood(shy, 'sleep'); K.bubble('z', over(shy, 0.09), 1.5, 0.07); });
       if (t > T.home - 0.1) st.once('bedtime', () => st.setMood(shy, 'hope'));
       line.forEach((v, i) => { if (t > T.home + i * 0.13 + 0.78) st.once('home' + i, () => sfx('land')); });
       if (t > T.back + 1.7) snores(st, t);
