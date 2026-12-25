@@ -72,11 +72,12 @@ const does = {
   key: async (...ks) => { for (const k of ks) { await page.keyboard.press(KEYS[k] || k); await step(120); } await calm(); },
   // holds a key down for some seconds, e.g. to turn the camera
   hold: async (k, s) => { await page.keyboard.down(KEYS[k] || k); await step(+s * 1000); await page.keyboard.up(KEYS[k] || k); },
+  js: true, // js <code>: for whoever sets the table, not for players
   reload: async () => { await page.reload(); await ready(); },
 };
 async function ready() {
   await page.waitForFunction(() => window.Scenes && window.Off, null, { polling: 200, timeout: 60000 });
-  await page.evaluate(async () => { await window.Scenes.loading; const { R } = window.Scenes._three(); if (R && !R.lazy) { const r = R.render.bind(R); R.lazy = true; R.render = (...a) => { if (window.__draw3d) r(...a); }; } });
+  await page.evaluate(async () => { let up = false; window.Scenes.loading.then(() => (up = true)); while (!up) await window.__step(80); const { R } = window.Scenes._three(); if (R && !R.lazy) { const r = R.render.bind(R); R.lazy = true; R.render = (...a) => { if (window.__draw3d) r(...a); }; } });
   await step(1500);
 }
 const server = createServer(async (q, s) => {
@@ -91,6 +92,7 @@ const server = createServer(async (q, s) => {
         await run;
         for (let k = 0; k < Math.min(8, +n); k++) { await step(+gap * 1000); lines.push('picture: ' + await look()); }
       } else if (!does[cmd]) lines.push('commands: look | tap x y | drag x y x2 y2 | key k... | hold k seconds | wait seconds | film gap count [tap|drag|key ...] | reload | close');
+      else if (cmd === 'js') { const v = await page.evaluate(args[0]); await step(80); lines.push(JSON.stringify(v) + '', 'picture: ' + await look()); }
       else { await does[cmd](...args); lines.push('picture: ' + await look()); }
     } catch (e) { lines.push('table trouble: ' + e.message.split('\n')[0]); }
     if (errors.length) lines.push('script errors: ' + errors.splice(0).join(' | '));

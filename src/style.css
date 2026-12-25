@@ -148,3 +148,24 @@ h1 { white-space: nowrap; }
   .screen { padding: 8px 20px; }
   #cardBody { gap: 6px !important; } #cardBody .big { min-height: 46px; } #cardBody .small { min-height: 38px; } #cardBody .tipRow canvas { zoom: .8; } #cardBody .cardChef { width: 96px; height: 96px; }
 }
+
+/* saying things plainly */
+.say { margin: 0; font-size: 16px; font-weight: 500; text-wrap: balance; }
+.marks { margin: -8px 0 0; font-size: 14px; }
+.marks i { font-style: normal; color: #b06a00; letter-spacing: 1px; }
+.cardGoals.left canvas { width: 48px; height: 48px; }
+.cardGoals span { white-space: nowrap; }
+#playBtn small { font-size: 15px; font-weight: 600; opacity: .92; }
+details { display: grid; gap: 8px; } summary { cursor: pointer; font-weight: 600; min-height: 32px; } details[open] > * + * { margin-top: 8px; }
+/* the stars still within reach hang under the moves */
+#moves { position: relative; }
+#pips { position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%); display: flex; padding: 1px 6px 2px; border-radius: 10px; background: #3b2418; font-style: normal; line-height: 1; }
+#moves #pips b { font-size: 13px; color: rgba(255, 246, 230, .28); transition: color .3s; }
+#moves #pips.n1 b:nth-child(-n+1), #moves #pips.n2 b:nth-child(-n+2), #moves #pips.n3 b { color: #ffd04a; }
+/* running low is a change of shape and brightness, not only of colour */
+#moves.low { background: #8f1f18; box-shadow: 0 0 0 4px #fff6e6, var(--shadow); }
+#moves.low > b { color: #fff; } #moves.low > span { color: #fff; opacity: 1; }
+#score { background: rgba(30, 16, 14, .66); padding: 1px 10px; border-radius: 12px; opacity: 1; }
+#coach { position: absolute; transform: translate(-50%, -50%); margin: 0; z-index: 6; background: #3b2418; color: #fff6e6; border-radius: 20px; padding: 7px 16px; font-weight: 600; font-size: 16px; white-space: nowrap; pointer-events: none; box-shadow: var(--shadow); }
+/* on a wide screen the cards sit over the board, where the eyes are */
+.beside:not(.flat) #card { justify-items: start; padding-left: calc(var(--bx) - 190px); }
