@@ -50,6 +50,8 @@
   // Drop Cadence's tracks into music/ and run build.mjs, which lists what is there. Or pick files in Sound & music.
   // Each chapter has its own tune (ch1-early-morning.mp3 and so on). Until a tune has arrived, its place plays the one after the colon.
   const CHAPTER_FILES = { ch1: 'ch1-early-morning', ch2: 'ch2-mid-morning', ch3: 'ch3-lunch-lull', ch4: 'ch4-tea-time', ch5: 'ch5-closing-up', ch6: 'ch6-midnight', garden: 'garden' };
+  // How far to move the sound effects, in semitones, so their bells are in tune with it. The other tunes need no change.
+  const TUNE_KEY = { ch1: 2, ch5: -2, ch6: 3, garden: 4 };
   const HERE = /*@@TRACKS@@*/[], STAND_IN = { garden: 'sleep' };
   const chapterTune = () => 'ch' + (1 + Math.floor(levelIdx / Math.ceil(LEVELS.length / CHAPTERS.length)));
   const MUSIC_FILES = { menu: 'music/menu.mp3', board: 'music/board.mp3', chef: 'music/chef.mp3', sleep: 'music/sleep.mp3' };
@@ -79,7 +81,7 @@
       scene = tune(scene);
       if (cur === scene) return;
       if (cur && els[cur]) fade(els[cur], 0, 800);
-      cur = scene;
+      cur = scene; Sfx.key(TUNE_KEY[scene]);
       const a = el(scene);
       if (a.dataset.bad && !picked[scene]) return;
       a.currentTime = 0;

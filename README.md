@@ -119,11 +119,21 @@ The veg, specials, knife and board are pictures made for this game with Meshy's 
 
 ## Music
 
-Each chapter has its own tune, and so does the garden. To add one, put the file in `music/` under the name below and run `node build.mjs`. Until it is there, chapters play `board.mp3` and the garden plays `sleep.mp3`. Only the tune that is playing is downloaded.
+Each chapter has its own tune, and so does the garden, all made in Cadence for this game. Only the tune that is playing is downloaded.
 
-`ch1-early-morning.mp3`, `ch2-mid-morning.mp3`, `ch3-lunch-lull.mp3`, `ch4-tea-time.mp3`, `ch5-closing-up.mp3`, `ch6-midnight.mp3`, `garden.mp3`
+| File in `music/` | Tune | Key |
+|---|---|---|
+| `ch1-early-morning.mp3` | First Light | D |
+| `ch2-mid-morning.mp3` | Lunchtime Rush | C |
+| `ch3-lunch-lull.mp3` | Market Basket | G |
+| `ch4-tea-time.mp3` | Tea Break | F |
+| `ch5-closing-up.mp3` | Dinner Service | B flat |
+| `ch6-midnight.mp3` | Midnight Snack | E flat |
+| `garden.mp3` | Snowmelt Garden | E |
 
-They loop, so the end should run straight into the start. Aim for about -16.5 LUFS, like the others, and under 1 MB each.
+Lunchtime Rush and Market Basket were written for each other's chapters. They are swapped because nobody comes in at lunch.
+
+To change one, replace the file and run `node build.mjs`. The sound effects move to the tune's key: if the new tune is in another key, change `TUNE_KEY` in `src/game.js`. If a file is missing, chapters play `board.mp3` and the garden plays `sleep.mp3`. Tunes loop, so the end should run straight into the start. Aim for about -16.5 LUFS, like the others, and under 1 MB each.
 
 ## After Hours
 

@@ -4165,12 +4165,12 @@ const escapeSounds = ({ clamp, now, tone, noise, mallet, bell }) => {
 
 /* ===== Sound effects, all made in code: nothing to download. =====
    This file has the instruments and the small everyday sounds. The match sounds are in sfx-match.js and the escapes in sfx-escape.js.
-   Every note is from C D E G A, so any of them can ring together, and over the music. */
+   Every note is written in C D E G A, so any of them can ring together. key() then moves them all to suit the tune that is playing. */
 const makeSfx = on => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const PENT = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
   const MOST = 56; // notes at once. Past this new ones are dropped, so a huge cascade can't choke a phone
-  let ac = null, master = null, room = null, hiss = null, live = 0, most = MOST;
+  let ac = null, master = null, room = null, hiss = null, live = 0, most = MOST, shift = 1;
   const ok = () => on() && ac;
   function wake() {
     if (ac) { if (ac.state !== 'running') ac.resume(); return; }
@@ -4199,6 +4199,7 @@ const makeSfx = on => {
   function tone(f0, f1, dur, type = 'sine', vol = 0.3, delay = 0, o = {}) {
     if (!ok() || live >= most) return;
     const t = ac.currentTime + delay, s = ac.createOscillator(), g = ac.createGain(), up = Math.min(o.attack || 0.012, dur * 0.5);
+    f0 *= shift; f1 *= shift;
     s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + up); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(g); out(g, s, o); s.start(t); s.stop(t + dur + 0.05);
@@ -4228,7 +4229,7 @@ const makeSfx = on => {
   const leaving = (spare, f) => (...a) => { const was = most; most -= spare; f(...a); most = was; };
   const quietKit = { ...kit, ...Object.fromEntries(Object.entries({ tone, noise, mallet, bell }).map(([k, f]) => [k, leaving(24, f)])) };
   return {
-    wake, attach, tone, noise, mallet, bell, busy: () => live,
+    wake, attach, tone, noise, mallet, bell, busy: () => live, key: (semitones = 0) => { shift = Math.pow(2, semitones / 12); },
   select: () => { tone(700, 1100, 0.09, 'sine', 0.2); },
   swap: () => { tone(380, 520, 0.12, 'triangle', 0.18); },
   nope: () => { tone(300, 240, 0.11, 'square', 0.07); tone(280, 200, 0.13, 'square', 0.07, 0.12); },
@@ -4320,7 +4321,9 @@ const makeSfx = on => {
   // Drop Cadence's tracks into music/ and run build.mjs, which lists what is there. Or pick files in Sound & music.
   // Each chapter has its own tune (ch1-early-morning.mp3 and so on). Until a tune has arrived, its place plays the one after the colon.
   const CHAPTER_FILES = { ch1: 'ch1-early-morning', ch2: 'ch2-mid-morning', ch3: 'ch3-lunch-lull', ch4: 'ch4-tea-time', ch5: 'ch5-closing-up', ch6: 'ch6-midnight', garden: 'garden' };
-  const HERE = ["board.mp3","chef.mp3","combo.mp3","lose.mp3","menu.mp3","sleep.mp3","win.mp3"], STAND_IN = { garden: 'sleep' };
+  // How far to move the sound effects, in semitones, so their bells are in tune with it. The other tunes need no change.
+  const TUNE_KEY = { ch1: 2, ch5: -2, ch6: 3, garden: 4 };
+  const HERE = ["board.mp3","ch1-early-morning.mp3","ch2-mid-morning.mp3","ch3-lunch-lull.mp3","ch4-tea-time.mp3","ch5-closing-up.mp3","ch6-midnight.mp3","chef.mp3","combo.mp3","garden.mp3","lose.mp3","menu.mp3","sleep.mp3","win.mp3"], STAND_IN = { garden: 'sleep' };
   const chapterTune = () => 'ch' + (1 + Math.floor(levelIdx / Math.ceil(LEVELS.length / CHAPTERS.length)));
   const MUSIC_FILES = { menu: 'music/menu.mp3', board: 'music/board.mp3', chef: 'music/chef.mp3', sleep: 'music/sleep.mp3' };
   const STINGERS = { win: 'music/win.mp3', lose: 'music/lose.mp3', combo: 'music/combo.mp3' };
@@ -4349,7 +4352,7 @@ const makeSfx = on => {
       scene = tune(scene);
       if (cur === scene) return;
       if (cur && els[cur]) fade(els[cur], 0, 800);
-      cur = scene;
+      cur = scene; Sfx.key(TUNE_KEY[scene]);
       const a = el(scene);
       if (a.dataset.bad && !picked[scene]) return;
       a.currentTime = 0;
