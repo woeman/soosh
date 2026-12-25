@@ -128,6 +128,7 @@ function makeChef(gltf, faceTex) {
   }
   // The recording only rewrites a bone when it moves, so put back what was added on top last time, or it piles up while he holds still.
   const extra = ['Spine01', 'Spine02', 'neck', 'Head', 'LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm'].map(n => [B[n], B[n].quaternion.clone()]);
+  const grip = { Left: { k: 0, at: V(0, 0, 0) }, Right: { k: 0, at: V(0, 0, 0) } };
   let faceNow = 'awake', blinkAt = 2;
   const chef = {
     root, B, skin, acts, mixer,
@@ -142,7 +143,8 @@ function makeChef(gltf, faceTex) {
       const lk = p.look; if (lk) { B.neck.rotation.x += lk[1] * 0.4; B.neck.rotation.y += lk[0] * 0.4; B.Head.rotation.x += lk[1] * 0.6; B.Head.rotation.y += lk[0] * 0.6; B.Head.rotation.z += lk[2] || 0; }
       root.updateMatrixWorld(true);
       if (p.head) for (let k = p.sunk ? 2 : 1; k; k--) { const h = p.head; turnWorld(B.neck, new THREE.Quaternion().setFromEuler(new THREE.Euler(h[0] * 0.35, h[1] * 0.35, h[2] * 0.35))); turnWorld(B.Head, new THREE.Quaternion().setFromEuler(new THREE.Euler(h[0] * 0.65, h[1] * 0.65, h[2] * 0.65))); }
-      if (p.hold) { if (p.left) reach('Left', p.left, p.hold); if (p.right) reach('Right', p.right, p.hold); }
+      // an arm never snaps to a grip or out of one: it takes a few hundredths of a second, letting go from where it last was
+      for (const side in grip) { const h = grip[side], at = p.hold && p[side.toLowerCase()]; h.k = snap ? (at ? p.hold : 0) : h.k + ((at ? p.hold : 0) - h.k) * (1 - Math.exp(-dt / 0.06)); if (at) h.at.copy(at); if (h.k > 0.004) reach(side, h.at, h.k); }
       // face: fade to the new expression, with a blink now and then
       const f = p.face || 'awake';
       if (f === 'awake' || f === 'happy') { if (t > blinkAt + 0.13 || t < blinkAt - 6) blinkAt = t + 1.6 + Math.random() * 3; chef.face(t > blinkAt ? 'sleep' : f); } else chef.face(f);

@@ -140,7 +140,7 @@ function walkTo(path, t) {
 function place(st, w, dt) {
   const r = K.chef.root; r.position.set(w.x, w.y || 0, w.z);
   let d = (w.heading == null ? 0 : w.heading) - r.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
-  r.rotation.y += d * (1 - Math.exp(-dt * (w.walking ? 9 : 6)));
+  const turn = d * (1 - Math.exp(-dt * (w.walking ? 9 : 6))); r.rotation.y += clamp(turn, -dt * 6, dt * 6); // half a second for half a turn, at the quickest
   const step = Math.floor((w.far / 0.57)); if (w.walking && step !== st.lastStep) { st.lastStep = step; sfx('step'); }
 }
 const stand = t => ({ clip: 'Confused_Scratch', time: 0.12 + Math.sin(t * 0.8) * 0.1, fade: 0.2 });
@@ -192,6 +192,7 @@ const SCENES = {
     start(st) { st.spr.forEach(v => { v.missing = Math.random() < 0.5; v.s.visible = !v.missing; }); fillCrate(8); }, // some veg have gone
     update(st, t, dt, snap) {
       const w = walkTo([[0, NX, -3.6], [1.2, NX - 0.1, -1.75], [3.0, 0.02, SZ], [5.6, 0.02, SZ], [7.2, DX, -1.75], [8.3, DX, -3.65], [8.7, DX, -3.65], [9.9, DX, -1.75], [11.6, -0.05, SZ]], t);
+      if (t > 11.15) w.heading = 0; // he turns to the board as he gets there, and the crate comes round with him
       let p = w.walking ? walkPose(w) : stand(t);
       const cold = seg(t, 6.6, 7.2) - seg(t, 10.2, 11.0);
       if (t > 6.6) st.once('door', () => { sfx('door'); sfx('cold'); });

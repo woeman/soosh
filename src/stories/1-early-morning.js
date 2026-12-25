@@ -55,6 +55,7 @@ SCENES.chapter1 = (() => {
       st.once('door', () => { sfx('door'); sfx('cold'); });
       if (t >= this.topFrom) { K.crate.visible = false; st.knife.position.copy(st.knifeHome); st.knife.rotation.set(0, 0, 0); const p = napPose(t); seated(); snores(st, t); K.chef.pose(p, t, dt, snap); return 0; }
 
+      if (t > POUR - 0.45) w.heading = 0; // he turns to the board as he gets there, and the crate comes round with him
       let p = w.walking ? walkPose(w) : stand(t);
       if (t < SIT) place(st, w, dt);
       const sh = shake(t);

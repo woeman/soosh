@@ -117,7 +117,7 @@ SCENES.chapter6 = (() => {
       } else if (t < T.leave) {
         const w = walkTo([[T.walk, -0.05, SZ], [T.there, MID, SZ]], t); if (t > T.there - 0.1) w.heading = 0;
         place(st, w, dt); r.position.z = lerp(SZ, -1.33, seg(t, T.there, T.grab)); p = w.walking ? walkPose(w) : stand(t);
-      } else if (t < T.back) { const w = walkTo([[T.leave, MID, -1.33], [T.leave + 0.15, MID, SZ], [T.back, -0.05, SZ]], t); place(st, w, dt); p = walkPose(w); }
+      } else if (t < T.back) { const w = walkTo([[T.leave, MID, -1.33], [T.back, -0.05, SZ]], t); place(st, w, dt); p = walkPose(w); }
       else p = dropOff(t, T.back, [-0.05, SZ], 0.9);
       if (t >= T.rise && t < T.back) {
         if (t > T.walk) snores(st, t);
