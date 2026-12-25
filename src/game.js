@@ -9,6 +9,10 @@
   const ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
   const easeIO = t => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
 
+  // Today's board sits outside the list of levels: it has no number, no stars and no bed in the garden.
+  const DAY = -1; let today = Daily.on(new Date());
+  const levelAt = i => (i === DAY ? today : LEVELS[i]);
+
   // ---------- save ----------
   const SAVE_KEY = 'soosh-v1';
   let save = { stars: [], beds: [], sfx: true, mus: true, live: true, last: 0 };
@@ -32,9 +36,10 @@
   // Levels you're in the middle of, newest first, so leaving never costs you a board.
   const NOW_KEY = 'soosh-now-v1', levelKey = lv => JSON.stringify(lv);
   const boards = () => { try { const a = JSON.parse(localStorage.getItem(NOW_KEY)); return Array.isArray(a) ? a.filter(o => o && o.g && o.g.movesLeft >= 0 && Array.isArray(o.g.c) && o.g.c.length === o.g.W * o.g.H) : []; } catch (e) { return []; } };
-  const dropBoard = (add = []) => { const key = levelKey(game.level); try { localStorage.setItem(NOW_KEY, JSON.stringify([...add, ...boards().filter(o => o.key !== key)].slice(0, 6))); } catch (e) {} };
+  const oldDay = o => /"day":"/.test(o.key) && !o.key.includes(`"day":"${Daily.key(new Date())}"`); // yesterday's board makes room
+  const dropBoard = (add = []) => { const key = levelKey(game.level); try { localStorage.setItem(NOW_KEY, JSON.stringify([...add, ...boards().filter(o => o.key !== key && !oldDay(o))].slice(0, 6))); } catch (e) {} };
   const keepBoard = () => dropBoard([{ key: levelKey(game.level), g: game.pack() }]);
-  const boardOf = i => { const o = boards().find(b => b.key === levelKey(LEVELS[i])); return o && o.g; };
+  const boardOf = i => { const o = boards().find(b => b.key === levelKey(levelAt(i))); return o && o.g; };
   function keptBoard() {
     for (const o of boards()) { const i = LEVELS.findIndex(lv => levelKey(lv) === o.key); if (i >= 0) return { i, g: o.g }; }
     return null;
@@ -53,7 +58,7 @@
   // How far to move the sound effects, in semitones, so their bells are in tune with it. The other tunes need no change.
   const TUNE_KEY = { ch1: 2, ch5: -2, ch6: 3, garden: 4 };
   const HERE = /*@@TRACKS@@*/[], STAND_IN = { garden: 'sleep' };
-  const chapterTune = () => 'ch' + (1 + Math.floor(levelIdx / Math.ceil(LEVELS.length / CHAPTERS.length)));
+  const chapterTune = () => levelIdx === DAY ? 'board' : 'ch' + (1 + Math.floor(levelIdx / Math.ceil(LEVELS.length / CHAPTERS.length)));
   const MUSIC_FILES = { menu: 'music/menu.mp3', board: 'music/board.mp3', chef: 'music/chef.mp3', sleep: 'music/sleep.mp3' };
   const STINGERS = { win: 'music/win.mp3', lose: 'music/lose.mp3', combo: 'music/combo.mp3' };
   const MUSIC_NAMES = { menu: 'Menu', board: 'Board', chef: 'Chef scene', sleep: 'Sleeping chef' };
@@ -321,10 +326,11 @@
 
   // ---------- level flow ----------
   function startLevel(i, opts = {}) {
-    levelIdx = clamp(i, 0, LEVELS.length - 1);
-    if (!demo) { save.last = levelIdx; persist(); } // the title's own demo doesn't move your place
+    levelIdx = i === DAY ? DAY : clamp(i, 0, LEVELS.length - 1);
+    $('#pips').hidden = levelIdx === DAY;
+    if (!demo && levelIdx !== DAY) { save.last = levelIdx; persist(); } // the title's own demo doesn't move your place
     demoBoard = demo; lent = watching && !opts.board; fast = 1; finaleT = 0;
-    game = opts.board ? Game.unpack(LEVELS[levelIdx], opts.board) : new Game(LEVELS[levelIdx]);
+    game = levelIdx === DAY ? Daily.deal(today, opts.board) : opts.board ? Game.unpack(LEVELS[levelIdx], opts.board) : new Game(LEVELS[levelIdx]);
     pillRoom = watching && !demo ? 50 : 0; queued = null; hurry = false; met = []; coach(); showPill();
     goalShown = game.collected.slice(); pendingGoal = new Array(TYPES.length).fill(0);
     shownScore = game.score; scoreTween = null; sel = -1; hintCells = null; busy = ending = false; down = null;
@@ -357,14 +363,14 @@
   function leaveBoard() {
     if (!game || ending || demoBoard || watching || !game.movesUsed) return;
     while (game.next());
-    if (game.won()) { save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, starsNow(0)); Beds.free(save, levelIdx, LEVELS[levelIdx], game.collected); persist(); dropBoard(); } else keepBoard();
+    if (game.won()) { if (levelIdx === DAY) save.today = game.level.day; else { save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, starsNow(0)); Beds.free(save, levelIdx, LEVELS[levelIdx], game.collected); } persist(); dropBoard(); } else keepBoard();
   }
   // every chapter opens with its own story; other levels may have a smaller scene
   const PER = Math.ceil(LEVELS.length / CHAPTERS.length), chapterAt = i => (i % PER ? 0 : i / PER + 1);
-  const sceneOf = i => (chapterAt(i) ? 'chapter' + chapterAt(i) : LEVELS[i].scene);
+  const sceneOf = i => (chapterAt(i) ? 'chapter' + chapterAt(i) : levelAt(i).scene);
   async function enterLevel(i, board, again) { // again: another try at the same level, so no scene
     leaveBoard(); hideScreens();
-    const lv = LEVELS[i];
+    const lv = levelAt(i);
     startLevel(i, { board });
     if (!board && !watching) dropBoard();
     titleLive = false; if (window.Scenes) window.Scenes.stopLive && window.Scenes.stopLive();
@@ -438,7 +444,7 @@
   }
   function goalCard() {
     const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '12px';
-    const t = document.createElement('p'); t.className = 'cardTitle'; t.textContent = 'Level ' + (levelIdx + 1); wrap.append(t);
+    const t = document.createElement('p'); t.className = 'cardTitle'; t.textContent = levelIdx === DAY ? 'Today\u2019s board' : 'Level ' + (levelIdx + 1); wrap.append(t);
     const g = document.createElement('div'); g.className = 'cardGoals';
     game.goalList().forEach(gl => {
       const d = document.createElement('div');
@@ -452,8 +458,8 @@
       const free = document.createElement('b'); free.textContent = '✓'; free.style.cssText = 'font-size:30px;color:#2f9a55';
       r.append(frostIcon(112, 2), to(), frostIcon(112, 1), to(), free); wrap.append(r);
     }
-    const m = document.createElement('p'); m.className = 'note'; m.textContent = LEVELS[levelIdx].name + ' · ' + game.movesLeft + ' moves'; wrap.append(m);
-    if (!watching) {
+    const m = document.createElement('p'); m.className = 'note'; m.textContent = game.level.name + ' · ' + game.movesLeft + ' moves'; wrap.append(m);
+    if (!watching && levelIdx !== DAY) {
       const st = document.createElement('p'); st.className = 'marks';
       st.innerHTML = `Moves left over: ${Game.starMarks(game.level)[0]} for <i>★★</i>, ${Game.starMarks(game.level)[1]} for <i>★★★</i>`; wrap.append(st);
     }
@@ -493,7 +499,7 @@
   // The very first level shows the move: a hand slides one veg into line, over and over, until they do it themselves.
   let coachMove = null, coachT = 0;
   function coach(moved) {
-    const el = $('#coach'), on = !moved && game && !demo && !watching && !ending && mode === 'play' && (save.taught || 0) < 2 && levelIdx === 0;
+    const el = $('#coach'), on = !moved && game && !demo && !watching && !ending && mode === 'play' && (save.taught || 0) < 2 && (levelIdx === 0 || levelIdx === DAY);
     coachMove = on ? game.hintMove() : null; coachT = clock; el.hidden = !on;
     if (on) { el.textContent = save.taught ? 'They got away! Now free the rest.' : 'Swap two to line up three of a kind'; placeCoach(); }
   }
@@ -744,8 +750,10 @@
     busy = ending = true;
     const leftAtWin = game.movesLeft, stars = starsNow(0);
     if (!lent) dropBoard(); coach();
-    const had = save.stars[levelIdx] || 0; save.stars[levelIdx] = Math.max(had, stars);
-    const bed = Beds.free(save, levelIdx, LEVELS[levelIdx], game.collected); persist();
+    const day = levelIdx === DAY, had = day ? 3 : save.stars[levelIdx] || 0; let bed = -1;
+    if (day) { if (!watching) save.today = game.level.day; }
+    else { save.stars[levelIdx] = Math.max(had, stars); bed = Beds.free(save, levelIdx, LEVELS[levelIdx], game.collected); }
+    persist();
     for (let k = 0; k < 12 && escapers.some(e => e.target && !e.done); k++) await wait(0.1); // the last one reaches the counter first
     Sfx.win(); Music.sting('win');
     if (!watching) $('#skip').hidden = false; // hurries the finale along
@@ -765,7 +773,8 @@
     fast = 1; finaleT = 0; game.movesLeft = 0; updateHud();
     await wait(0.4);
     hurry = false; $('#skip').hidden = true;
-    const lv = LEVELS[levelIdx];
+    const lv = game.level;
+    if (day) return dayDone();
     if (stars > had || watching) setTimeout(() => window.Garden && Garden.prepare(Beds.list(save, LEVELS)), 700);
     const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '10px';
     const next = !game.helped && Game.starMarks(lv).find(n => n > leftAtWin), best = save.stars[levelIdx] > stars ? ` · your best is ${'★'.repeat(save.stars[levelIdx])}` : '';
@@ -781,6 +790,15 @@
     if ((lv.end || last) && watching) return enterLevel(0); // round again
     if (lv.end || last) return toTitle(true);
     return enterLevel(levelIdx + 1);
+  }
+  // today's board is clear: a goodbye from everyone who got away, and that's all there is to it
+  async function dayDone() {
+    const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '10px';
+    wrap.innerHTML = `<p class="cardTitle">Escaped!</p><div class="cardGoals bye"></div>${watching ? '' : '<p class="say">That\u2019s today\u2019s board clear. There\u2019s a new one tomorrow.</p>'}`;
+    game.types.forEach(t => wrap.querySelector('.bye').append(icon(t, 'happy', 128)));
+    const v = await card(wrap, [{ label: 'Done', v: 'menu' }, { label: 'Play it again', v: 'again', cls: 'small' }], { auto: watching ? 2400 : 0 });
+    busy = false;
+    return v === 'again' ? enterLevel(DAY) : toTitle();
   }
   // go() opens the garden and is done when it closes
   async function toGarden(go) {
@@ -829,7 +847,7 @@
     await wait(0.6);
     if (turn !== botTurns || !watching || busy || mode !== 'play' || !game.settled()) return;
     if (game.won() || game.movesLeft <= 0) return;
-    const m = game.bestMove(); if (!m) return;
+    const m = game.clone(moveN).bestMove(); if (!m) return; // thinking on a copy leaves the queue of newcomers as it was
     const [ax, ay] = cellPx(m[0] % game.W, (m[0] / game.W) | 0), [bx2, by2] = cellPx(m[1] % game.W, (m[1] / game.W) | 0);
     botHand = { x0: ax, y0: ay, x1: bx2, y1: by2, t0: clock };
     const sa = sprites.get(game.c[m[0]].id); if (sa) sa.shock = 0.5;
@@ -982,6 +1000,11 @@
   $('#pTitleBtn').onclick = () => toTitle();
   $('#playBtn').onclick = () => { Sfx.wake(); demo = false; setWatching(false); const kept = keptBoard(); if (kept) enterLevel(kept.i, kept.g); else enterLevel(firstUnfinished()); };
   $('#watchBtn').onclick = () => { Sfx.wake(); demo = false; watching = true; $('#watchPill').hidden = false; enterLevel(save.last || 0); };
+  $('#todayBtn').onclick = () => { Sfx.wake(); demo = false; setWatching(false); today = Daily.on(new Date()); enterLevel(DAY, boardOf(DAY)); };
+  function nameToday() { // the date, and a tick once it's clear
+    const now = new Date(), done = save.today === Daily.key(now), date = now.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    $('#todayBtn small').textContent = done ? date + ' \u2713' : date; $('#todayBtn').setAttribute('aria-label', `Today\u2019s board, ${date}${done ? ', cleared' : ''}`);
+  }
   $('#levelsBtn').onclick = () => { Sfx.wake(); openLevels(); };
   $('#gardenBtn').onclick = () => { Sfx.wake(); visitGarden(); };
   $('#setBtn').onclick = () => { Sfx.wake(); openSettings(); };
@@ -1035,7 +1058,7 @@
     startLevel((Math.random() * 6) | 0);
     showHud(false); layout();
     mode = 'play';
-    $('#gardenBtn').hidden = !save.beds.length;
+    $('#gardenBtn').hidden = !save.beds.length; nameToday();
     showScreen('title');
     mode = 'title';
     Music.play('menu');
@@ -1402,11 +1425,11 @@
   }
 
   addEventListener('resize', refit);
-  document.addEventListener('visibilitychange', () => { last = performance.now(); Music.hush(document.hidden); });
+  document.addEventListener('visibilitychange', () => { last = performance.now(); Music.hush(document.hidden); if (!document.hidden) nameToday(); }); // it may be a new day
 
   // public hooks for the scene module and tests
   window.Off = {
-    get game() { return game; }, get mode() { return mode; }, enterLevel, toTitle, Music,
+    get game() { return game; }, get mode() { return mode; }, enterLevel, toTitle, Music, DAY,
     setWatching, startLevel, layout, playMove, botTurn, win: () => winFlow(), lose: () => loseFlow(),
     quick(i) { demo = watching = false; hideScreens(); levelRun++; if (window.Scenes) window.Scenes.stopLive(); startLevel(i); mode = 'play'; goLive(); }, // a level without its opening scene
     get sprites() { return sprites; }, chefWakes,
