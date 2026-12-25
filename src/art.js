@@ -222,6 +222,8 @@ const Art = (() => {
     const mood = f.mood || 'scared';
     const t = f.t || 0;
     const wob = f.wob || 0;
+    // some moods look different on each character: see src/cast/
+    if (typeof Cast !== 'undefined' && Cast.face(ctx, type, k, mood, f)) { ctx.restore(); return; }
     // blush
     ctx.fillStyle = BLUSH[type] || BLUSH[0];
     const bl = mood === 'happy' ? 1.25 : 1;
@@ -575,12 +577,14 @@ const Art = (() => {
     }
     return c;
   }
-  function pieceFast(ctx, t, s, r, f, dpr) {
-    if (s || t < 0) return piece(ctx, t, s, r, f);
+  function drawBody(ctx, t, r, dpr) {
     const c = body(t, r, dpr), S = c.width / dpr;
     ctx.drawImage(c, -S / 2, -S / 2, S, S);
-    face(ctx, t, r, f);
+  }
+  function pieceFast(ctx, t, s, r, f, dpr) {
+    if (s || t < 0) return piece(ctx, t, s, r, f);
+    Cast.paint(ctx, t, r, f, dpr);
   }
 
-  return { piece, pieceFast, face, BODY, FACE, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody };
+  return { piece, pieceFast, drawBody, face, BODY, FACE, BLUSH, grad, outline, shine, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody };
 })();
