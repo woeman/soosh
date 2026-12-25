@@ -198,3 +198,10 @@ details { display: grid; gap: 8px; } summary { cursor: pointer; font-weight: 600
   .panel:has(.helper + .helper) { width: min(720px, 94vw); max-width: none; } #cardBody > div:has(> .helper + .helper) { grid-template-columns: repeat(3, 1fr); } #cardBody > div:has(> .helper + .helper) > :not(.helper) { grid-column: 1 / -1; }
   .helper + .helper, .helper:has(+ .helper) { grid-template-columns: 1fr; align-content: start; text-align: center; }
 }
+/* today's board sits beside Watch it play, so the title keeps its height */
+.pair .big { flex: 1; font-size: 17px; line-height: 1.1; padding: 0 8px; gap: 6px; white-space: nowrap; }
+#todayBtn { flex-direction: column; gap: 1px; } #todayBtn small { font-size: 13px; }
+#title .pair .big { font-size: 17px; }
+.bye canvas { animation: bye .7s ease-in-out infinite alternate; } .bye canvas:nth-child(2n) { animation-delay: -.35s; }
+@keyframes bye { to { transform: translateY(-9px) rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .bye canvas { animation: none; } }
