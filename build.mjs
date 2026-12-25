@@ -7,7 +7,7 @@ const parts = { STYLE: 'src/style.css', LOGIC: ['src/levels.js', 'src/logic.js']
 const cast = ['cast.js', ...readdirSync('src/cast').filter(f => /^\d.*\.js$/.test(f)).sort()].map(f => r('src/cast/' + f)).join('\n');
 html = html.replace('/*@@CAST@@*/', () => cast);
 // the lifelike look goes on top of the drawn one
-html = html.replace('/*@@PRODUCE@@*/', () => r('src/produce.js')).replace('/*@@LANTERN@@*/', () => r('src/lantern.css'));
+html = html.replace('/*@@PRODUCE@@*/', () => ['lifekit', 'lifehand'].map(f => r(`src/${f}.js`)).join('\n') + '\n' + r('src/produce.js')).replace('/*@@LANTERN@@*/', () => r('src/lantern.css'));
 for (const [k, f] of Object.entries(parts)) html = html.replace(`/*@@${k}@@*/`, () => [].concat(f).map(r).join('\n'));
 // the tracks that are really there, so the game never asks for one that isn't
 html = html.replace('/*@@TRACKS@@*/[]', () => JSON.stringify(readdirSync('music').filter(f => f.endsWith('.mp3')).sort()));

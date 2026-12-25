@@ -31,6 +31,14 @@ Seven scared veg, seven temperaments. A player who watches the board for a minut
 - No `shadowBlur`, no `filter`, no new canvases per frame, no allocation-heavy loops. Up to 64 veg are drawn 60 times a second on a phone.
 - Everything is a pure function of `f`. No `Math.random()`, no stored state, no timers. For variety, use `f.seed`.
 
+## The lifelike look
+
+- When the pictures in `art/` load, `Produce.on` is true and `src/lifekit.js` takes over the functions of `Cast.Kit`. They take the same arguments, so write each act once, with the kit, and it works in both looks.
+- The kit also gains `Kit.stream` (pouring tears) and `Kit.mitt` (a round hand). `Produce.body` draws the body or part of it, for leaves, caps and stones that move. `Produce.spot` turns picture pixels into units of r.
+- No outlines or flat bright fills in the lifelike look. Paint anything with a gradient through `LifeKit.pic`, which keeps a picture per size.
+- Limbs take the colour of the lifelike skin.
+- See your work with `node build.mjs && node tests/life.cjs <veg> out.png 60`, and at 22, the size on a phone.
+
 ## The contract
 
 ```js
