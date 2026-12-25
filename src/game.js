@@ -64,7 +64,7 @@
     function el(scene) {
       if (els[scene]) return els[scene];
       const a = new Audio(); a.loop = true; a.preload = 'none'; a.volume = 0; a.src = src[scene];
-      a.addEventListener('error', () => { a.dataset.bad = '1'; if (cur === scene && tune(want) !== scene) { cur = null; play(want); } });
+      a.addEventListener('error', () => { a.dataset.bad = '1'; a.pause(); if (cur === scene && tune(want) !== scene) { cur = null; play(want); } });
       return (els[scene] = a);
     }
     function fade(a, to, ms) {

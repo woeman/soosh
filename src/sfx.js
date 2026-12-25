@@ -59,6 +59,9 @@ const makeSfx = on => {
     tone(f * 2.76, f * 2.76, len * 0.4, 'sine', vol * 0.22, delay, { pan: o.pan, attack: 0.002 });
   }
   const kit = { PENT, clamp, now: () => (ac ? ac.currentTime : 0), tone, noise, mallet, bell };
+  // Escapes leave some notes free, so in a big clear the match and its specials are always heard.
+  const leaving = (spare, f) => (...a) => { const was = most; most -= spare; f(...a); most = was; };
+  const quietKit = { ...kit, ...Object.fromEntries(Object.entries({ tone, noise, mallet, bell }).map(([k, f]) => [k, leaving(24, f)])) };
   return {
     wake, attach, tone, noise, mallet, bell, busy: () => live,
   select: () => { tone(700, 1100, 0.09, 'sine', 0.2); },
@@ -96,6 +99,6 @@ const makeSfx = on => {
   snort: () => { noise(0.25, 300, 120, 0.3, 0, 2); tone(140, 90, 0.2, 'sawtooth', 0.08); },
   eep: () => { tone(1300, 1900, 0.08, 'sine', 0.08); },
     ...matchSounds(kit), // from here on these replace the plain ones above
-    ...escapeSounds(kit),
+    ...escapeSounds(quietKit),
   };
 };

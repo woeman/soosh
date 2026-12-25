@@ -22,24 +22,23 @@ const src = ['sfx-match', 'sfx-escape', 'sfx'].map(f => readFileSync(new URL(`..
 const b = await chromium.launch(), p = await b.newPage();
 p.on('pageerror', e => console.log('ERROR', e.message));
 for (const [name, code] of Object.entries(jobs)) {
-  const r = await p.evaluate(async ([src, code]) => {
+  const r = await p.evaluate(async ([src, code, cap]) => {
     const SEC = 6, RATE = 44100, ac = new OfflineAudioContext(2, SEC * RATE, RATE);
-    const Sfx = new Function(src + '\nreturn makeSfx(() => true);')(); Sfx.attach(ac, 1e9);
-    const waits = [], at = (s, f) => waits.push([s, f]);
+    const Sfx = new Function(src + '\nreturn makeSfx(() => true);')(); Sfx.attach(ac, cap);
+    const LEAD = 0.5, waits = [], at = (s, f) => waits.push([s + LEAD, f]); // the compressor needs a moment before it settles
     // a whole match the way the game plays it: the thump, one pop per veg, and their escapes
     const match = (n, chain) => { Sfx.match({ n, chain, pan: 0 }); if (chain >= 2) Sfx.cheer(chain); for (let k = 0; k < n; k++) { const t = k % 7; Sfx.pop(chain, k, { pan: 0, t }); (k % 2 ? Sfx.flyUp : Sfx.runOff)(t, { pan: 0, side: 1, k }); } };
-    new Function('Sfx', 'at', 'match', code)(Sfx, at, match);
-    waits.sort((a, b) => a[0] - b[0]).forEach(([s, f]) => { s ? ac.suspend(s).then(() => { f(); ac.resume(); }) : f(); });
-    const most = { n: Sfx.busy() };
-    const buf = await ac.startRendering(), L = buf.getChannelData(0), R = buf.getChannelData(1);
+    let most = 0; at(0, () => { new Function('Sfx', 'at', 'match', code)(Sfx, (s, f) => { ac.suspend(Math.ceil((s + LEAD) * RATE / 128) * 128 / RATE).then(() => { f(); ac.resume(); }); }, match); most = Sfx.busy(); });
+    waits.forEach(([s, f]) => ac.suspend(s).then(() => { f(); ac.resume(); }));
+    const buf = await ac.startRendering(), from = LEAD * RATE, L = buf.getChannelData(0).subarray(from), R = buf.getChannelData(1).subarray(from);
     let peak = 0, last = 0, sum = 0, cnt = 0;
     for (let i = 0; i < L.length; i++) { const v = Math.max(Math.abs(L[i]), Math.abs(R[i])); if (v > peak) peak = v; if (v > 0.002) last = i; }
     for (let i = 0; i < last; i += 441) { let e = 0; for (let j = i; j < i + 441 && j < last; j++) e += L[j] * L[j] + R[j] * R[j]; e /= 882; if (e > 1e-6) { sum += e; cnt++; } }
     let best = 0, bf = 0; for (let f = 60; f < 9000; f *= 1.03) { let c = 0, s = 0; for (let i = 0; i < last; i += 2) { const w = 2 * Math.PI * f * i / RATE; c += L[i] * Math.cos(w); s += L[i] * Math.sin(w); } const m = c * c + s * s; if (m > best) { best = m; bf = f; } }
     const pcm = new Int16Array(last * 2); for (let i = 0; i < last; i++) { pcm[i * 2] = Math.max(-1, Math.min(1, L[i])) * 32767; pcm[i * 2 + 1] = Math.max(-1, Math.min(1, R[i])) * 32767; }
     let bin = ''; const by = new Uint8Array(pcm.buffer); for (let i = 0; i < by.length; i += 32768) bin += String.fromCharCode(...by.subarray(i, i + 32768));
-    return { peak, sec: last / RATE, db: 10 * Math.log10(sum / Math.max(1, cnt)), bf, voices: most.n, data: btoa(bin) };
-  }, [src, code]);
+    return { peak, sec: last / RATE, db: 10 * Math.log10(sum / Math.max(1, cnt)), bf, voices: most, data: btoa(bin) };
+  }, [src, code, +process.env.CAP || 1e9]); // CAP=56 for the limit the game uses
   const d = Buffer.from(r.data, 'base64'), h = Buffer.alloc(44);
   h.write('RIFF', 0); h.writeUInt32LE(36 + d.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(44100, 24); h.writeUInt32LE(176400, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(d.length, 40);
   writeFileSync(`${out}/${name}.wav`, Buffer.concat([h, d]));
