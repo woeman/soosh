@@ -15,6 +15,8 @@ const Logic = (() => {
   // (swap it with a piece and every piece of that kind escapes).
   const SP = { NONE: 0, ROW: 1, COL: 2, PUFF: 3, FISH: 4 };
 
+  const HAND_W = 2; // the sleeping hand is this many columns wide
+
   function mulberry(seed) {
     let a = seed >>> 0;
     return function () {
@@ -41,6 +43,11 @@ const Logic = (() => {
       this.frost = new Array(N).fill(0);
       if (level.mask) level.mask.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === ' ' || ch === '_') this.active[y * this.W + x] = false; }));
       if (level.frost) level.frost.forEach((row, y) => [...row].forEach((ch, x) => { const d = +ch; if (d > 0 && this.active[y * this.W + x]) this.frost[y * this.W + x] = d; }));
+      // the sleeping chef's hand: two columns wide, reaching down from the top edge
+      this.hand = level.hand ? { x: level.hand.x, reach: level.hand.reach } : null;
+      this.handStart = this.hand ? this.hand.reach : 0;
+      this.tickle = null; // where the player's own match touched him
+      this.own = false; // is the next clear the player's own match?
       this.movesLeft = level.moves;
       this.movesUsed = 0;
       this.score = 0;
@@ -56,6 +63,8 @@ const Logic = (() => {
     idx(x, y) { return y * this.W + x; }
     xy(i) { return [i % this.W, (i / this.W) | 0]; }
     inside(x, y) { return x >= 0 && y >= 0 && x < this.W && y < this.H && this.active[y * this.W + x]; }
+    // Under his hand or sleeve? Those veg are stuck: no swaps, no matches, and specials pass over them.
+    covered(i) { const h = this.hand; if (!h) return false; const x = i % this.W; return x >= h.x && x < h.x + HAND_W && ((i / this.W) | 0) < h.reach; }
     newPiece(t, s = 0) { return { id: this.nextId++, t, s }; }
     randType() { return this.types[(this.rand() * this.n) | 0]; }
 
@@ -97,10 +106,10 @@ const Logic = (() => {
         }
       };
       const hRuns = [], vRuns = [];
-      scan(this.W, this.H, (y, x) => (this.inside(x, y) ? this.idx(x, y) : -1));
+      scan(this.W, this.H, (y, x) => (this.inside(x, y) && !this.covered(this.idx(x, y)) ? this.idx(x, y) : -1));
       runs.forEach(r => { r.dir = 'h'; hRuns.push(r); });
       runs.length = 0;
-      scan(this.H, this.W, (x, y) => (this.inside(x, y) ? this.idx(x, y) : -1));
+      scan(this.H, this.W, (x, y) => (this.inside(x, y) && !this.covered(this.idx(x, y)) ? this.idx(x, y) : -1));
       runs.forEach(r => { r.dir = 'v'; vRuns.push(r); });
       return hRuns.concat(vRuns);
     }
@@ -152,10 +161,10 @@ const Logic = (() => {
 
     // Try a swap of neighbouring cells a and b. Returns true if it's a real move.
     swap(a, b) {
-      if (this.pending || this.needFall) return false;
+      if (!this.settled()) return false;
       const [ax, ay] = this.xy(a), [bx, by] = this.xy(b);
       if (Math.abs(ax - bx) + Math.abs(ay - by) !== 1) return false;
-      if (!this.c[a] || !this.c[b] || this.movesLeft <= 0) return false;
+      if (!this.c[a] || !this.c[b] || this.movesLeft <= 0 || this.covered(a) || this.covered(b)) return false;
       const A = this.c[a], B = this.c[b];
       // special combos
       if (A.s === SP.FISH || B.s === SP.FISH || (A.s && B.s)) {
@@ -171,7 +180,7 @@ const Logic = (() => {
       this.afterMove(a, b);
       return true;
     }
-    afterMove(a, b) { this.movesLeft--; this.movesUsed++; this.chain = 0; this.lastSwap = [a, b]; }
+    afterMove(a, b) { this.own = true; this.movesLeft--; this.movesUsed++; this.chain = 0; this.lastSwap = [a, b]; }
 
     // After the swap, the piece that was moved by the player sits at `at`, its partner at `other`.
     planCombo(at, other) {
@@ -185,7 +194,7 @@ const Logic = (() => {
         plan.seeds.set(fi, 0);
         if (mate.s === SP.FISH) {
           plan.acts.push({ kind: 'fishall', i: fi, delay: 0 });
-          for (let i = 0; i < this.c.length; i++) if (this.c[i]) plan.seeds.set(i, Math.min(plan.seeds.get(i) ?? 9, 0.15 + this.dist(i, fi) * 0.05));
+          for (let i = 0; i < this.c.length; i++) if (this.c[i] && !this.covered(i)) plan.seeds.set(i, Math.min(plan.seeds.get(i) ?? 9, 0.15 + this.dist(i, fi) * 0.05));
           // so neither fish activates again
           P.s = 0; Q.s = 0; P.t = P.t < 0 ? 0 : P.t; Q.t = Q.t < 0 ? 0 : Q.t;
           return plan;
@@ -196,7 +205,7 @@ const Logic = (() => {
         const act = plan.acts[0];
         for (let i = 0; i < this.c.length; i++) {
           const p = this.c[i];
-          if (!p || p.t !== T || i === fi) continue;
+          if (!p || p.t !== T || i === fi || this.covered(i)) continue;
           const d = 0.25 + this.dist(i, fi) * 0.045;
           act.targets.push(i);
           if (mate.s && mate.s !== SP.FISH) {
@@ -228,7 +237,7 @@ const Logic = (() => {
       const queue = [];
       const spent = new Set();
       const add = (i, d) => {
-        if (i < 0 || !this.c[i] || madeAt.has(i)) return;
+        if (i < 0 || !this.c[i] || madeAt.has(i) || this.covered(i)) return;
         if (clear.has(i) && clear.get(i) <= d) return;
         clear.set(i, d);
         if (this.c[i].s && !spent.has(i)) queue.push({ i, d });
@@ -249,7 +258,7 @@ const Logic = (() => {
           else if (s === SP.FISH) {
             // hit by something else: picks the most common kind
             const cnt = new Array(TYPES.length).fill(0);
-            this.c.forEach(p => { if (p && p.t >= 0 && !p.s) cnt[p.t]++; });
+            this.c.forEach((p, i) => { if (p && p.t >= 0 && !p.s && !this.covered(i)) cnt[p.t]++; });
             const T = cnt.indexOf(Math.max(...cnt));
             act = { kind: 'fish', i: q.i, t: T, targets: [] };
           }
@@ -270,7 +279,7 @@ const Logic = (() => {
           const r = act.r || 1;
           for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) if (xx >= 0 && yy >= 0 && xx < this.W && yy < this.H) add(this.idx(xx, yy), d0 + Math.hypot(xx - x, yy - y) * 0.06);
         } else if (act.kind === 'fish' && act.targets && !act.targets.length) {
-          this.c.forEach((p, i) => { if (p && p.t === act.t && i !== act.i) { act.targets.push(i); add(i, d0 + 0.2 + this.dist(i, act.i) * 0.04); } });
+          this.c.forEach((p, i) => { if (p && p.t === act.t && i !== act.i && !this.covered(i)) { act.targets.push(i); add(i, d0 + 0.2 + this.dist(i, act.i) * 0.04); } });
         }
       }
       return { clear, effects };
@@ -288,8 +297,12 @@ const Logic = (() => {
         this.needFall = false;
         const ph = this.doFall();
         this.chain++;
-        const m = this.planMatches(null);
-        if (m) this.pending = m;
+        if (!this.tickle) this.pending = this.planMatches(null);
+        return ph;
+      }
+      if (this.tickle) {
+        const ph = this.doHand();
+        this.pending = this.planMatches(null); // veg he was lying on may line up now
         return ph;
       }
       if (!this.won() && this.movesLeft > 0 && !this.findMoves(1).length) return this.doShuffle();
@@ -316,9 +329,52 @@ const Logic = (() => {
         if (this.frost[m.i] > 0) { cells.push({ i: m.i, id: -1, t: -9, s: 0, delay: 0, frostBefore: this.frost[m.i], frostAfter: this.frost[m.i] - 1 }); this.frost[m.i]--; }
         p.s = m.s; if (m.s === SP.FISH) p.t = -1;
       });
+      // only the match the player made moves him; cascades (and the bonus at the end) just make his fingers twitch
+      const touch = this.feel(cells.map(c => c.i));
+      if (this.own) this.tickle = touch;
+      const twitch = !!touch && !this.own;
+      this.own = false;
       const gain = Math.round(cells.filter(c => c.id > 0).length * 60 * mult + plan.made.length * 120 + effects.length * 80);
       this.score += gain;
-      return { type: 'clear', cells, made: plan.made.map(m => ({ ...m })), effects, converts: plan.converts, gain, chain: this.chain };
+      return { type: 'clear', cells, made: plan.made.map(m => ({ ...m })), effects, converts: plan.converts, gain, chain: this.chain, twitch };
+    }
+
+    // Which sides of the hand did a clear touch?
+    feel(cells) {
+      const h = this.hand; if (!h) return null;
+      let left = 0, right = 0, tips = 0;
+      new Set(cells).forEach(i => {
+        const [x, y] = this.xy(i);
+        if (y < h.reach && x === h.x - 1) left++;
+        else if (y < h.reach && x === h.x + HAND_W) right++;
+        else if (y === h.reach && x >= h.x && x < h.x + HAND_W) tips++;
+      });
+      return left || right || tips ? { left, right, tips } : null;
+    }
+    // He always shifts one step away from the tickle: from one side he rolls to the other, at the fingertips
+    // (or on both sides at once, or with no room to roll) he pulls back up. His palm is warm, so it melts
+    // a layer of frost wherever it lands.
+    doHand() {
+      const h = this.hand, { left, right, tips } = this.tickle, from = { ...h }, melted = [];
+      this.tickle = null;
+      const nx = h.x + Math.sign(left - right);
+      if (tips < Math.abs(left - right) && nx >= 0 && nx + HAND_W <= this.W) {
+        const was = this.c.map((p, i) => this.covered(i));
+        h.x = nx;
+        this.frost.forEach((f, i) => { if (f > 0 && this.covered(i) && !was[i]) { this.frost[i]--; melted.push({ i, frostAfter: f - 1 }); } });
+      } else if (--h.reach <= 0) this.hand = null;
+      return { type: 'hand', from, to: { ...h }, gone: !this.hand, melted, left, right, tips };
+    }
+
+    // Where would this swap send him? { x, reach } (reach 0: gone), or null if he stays or it is down to luck.
+    landing(a, b) {
+      if (!this.hand || !this.c[a] || !this.c[b]) return null;
+      const ss = [this.c[a].s, this.c[b].s];
+      if (ss.includes(SP.FISH) && (ss.includes(SP.ROW) || ss.includes(SP.COL))) return null; // which way each roller turns is chance
+      const g = this.clone(1);
+      if (!g.swap(a, b)) return null;
+      g.next();
+      return g.tickle ? g.doHand().to : null;
     }
 
     doFall() {
@@ -344,7 +400,7 @@ const Logic = (() => {
 
     doShuffle() {
       const cells = [];
-      for (let i = 0; i < this.c.length; i++) if (this.c[i]) cells.push(i);
+      for (let i = 0; i < this.c.length; i++) if (this.c[i] && !this.covered(i)) cells.push(i);
       for (let tries = 0; tries < 100; tries++) {
         const ps = cells.map(i => this.c[i]);
         for (let k = ps.length - 1; k > 0; k--) { const j = (this.rand() * (k + 1)) | 0; [ps[k], ps[j]] = [ps[j], ps[k]]; }
@@ -360,11 +416,11 @@ const Logic = (() => {
       const out = [];
       for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
         const a = this.idx(x, y);
-        if (!this.c[a]) continue;
+        if (!this.c[a] || this.covered(a)) continue;
         for (const [dx, dy] of [[1, 0], [0, 1]]) {
           if (!this.inside(x + dx, y + dy)) continue;
           const b = this.idx(x + dx, y + dy);
-          if (!this.c[b]) continue;
+          if (!this.c[b] || this.covered(b)) continue;
           const A = this.c[a], B = this.c[b];
           let ok = A.s === SP.FISH || B.s === SP.FISH || (A.s && B.s);
           if (!ok) {
@@ -381,7 +437,7 @@ const Logic = (() => {
       const p = this.c[i]; if (!p || p.t < 0) return false;
       const [x, y] = this.xy(i);
       const t = p.t;
-      const g = (xx, yy) => (this.inside(xx, yy) && this.c[this.idx(xx, yy)] ? this.c[this.idx(xx, yy)].t : -9);
+      const g = (xx, yy) => (this.inside(xx, yy) && this.c[this.idx(xx, yy)] && !this.covered(this.idx(xx, yy)) ? this.c[this.idx(xx, yy)].t : -9);
       let h = 1; for (let k = 1; g(x - k, y) === t; k++) h++; for (let k = 1; g(x + k, y) === t; k++) h++;
       if (h >= 3) return true;
       let v = 1; for (let k = 1; g(x, y - k) === t; k++) v++; for (let k = 1; g(x, y + k) === t; k++) v++;
@@ -393,16 +449,17 @@ const Logic = (() => {
       const g = this.level.goal, out = [];
       if (g.collect) for (const k in g.collect) out.push({ kind: 'collect', t: +k, need: g.collect[k], have: Math.min(this.collected[+k], g.collect[k]) });
       if (g.frost) { const left = this.frost.reduce((a, b) => a + (b > 0 ? 1 : 0), 0); out.push({ kind: 'frost', need: this.frostStart, have: this.frostStart - left }); }
+      if (g.hand) out.push({ kind: 'hand', need: this.handStart, have: this.handStart - (this.hand ? this.hand.reach : 0) });
       if (g.score) out.push({ kind: 'score', need: g.score, have: Math.min(this.score, g.score) });
       return out;
     }
     won() { return this.goalList().every(g => g.have >= g.need); }
-    settled() { return !this.pending && !this.needFall; }
+    settled() { return !this.pending && !this.needFall && !this.tickle; }
 
     // Finale after a win: each move left wakes a random piece as a roller.
     bonusPick() {
       const cand = [];
-      this.c.forEach((p, i) => { if (p && !p.s) cand.push(i); });
+      this.c.forEach((p, i) => { if (p && !p.s && !this.covered(i)) cand.push(i); });
       if (!cand.length || this.movesLeft <= 0) return -1;
       const i = cand[(this.rand() * cand.length) | 0];
       this.movesLeft--;
@@ -420,7 +477,8 @@ const Logic = (() => {
       g.frost = this.frost.slice();
       g.collected = this.collected.slice();
       g.rand = mulberry(seed == null ? (this.rand() * 1e9) | 0 : seed);
-      g.pending = null; g.needFall = false;
+      g.hand = this.hand && { ...this.hand };
+      g.pending = null; g.needFall = false; g.tickle = null; g.own = false;
       return g;
     }
     // Runs a move to the end on a copy, for hints and the watch-me-play bot.
@@ -451,7 +509,7 @@ const Logic = (() => {
     }
   }
 
-  // Levels. mask: '.' cell, ' ' no cell. frost: digits per cell. Type ids are TYPES' order.
+  // Levels. mask: '.' cell, ' ' no cell. frost: digits per cell. hand: { x: left column, reach: rows it covers from the top }. Type ids are TYPES' order.
   const LEVELS = [
     { n: 5, moves: 18, goal: { collect: { 1: 20 } }, scene: 'intro' },
     { n: 5, moves: 18, goal: { collect: { 0: 28, 3: 28 } } },
@@ -475,6 +533,6 @@ const Logic = (() => {
       mask: ['.. .. ..', '........', '........', ' ...... ', ' ...... ', '........', '........', '.. .. ..'] },
   ];
 
-  return { TYPES, SP, Game, LEVELS, mulberry };
+  return { TYPES, SP, Game, LEVELS, HAND_W, mulberry };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;

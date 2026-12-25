@@ -3,6 +3,8 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const L = require('../src/logic.js');
 const runs = +(process.argv[2] || 30);
+// levels with the chef's sleepy hand, so its rules are checked too
+const HAND = require('./hand-levels.json');
 let bad = 0;
 const check = (g, msg) => {
   for (let i = 0; i < g.c.length; i++) {
@@ -11,7 +13,8 @@ const check = (g, msg) => {
   }
   if (g.findRuns().length) { console.log('unresolved run', msg); bad++; }
 };
-L.LEVELS.forEach((lv, li) => {
+[...L.LEVELS, ...HAND].forEach((lv, li) => {
+  const name = li < L.LEVELS.length ? `L${li + 1}` : `Hand ${li - L.LEVELS.length + 1}`;
   let wins = 0, usedSum = 0, specials = 0, shuffles = 0, maxSteps = 0;
   for (let r = 0; r < runs; r++) {
     const g = new L.Game(lv, 1000 * li + r);
@@ -27,7 +30,7 @@ L.LEVELS.forEach((lv, li) => {
     }
     if (g.won()) { wins++; usedSum += g.movesUsed; }
   }
-  console.log(`L${li + 1}: wins ${wins}/${runs}, avg moves used ${(usedSum / Math.max(1, wins)).toFixed(1)}/${lv.moves}, specials/game ${(specials / runs).toFixed(1)}, shuffles ${shuffles}, longest cascade ${maxSteps}`);
+  console.log(`${name}: wins ${wins}/${runs}, avg moves used ${(usedSum / Math.max(1, wins)).toFixed(1)}/${lv.moves}, specials/game ${(specials / runs).toFixed(1)}, shuffles ${shuffles}, longest cascade ${maxSteps}`);
 });
 console.log(bad ? `PROBLEMS: ${bad}` : 'All checks passed');
 process.exit(bad ? 1 : 0);
