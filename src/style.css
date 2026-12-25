@@ -158,7 +158,7 @@ h1 { white-space: nowrap; }
 /* a phone on its side: cards must fit in about 340 px */
 @media (min-aspect-ratio: 115/100) and (max-height: 520px) {
   .screen { padding: 8px 20px; }
-  #cardBody { gap: 6px !important; } #cardBody .big { min-height: 46px; } #cardBody .small { min-height: 38px; } #cardBody .tipRow canvas { zoom: .8; } #cardBody .cardChef { width: 96px; height: 96px; } #cardBody .cardGoals canvas { width: 48px; height: 48px; } #cardBody .cardGoals span { line-height: 1.1; } #cardBody .tipRow canvas { height: 44px; }
+  #cardBody { gap: 6px !important; } #cardBody .big { min-height: 46px; } #cardBody .small { min-height: 38px; } #cardBody .tipRow canvas { zoom: .8; } #cardBody .cardChef { width: 96px; height: 96px; } #cardBody .cardGoals canvas { width: 48px; height: 48px; } #cardBody .cardGoals span { line-height: 1.1; } #cardBody > div:has(> .cardChef) { grid-template-columns: auto 1fr; align-items: center; column-gap: 14px !important; } #cardBody .cardChef { grid-row: 1 / span 3; } .cardButtons:has(.small + .small) { grid-template-columns: 1fr 1fr; } .cardButtons:has(.small + .small) > .big { grid-column: 1 / -1; } #cardBody .tipRow canvas { height: 44px; }
 }
 
 /* saying things plainly */
