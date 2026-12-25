@@ -718,15 +718,19 @@
   function firstUnfinished() { for (let i = 0; i < LEVELS.length; i++) if (!save.stars[i]) return i; return save.last || 0; }
   function openLevels() {
     const g = $('#levelGrid'); g.innerHTML = '';
+    $('#starTotal').textContent = `★ ${save.stars.reduce((a, b) => a + (b || 0), 0)} of ${LEVELS.length * 3}`;
     const per = Math.ceil(LEVELS.length / CHAPTERS.length), next = firstUnfinished();
     LEVELS.forEach((lv, i) => {
-      if (i % per === 0) { const h = document.createElement('h3'); h.textContent = CHAPTERS[i / per]; g.append(h); }
+      if (i % per === 0) { const h = document.createElement('h3'); const got = LEVELS.slice(i, i + per).reduce((n, _, k) => n + (save.stars[i + k] || 0), 0); h.innerHTML = `${CHAPTERS[i / per]} <small>★ ${got} of ${per * 3}</small>`; g.append(h); }
       const b = document.createElement('button'); b.className = 'lvl' + (i === next ? ' next' : '');
       const st = save.stars[i] || 0;
-      b.innerHTML = `${i + 1}<small>${'★'.repeat(st)}</small>`;
+      b.innerHTML = `${i + 1}<small><b>${'★'.repeat(st)}</b>${'★'.repeat(3 - st)}</small>`;
       b.setAttribute('aria-label', `Level ${i + 1}, ${lv.name}, ${st} of 3 stars`);
-      const goal = lv.goal.collect ? +Object.keys(lv.goal.collect)[0] : null;
-      if (goal != null) b.append(icon(goal, 'scared', 52)); else if (lv.goal.frost) { const c = frostIcon(52); c.className = 'ice'; b.append(c); }
+      const goals = document.createElement('span'); goals.className = 'goals'; // a small picture for each goal
+      Object.keys(lv.goal.collect || {}).forEach(t => goals.append(icon(+t, 'scared', 52)));
+      if (lv.goal.frost) { const c = frostIcon(52); c.className = 'ice'; goals.append(c); }
+      if (lv.goal.score) goals.append(starIcon(52));
+      b.append(goals);
       b.onclick = () => { demo = false; setWatching(false); enterLevel(i); };
       g.append(b);
     });
