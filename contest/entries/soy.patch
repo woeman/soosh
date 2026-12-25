@@ -1,0 +1,673 @@
+diff --git a/src/art.js b/src/art.js
+index cec97af..4bcee0d 100644
+--- a/src/art.js
++++ b/src/art.js
+@@ -282,6 +282,27 @@ const Art = (() => {
+       });
+       if (hide) { ctx.lineWidth = 0.05 * k; ctx.beginPath(); ctx.moveTo(-0.06 * k, 0.27 * k); ctx.quadraticCurveTo(0, 0.24 * k, 0.07 * k, 0.28 * k); ctx.stroke(); }
+       else { const o = (0.02 + Math.abs(Math.sin(t * 26)) * 0.03) * k; ctx.fillStyle = '#fff'; rr(ctx, -0.16 * k, 0.2 * k - o * 0.3, 0.32 * k, 0.1 * k + o, 0.045 * k); ctx.fill(); ctx.lineWidth = 0.04 * k; ctx.stroke(); ctx.lineWidth = 0.025 * k; ctx.beginPath(); for (let j = -1; j <= 1; j++) { ctx.moveTo(j * 0.08 * k, 0.2 * k); ctx.lineTo(j * 0.08 * k, 0.3 * k + o * 0.6); } ctx.moveTo(-0.16 * k, 0.25 * k); ctx.lineTo(0.16 * k, 0.25 * k); ctx.stroke(); }
++    } else if (mood === 'yuck') {
++      // something wet between the toes: staring down at it, tongue out
++      [-1, 1].forEach(s => {
++        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(s * ex, ey, 0.155 * k, 0.175 * k, 0, 0, TAU); ctx.fill(); ctx.lineWidth = 0.05 * k; ctx.strokeStyle = INK; ctx.stroke();
++        ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(s * (ex - 0.02 * k), ey + 0.095 * k, 0.07 * k, 0, TAU); ctx.fill();
++        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s * (ex - 0.02 * k) - 0.025 * k, ey + 0.07 * k, 0.022 * k, 0, TAU); ctx.fill();
++        ctx.lineWidth = 0.055 * k; ctx.beginPath(); ctx.moveTo(s * (ex + 0.14 * k), ey - 0.2 * k); ctx.lineTo(s * (ex - 0.1 * k), ey - 0.31 * k); ctx.stroke();
++      });
++      const o = Math.sin(t * 9) * 0.015 * k;
++      ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(-0.16 * k, 0.33 * k); ctx.quadraticCurveTo(-0.13 * k, 0.18 * k, 0, 0.18 * k); ctx.quadraticCurveTo(0.13 * k, 0.18 * k, 0.16 * k, 0.33 * k); ctx.quadraticCurveTo(0, 0.27 * k, -0.16 * k, 0.33 * k); ctx.closePath(); ctx.fill();
++      ctx.fillStyle = '#ff8c9a'; ctx.lineWidth = 0.03 * k; ctx.beginPath(); ctx.ellipse(0.02 * k, 0.33 * k, 0.065 * k, 0.09 * k + o, 0, 0, TAU); ctx.fill(); ctx.stroke();
++    } else if (mood === 'thirsty') {
++      // a shiitake that has spotted soy: sparkling eyes, licking its lips
++      [-1, 1].forEach(s => {
++        ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(s * ex, ey, 0.15 * k, 0.175 * k, 0, 0, TAU); ctx.fill();
++        ctx.fillStyle = '#fff'; star(ctx, s * ex - 0.03 * k, ey - 0.05 * k, 0.085 * k, 0.03 * k); ctx.beginPath(); ctx.arc(s * ex + 0.05 * k, ey + 0.07 * k, 0.025 * k, 0, TAU); ctx.fill();
++        ctx.lineWidth = 0.05 * k; ctx.beginPath(); ctx.arc(s * ex, ey - 0.12 * k, 0.15 * k, Math.PI * 1.25, Math.PI * 1.75); ctx.stroke();
++      });
++      const l = Math.sin(t * 3.4) * 0.09 * k;
++      ctx.lineWidth = 0.055 * k; ctx.beginPath(); ctx.arc(0, 0.13 * k, 0.16 * k, Math.PI * 0.12, Math.PI * 0.88); ctx.stroke();
++      ctx.fillStyle = '#ff7f8f'; ctx.lineWidth = 0.03 * k; ctx.beginPath(); ctx.ellipse(l, 0.31 * k, 0.07 * k, 0.085 * k, -l / k * 3, 0, TAU); ctx.fill(); ctx.stroke();
+     } else if (mood === 'sleep') {
+       ctx.lineWidth = 0.06 * k;
+       [-1, 1].forEach(s => { ctx.beginPath(); ctx.arc(s * ex, ey - 0.02 * k, 0.1 * k, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); });
+@@ -466,8 +487,68 @@ const Art = (() => {
+     }
+   }
+ 
++  // the dish that tipped over, leaning the way the soy ran (dx, dy)
++  function tippedDish(ctx, cs, dx, dy) {
++    const r = cs * 0.47;
++    ctx.save(); ctx.rotate(Math.atan2(dy, dx));
++    ctx.fillStyle = 'rgba(60,30,10,0.25)'; ctx.beginPath(); ctx.ellipse(-r * 0.05, r * 0.08, r * 0.9, r, 0, 0, TAU); ctx.fill();
++    ctx.fillStyle = '#cfd6e6'; ctx.beginPath(); ctx.ellipse(-r * 0.14, 0, r * 0.78, r * 0.94, 0, 0, TAU); ctx.fill(); outline(ctx, r, '#2d4178');
++    const g = ctx.createLinearGradient(-r * 0.6, 0, r * 0.8, 0); g.addColorStop(0, '#dfe5f0'); g.addColorStop(1, '#ffffff');
++    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(r * 0.06, 0, r * 0.7, r * 0.9, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#3f5aa0'; ctx.lineWidth = r * 0.12; ctx.stroke();
++    ctx.fillStyle = '#5a2a10'; ctx.beginPath(); ctx.ellipse(r * 0.28, 0, r * 0.44, r * 0.58, 0, 0, TAU); ctx.fill();
++    ctx.restore();
++    shine(ctx, -r * 0.4, -r * 0.45, r * 0.2, r * 0.07, 0.8, -0.7);
++  }
++
++  // Spilt soy as one liquid shape. blobs are boxes in cell units [x0, y0, x1, y1]; they are softened and added up,
++  // and the outline is traced where the sum crosses a level, so neighbours flow into each other with rounded corners.
++  const soft = d => { d = Math.min(1, Math.max(0, d / 0.72 + 0.5)); return d * d * (3 - 2 * d); };
++  function soyPath(blobs, W, H) {
++    const S = 8, nx = (W + 1) * S + 1, ny = (H + 1) * S + 1, f = new Float32Array(nx * ny), at = v => v / S - 0.5, LV = 0.42;
++    blobs.forEach(([x0, y0, x1, y1]) => {
++      const a = Math.max(1, Math.floor((x0 + 0.1) * S)), b = Math.min(nx - 2, Math.ceil((x1 + 0.9) * S)), c = Math.max(1, Math.floor((y0 + 0.1) * S)), d = Math.min(ny - 2, Math.ceil((y1 + 0.9) * S));
++      const fx = []; for (let i = a; i <= b; i++) fx[i] = soft(at(i) - x0) - soft(at(i) - x1);
++      for (let j = c; j <= d; j++) { const fy = soft(at(j) - y0) - soft(at(j) - y1); for (let i = a; i <= b; i++) f[j * nx + i] += fx[i] * fy; }
++    });
++    // each square the outline passes through gives a step from one edge to another; follow the steps round
++    const next = new Map(), pt = new Map();
++    const cut = (i, j, down) => { const k = (j * nx + i) * 2 + down; if (!pt.has(k)) { const p = f[j * nx + i], q = f[(j + down) * nx + i + 1 - down], u = (LV - p) / (q - p); pt.set(k, [at(i + (down ? 0 : u)), at(j + (down ? u : 0))]); } return k; };
++    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
++      const o = j * nx + i, m = (f[o] > LV ? 1 : 0) | (f[o + 1] > LV ? 2 : 0) | (f[o + nx + 1] > LV ? 4 : 0) | (f[o + nx] > LV ? 8 : 0);
++      if (!m || m === 15) continue;
++      const T = () => cut(i, j, 0), B = () => cut(i, j + 1, 0), L = () => cut(i, j, 1), Q = () => cut(i + 1, j, 1), go = (a, b) => next.set(a, b);
++      if (m === 1) go(L(), T()); else if (m === 2) go(T(), Q()); else if (m === 3) go(L(), Q()); else if (m === 4) go(Q(), B()); else if (m === 5) { go(L(), B()); go(Q(), T()); }
++      else if (m === 6) go(T(), B()); else if (m === 7) go(L(), B()); else if (m === 8) go(B(), L()); else if (m === 9) go(B(), T()); else if (m === 10) { go(T(), L()); go(B(), Q()); }
++      else if (m === 11) go(B(), Q()); else if (m === 12) go(Q(), L()); else if (m === 13) go(Q(), T()); else go(T(), L());
++    }
++    const path = new Path2D();
++    while (next.size) {
++      const loop = []; let k = next.keys().next().value;
++      while (next.has(k)) { loop.push(pt.get(k)); const n = next.get(k); next.delete(k); k = n; }
++      const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n = loop.length; if (n < 3) continue;
++      path.moveTo(...mid(loop[n - 1], loop[0]));
++      loop.forEach((p, q) => path.quadraticCurveTo(...p, ...mid(p, loop[(q + 1) % n])));
++      path.closePath();
++    }
++    return path;
++  }
++  // draws in cell units: scale the context to the cell size first
++  function soy(ctx, blobs, W, H) {
++    const p = soyPath(blobs, W, H);
++    ctx.save(); ctx.lineJoin = 'round';
++    ctx.save(); ctx.translate(0.02, 0.06); ctx.fillStyle = 'rgba(90,45,12,0.28)'; ctx.fill(p); ctx.restore();
++    const g = ctx.createLinearGradient(0, 0, W * 0.6, H); g.addColorStop(0, 'rgba(126,62,24,0.93)'); g.addColorStop(0.5, 'rgba(98,44,17,0.94)'); g.addColorStop(1, 'rgba(78,33,13,0.95)');
++    ctx.fillStyle = g; ctx.fill(p);
++    ctx.save(); ctx.clip(p);
++    ctx.lineWidth = 0.2; ctx.strokeStyle = 'rgba(48,16,5,0.5)'; ctx.stroke(p);
++    ctx.translate(0.075, 0.085); ctx.lineWidth = 0.05; ctx.strokeStyle = 'rgba(255,205,150,0.5)'; ctx.stroke(p);
++    ctx.translate(-0.15, -0.17); ctx.lineWidth = 0.06; ctx.strokeStyle = 'rgba(214,120,52,0.45)'; ctx.stroke(p);
++    ctx.restore();
++    ctx.lineWidth = 0.045; ctx.strokeStyle = '#35150a'; ctx.stroke(p);
++    ctx.restore();
++  }
+   // The chopping board, drawn into its own canvas. Returns {canvas, pad} where pad is the frame width in px.
+-  function board(W, H, cs, active, dpr) {
++  function board(W, H, cs, active, dpr, soy) {
+     const pad = Math.round(cs * 0.42);
+     const w = W * cs + pad * 2, h = H * cs + pad * 2;
+     const c = document.createElement('canvas'); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+@@ -501,7 +582,12 @@ const Art = (() => {
+     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+       const px = pad + x * cs, py = pad + y * cs;
+       if (!active[y * W + x]) {
+-        ctx.save(); ctx.translate(px + cs / 2, py + cs / 2); ctx.rotate(((x * 3 + y * 5) % 7) * 0.6);
++        ctx.save(); ctx.translate(px + cs / 2, py + cs / 2);
++        if (soy && soy[y][x] === 'D') {
++          const wet = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => (soy[y + dy] || '')[x + dx] === '1');
++          tippedDish(ctx, cs, wet.reduce((a, d) => a + d[0], 0), wet.reduce((a, d) => a + d[1], 0)); ctx.restore(); continue;
++        }
++        ctx.rotate(((x * 3 + y * 5) % 7) * 0.6);
+         decor(ctx, DECOR[(x * 7 + y * 3) % DECOR.length], cs); ctx.restore();
+         continue;
+       }
+@@ -582,5 +668,5 @@ const Art = (() => {
+     face(ctx, t, r, f);
+   }
+ 
+-  return { piece, pieceFast, face, BODY, FACE, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody };
++  return { piece, pieceFast, face, BODY, FACE, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody, soy };
+ })();
+diff --git a/src/game.js b/src/game.js
+index 231837b..a18e8b1 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -1,6 +1,7 @@
+ /* ===== The game: screens, play, animation, sound, music slots, watch-me-play ===== */
+ (() => {
+   const { Game, LEVELS, TYPES, SP } = Logic;
++  const { THIRSTY } = Logic;
+   const $ = s => document.querySelector(s);
+   const cv = $('#cv'), ctx = cv.getContext('2d');
+   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+@@ -69,6 +70,9 @@
+       thump: (k = 1) => { tone(130, 46, 0.22, 'sine', 0.3 * k); noise(0.08, 700, 200, 0.14 * k, 0, 0.8); },
+       patter: () => { [0, 0.07, 0.14].forEach((d, j) => tone(950 + j * 130, 700, 0.04, 'triangle', 0.05, d)); },
+       snort: () => { noise(0.25, 300, 120, 0.3, 0, 2); tone(140, 90, 0.2, 'sawtooth', 0.08); },
++      slurp: () => { noise(0.2, 500, 2600, 0.16, 0, 4); tone(240, 620, 0.2, 'sine', 0.12); tone(300, 170, 0.09, 'sine', 0.14, 0.24); },
++      glug: () => { [0, 0.1, 0.19].forEach((d, j) => tone(150 + j * 45, 260 + j * 60, 0.1, 'sine', 0.2, d)); noise(0.3, 500, 260, 0.07, 0, 1.5); },
++      mop: () => { tone(520, 980, 0.07, 'sine', 0.09); noise(0.09, 1500, 2600, 0.07, 0, 2); },
+       eep: () => { tone(1300, 1900, 0.08, 'sine', 0.08); },
+     };
+   })();
+@@ -167,7 +171,7 @@
+     if (!titleMode && flat()) { bx0 = Math.round(W - bw - Math.max(20, W * 0.055)); document.body.style.setProperty('--bx', bx0 / 2 + 'px'); document.body.style.setProperty('--bw', Math.min(bx0 - 28, 420) + 'px'); }
+     bx = bx0 + pad; by = by0 + pad;
+     const sheet = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const b = c.getContext('2d'); b.scale(dpr, dpr); return [c, b]; };
+-    surf = game ? Art.board(game.W, game.H, cs, game.active, dpr) : Art.board(8, 8, cs, new Array(64).fill(true), dpr);
++    surf = game ? Art.board(game.W, game.H, cs, game.active, dpr, game.level.soy) : Art.board(8, 8, cs, new Array(64).fill(true), dpr);
+     const putBoard = b => {
+       b.save(); b.shadowColor = 'rgba(12,5,4,0.7)'; b.shadowBlur = cs * 0.6; b.shadowOffsetY = cs * 0.2;
+       b.fillStyle = '#a8743c'; Art.rr(b, bx0, by0 + cs * 0.12, bw, bh, cs * 0.45); b.fill(); b.restore();
+@@ -216,23 +220,124 @@
+   let sprites = new Map(); // id -> sprite
+   let escapers = [], particles = [], effects = [], popups = [], timers = [];
+   let visFrost = [];
++  let puddle = null; // spilt soy as it looks right now, or null on a level without any
+   let busy = false, sel = -1, hintCells = null, lastAct = 0, knifeGlint = -1, knifeT = 0;
+   let cursor = { x: 3, y: 4, on: false };
+   let watching = false, demo = false, botHand = null, shake = 0;
+   let clock = 0, goalEls = [];
+ 
+   function makeSprite(p, x, y) {
+-    const s = { id: p.id, t: p.t, s: p.s, x, y, ty: y, vy: 0, falling: false, sq: 0, sqv: 0, seed: Math.random() * 100, shock: 0, lx: 0, ly: 0, llx: 0, lly: 0, pop: 0, hop: 0, flash: 0, alpha: 1, sw: null, ox: 0, oy: 0, vox: 0, voy: 0, relief: 0, tilt: 0 };
++    const s = { id: p.id, t: p.t, s: p.s, x, y, ty: y, vy: 0, falling: false, sq: 0, sqv: 0, seed: Math.random() * 100, shock: 0, lx: 0, ly: 0, llx: 0, lly: 0, pop: 0, hop: 0, flash: 0, alpha: 1, sw: null, dip: 0, gulp: 0, ox: 0, oy: 0, vox: 0, voy: 0, relief: 0, tilt: 0 };
+     sprites.set(p.id, s); return s;
+   }
+   function buildSprites() {
+     sprites.clear(); escapers = []; particles = []; effects = []; popups = []; timers = [];
+     game.c.forEach((p, i) => { if (p) makeSprite(p, i % game.W, (i / game.W) | 0); });
+     visFrost = game.frost.slice();
++    puddle = game.soyStart ? newPuddle() : null;
+   }
+   const later = (sec, fn) => timers.push({ at: clock + sec, fn });
+   const wait = sec => new Promise(r => later(sec, r));
+ 
++  // ---------- spilt soy ----------
++  // Each wet cell has an amount that eases to its goal, so soy spreads and shrinks as one liquid.
++  function newPuddle() {
++    const p = { cells: new Map(), drip: null, sheet: document.createElement('canvas'), at: -1 };
++    game.soy.forEach((w, i) => { if (w) p.cells.set(i, { a: reduced ? 1 : 0, to: 1, wait: game.dish < 0 ? 0 : 0.25 + game.dist(i, game.dish) * 0.14 }); });
++    if (game.drip) p.drip = { ...game.drip, a: 0, to: 1, wait: reduced ? 0 : 1.1 };
++    return p;
++  }
++  const isWet = i => { const c = puddle && puddle.cells.get(i); return !!c && c.to > 0 && c.a > 0.45; };
++  const soyNear = (x, y) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => game.inside(x + dx, y + dy) && isWet((y + dy) * game.W + x + dx));
++  function dryUp(i, drunk) {
++    const c = puddle && puddle.cells.get(i); if (!c || !c.to) return;
++    c.to = 0;
++    const [px, py] = cellPx(i % game.W, (i / game.W) | 0);
++    burst(px, py, 'drop', drunk ? 2 : 6, '#6b3216');
++    if (!drunk) Sfx.mop();
++    if (puddle.drip && puddle.drip.from === i) puddle.drip.to = 0;
++    const p = game.c[i], sp = p && sprites.get(p.id); if (sp) sp.relief = 1;
++    if (![...puddle.cells.values()].some(c => c.to)) sprites.forEach(s => later(Math.random() * 0.4, () => { s.relief = 1.2; s.sqv = 1.6; }));
++  }
++  // the liquid's shape, in cells: boxes that Art.soy melts together
++  function puddleBlobs(p, W, breath) {
++    const out = [];
++    p.cells.forEach((c, i) => {
++      const x = i % W + 0.5, y = ((i / W) | 0) + 0.5, h = 0.5 * c.a;
++      if (h < 0.05) return;
++      if (c.from != null && c.to) { // creeping in from next door
++        const dx = i % W - c.from % W, dy = ((i / W) | 0) - ((c.from / W) | 0), len = 0.4 + 0.6 * c.a, w = 0.2 + 0.3 * c.a, cx = x + dx * (len - 1) / 2, cy = y + dy * (len - 1) / 2;
++        out.push(dx ? [cx - len / 2, y - w, cx + len / 2, y + w] : [x - w, cy - len / 2, x + w, cy + len / 2]);
++      } else out.push([x - h, y - h, x + h, y + h]);
++      // it still runs out over the lip of the dish
++      if (p.dish >= 0) { const dx = p.dish % W - i % W, dy = ((p.dish / W) | 0) - ((i / W) | 0); if (Math.abs(dx) + Math.abs(dy) === 1) out.push([x + dx * 0.55 - 0.22 * c.a, y + dy * 0.55 - 0.22 * c.a, x + dx * 0.55 + 0.22 * c.a, y + dy * 0.55 + 0.22 * c.a]); }
++    });
++    const d = p.drip;
++    if (d && d.a > 0.03) { // the drip: a neck, and a swelling bead at the end of it
++      const [x, y] = dripAt(d, W, breath), dx = d.i % W - d.from % W, dy = ((d.i / W) | 0) - ((d.from / W) | 0), r = (0.17 + 0.05 * breath) * d.a, l = 0.3;
++      out.push(dx ? [Math.min(x, x - dx * l), y - 0.13, Math.max(x, x - dx * l), y + 0.13] : [x - 0.13, Math.min(y, y - dy * l), x + 0.13, Math.max(y, y - dy * l)]);
++      out.push([x - r, y - r, x + r, y + r]);
++    }
++    return out;
++  }
++  function dripAt(d, W, breath) {
++    const dx = d.i % W - d.from % W, dy = ((d.i / W) | 0) - ((d.from / W) | 0), k = 0.5 - (0.06 + 0.11 * d.a + 0.04 * breath * d.a);
++    return [d.i % W + 0.5 - dx * k, ((d.i / W) | 0) + 0.5 - dy * k];
++  }
++  function drawPuddle(dt) {
++    const p = puddle, go = (o, rate) => { if (o.wait > 0) { o.wait -= dt; return false; } const was = o.a; o.a = o.to > o.a ? Math.min(o.to, o.a + dt * rate) : Math.max(o.to, o.a - dt * rate); return o.a !== was; };
++    let moving = false;
++    p.cells.forEach((c, i) => { if (go(c, 3.4)) moving = true; if (!c.to && !c.a) p.cells.delete(i); });
++    if (p.drip && go(p.drip, 3)) moving = true;
++    if (p.drip && !p.drip.to && !p.drip.a) p.drip = null;
++    if (!p.cells.size && !moving) return;
++    const breath = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(clock * 2.6), S = cs * dpr, w = Math.round((game.W + 1) * S), h = Math.round((game.H + 1) * S);
++    // redrawn every frame only while it runs; a resting puddle just swells at the drip, a few times a second
++    if (moving || p.at < 0 || p.sheet.width !== w || p.sheet.height !== h || (!reduced && p.drip && clock - p.at > 0.08)) {
++      if (p.sheet.width !== w || p.sheet.height !== h) { p.sheet.width = w; p.sheet.height = h; }
++      const x = p.sheet.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); x.setTransform(S, 0, 0, S, S / 2, S / 2);
++      p.dish = game.dish; Art.soy(x, puddleBlobs(p, game.W, breath), game.W, game.H); p.at = clock;
++    }
++    // the wood is already damp where it goes next
++    const d = p.drip; if (d && d.a > 0) { const [px, py] = cellPx(d.i % game.W, (d.i / game.W) | 0), k = d.a * (0.75 + breath * 0.25); ctx.fillStyle = `rgba(110,50,14,${0.3 * k})`; ctx.strokeStyle = `rgba(90,38,10,${0.6 * k})`; ctx.lineWidth = 1.5; ctx.setLineDash([cs * 0.1, cs * 0.08]); Art.rr(ctx, px - cs * 0.46, py - cs * 0.46, cs * 0.92, cs * 0.92, cs * 0.34); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); }
++    ctx.drawImage(p.sheet, bx - cs / 2, by - cs / 2, w / dpr, h / dpr);
++    // light sliding along the grain
++    p.cells.forEach((c, i) => {
++      if (c.a < 0.8) return;
++      const u = (i * 0.37 + (reduced ? 0.3 : clock * 0.09)) % 1, [px, py] = cellPx(i % game.W, (i / game.W) | 0);
++      ctx.fillStyle = `rgba(255,226,190,${Math.sin(u * Math.PI) * 0.4})`; ctx.beginPath(); ctx.ellipse(px + (u - 0.5) * cs * 0.6, py + ((i * 0.61) % 1 - 0.5) * cs * 0.75, cs * 0.11, cs * 0.022, 0, 0, Math.PI * 2); ctx.fill();
++    });
++  }
++  // the drip's bead goes over the veg's feet, so it's never hidden
++  function drawDrip() {
++    const d = puddle.drip; if (!d || d.a < 0.05) return;
++    ctx.save(); ctx.translate(bx, by); dripBead(ctx, d, game.W, cs, reduced ? 0.5 : 0.5 + 0.5 * Math.sin(clock * 2.6)); ctx.restore();
++  }
++  function dripBead(ctx, d, W, cs, breath) {
++    const p = dripAt(d, W, breath), x = p[0] * cs, y = p[1] * cs, r = cs * (0.135 + 0.035 * breath) * d.a;
++    const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.1, x, y, r); g.addColorStop(0, '#b0622c'); g.addColorStop(1, '#5a2810');
++    ctx.fillStyle = g; ctx.strokeStyle = '#35150a'; ctx.lineWidth = Math.max(1, cs * 0.035); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
++    ctx.fillStyle = 'rgba(255,245,230,0.95)'; ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.42, r * 0.34, r * 0.22, -0.6, 0, Math.PI * 2); ctx.fill();
++  }
++  function animSeep(ph) {
++    if (!puddle) return wait(0);
++    if (ph.to >= 0) {
++      puddle.drip = null; puddle.cells.set(ph.to, { a: 0.02, to: 1, from: ph.was.from });
++      Sfx.glug();
++      later(0.16, () => { const sp = game.c[ph.to] && sprites.get(game.c[ph.to].id); if (sp) { sp.shock = 0.45; sp.sqv = 3.2; Sfx.eep(); } const [px, py] = cellPx(ph.to % game.W, (ph.to / game.W) | 0); burst(px, py + cs * 0.3, 'drop', 4, '#6b3216'); });
++    } else if (ph.drank) {
++      const sp = sprites.get(ph.drank), [fx, fy] = cellPx(...dripAt({ ...ph.was, a: 1 }, game.W, 0).map(v => v - 0.5));
++      if (puddle.drip) puddle.drip.to = 0;
++      if (sp) { sip(fx, fy, ...cellPx(sp.x, sp.y)); later(0.25, () => { sp.gulp = 1; }); }
++    }
++    return wait(ph.to >= 0 || ph.drank ? 0.42 : 0.05).then(() => {
++      if (!puddle || !game.drip) return;
++      const c = puddle.cells.get(ph.to); if (c) { c.a = 1; c.from = null; }
++      const d = puddle.drip; if (!d || !d.to || d.i !== game.drip.i || d.from !== game.drip.from) puddle.drip = { ...game.drip, a: 0, to: 1 };
++    });
++  }
++  function sip(x0, y0, x1, y1) { effects.push({ kind: 'sip', px: x0, py: y0, tx: x1, ty: y1 + cs * 0.12, t0: clock }); Sfx.slurp(); }
++
+   // ---------- particles ----------
+   function burst(x, y, kind, n, col = null) {
+     if (reduced) n = Math.ceil(n / 3); if (particles.length > 240) n = Math.ceil(n / 4);
+@@ -254,6 +359,11 @@
+     const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
+     Art.frost(x, px * 0.1, px * 0.1, px * 0.8, 2, 0.4); return c;
+   }
++  function soyIcon(px = 80) {
++    const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
++    x.scale(px / 3, px / 3); Art.soy(x, [[0.2, 1.15, 2.8, 2.35], [0.75, 0.6, 1.9, 2.75], [2.15, 0.2, 2.75, 0.8]], 3, 3);
++    x.fillStyle = 'rgba(255,240,220,0.9)'; x.beginPath(); x.ellipse(0.95, 1.22, 0.36, 0.13, -0.6, 0, Math.PI * 2); x.fill(); return c;
++  }
+   function starIcon(px = 80) {
+     const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
+     x.fillStyle = '#f2b400'; Art.star(x, px / 2, px / 2, px * 0.42, px * 0.18); return c;
+@@ -262,7 +372,7 @@
+     const g = $('#goals'); g.innerHTML = ''; goalEls = [];
+     game.goalList().forEach(gl => {
+       const d = document.createElement('div'); d.className = 'goal';
+-      d.append(gl.kind === 'collect' ? icon(gl.t) : gl.kind === 'frost' ? frostIcon() : starIcon());
++      d.append(gl.kind === 'collect' ? icon(gl.t) : gl.kind === 'frost' ? frostIcon() : gl.kind === 'soy' ? soyIcon() : starIcon());
+       const b = document.createElement('b'); d.append(b); g.append(d); goalEls.push({ el: d, b, gl });
+     });
+     updateHud();
+@@ -332,6 +442,7 @@
+     mode = 'play'; goLive();
+     Music.play('board');
+     if (lv.tip === 'specials' && !watching) await tipCard();
++    if (lv.tip === 'soy' && !watching) await soyCard();
+     await goalCard();
+     lastAct = clock;
+     if (watching) botTurn();
+@@ -387,7 +498,7 @@
+     const g = document.createElement('div'); g.className = 'cardGoals';
+     game.goalList().forEach(gl => {
+       const d = document.createElement('div');
+-      d.append(gl.kind === 'collect' ? icon(gl.t, 'hope', 128) : gl.kind === 'frost' ? frostIcon(128) : starIcon(128));
++      d.append(gl.kind === 'collect' ? icon(gl.t, 'hope', 128) : gl.kind === 'frost' ? frostIcon(128) : gl.kind === 'soy' ? soyIcon(128) : starIcon(128));
+       const s = document.createElement('span'); s.textContent = gl.kind === 'score' ? shortNum(gl.need) : gl.need; d.append(s); g.append(d);
+     });
+     wrap.append(g);
+@@ -411,6 +522,31 @@
+     });
+     return card(wrap, [{ label: 'Got it', v: 1 }], { auto: watching ? 2200 : 0, tapClose: true });
+   }
++  // little pictures: free the ones standing in it, it creeps where the drip is, shiitake drink what they touch, or the drip itself
++  function soyCard() {
++    const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '10px'; wrap.style.justifyItems = 'center';
++    const p = (cls, text) => { const e = document.createElement('p'); e.className = cls; e.textContent = text; wrap.append(e); };
++    const pic = (rows, wet, drip, veg) => {
++      const c = document.createElement('canvas'), px = 38; c.width = 3.2 * px * 2; c.height = (rows + 0.24) * px * 2; c.style.width = 3.2 * px + 'px'; c.style.height = (rows + 0.24) * px + 'px';
++      const x = c.getContext('2d'); x.scale(2, 2); x.translate(px * 0.1, px * 0.14);
++      if (wet.length) { x.save(); x.scale(px, px); Art.soy(x, puddleBlobs({ cells: new Map(wet.map(i => [i, { a: 0.94, to: 1 }])), dish: -1, drip }, 3, 0.8), 3, rows); x.restore(); }
++      veg.forEach(([i, t, mood]) => {
++        x.save(); x.translate((i % 3 + 0.5) * px, (((i / 3) | 0) + 0.5) * px);
++        if (mood === 'yuck') { x.translate(0, -0.08 * px); x.save(); x.scale(px, px); tiptoe(x, 1, 0, t); x.restore(); }
++        Art.piece(x, t, 0, 0.38 * px, { mood, t: 0.4 }); x.restore();
++      });
++      if (drip) dripBead(x, drip, 3, px, 0.8);
++      return c;
++    };
++    const row = (a, b) => { const r = document.createElement('div'); r.className = 'tipRow'; const ar = document.createElement('b'); ar.textContent = '→'; ar.style.fontSize = '26px'; r.append(a, ar, b); wrap.append(r); };
++    p('cardTitle', 'Mop it up');
++    row(pic(1, [0, 1, 2], null, [[0, 1, 'yuck'], [1, 1, 'yuck'], [2, 1, 'yuck']]), pic(1, [], null, [[0, 1, 'happy'], [1, 1, 'happy'], [2, 1, 'happy']]));
++    row(pic(1, [0], { i: 1, from: 0, a: 1 }, [[1, 3, 'shock']]), pic(1, [0, 1], null, [[1, 3, 'yuck']]));
++    p('note', 'Shiitake are thirsty');
++    row(pic(2, [3, 4, 5], null, [[0, 4, 'thirsty'], [1, 4, 'thirsty'], [2, 4, 'thirsty']]), pic(2, [], null, [[0, 4, 'happy'], [1, 4, 'happy'], [2, 4, 'happy']]));
++    row(pic(1, [0], { i: 1, from: 0, a: 1 }, [[1, 4, 'thirsty']]), pic(1, [0], null, [[1, 4, 'happy']]));
++    return card(wrap, [{ label: 'Got it', v: 1 }], { tapClose: true });
++  }
+   function chefFace() { const i = new Image(); i.src = 'models/chef-portrait.webp'; i.alt = ''; i.className = 'cardChef'; return i; }
+ 
+   // ---------- moves ----------
+@@ -442,6 +578,7 @@
+       if (ph.type === 'clear') await animClear(ph);
+       else if (ph.type === 'fall') await animFall(ph);
+       else if (ph.type === 'shuffle') await animShuffle(ph);
++      else if (ph.type === 'seep') await animSeep(ph);
+       updateHud();
+     }
+   }
+@@ -465,10 +602,13 @@
+         if (c.frostBefore > c.frostAfter) {
+           visFrost[c.i] = c.frostAfter; const [px, py] = cellPx(x, y); burst(px, py, 'ice', 10); Sfx.crack();
+         }
++        if (c.mopped) dryUp(c.i);
+         if (c.id < 0) return;
+         const sp = sprites.get(c.id); if (!sp) return;
+         sprites.delete(c.id);
+-        escape(sp, ph.chain, kk);
++        const full = ph.drinks.filter(d => d.id === c.id);
++        full.forEach(d => { const [px, py] = cellPx(d.i % game.W, (d.i / game.W) | 0); sip(px, py, ...cellPx(sp.x, sp.y)); dryUp(d.i, true); });
++        escape(sp, ph.chain, kk, full.length);
+       });
+     });
+     const gain = ph.gain, freed = ph.cells.filter(c => c.id > 0);
+@@ -503,12 +643,13 @@
+   const CHEERS = ['Nice!', 'Lovely!', 'Go, go, go!', 'Great escape!'];
+   const buzz = ms => { try { if (save.sfx && !demo && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+   let escapeStyle = 0; // 0 runs for it, 1 floats off under a leaf, 2 rolls away, 3 leaps
+-  function escape(sp, chain, k) {
++  function escape(sp, chain, k, full = 0) {
+     const [px, py] = cellPx(sp.x, sp.y);
+     const target = sp.t >= 0 ? goalTarget(sp.t) : null;
+     if (target) pendingGoal[sp.t]++;
+     const side = sp.x < game.W / 2 ? -1 : 1;
+-    escapers.push({ t: sp.t, s: sp.s, x: px, y: py, x0: px, y0: py, life: 0, seed: sp.seed, target, side, style: reduced ? 3 : escapeStyle++ % 4, rot: 0, done: false, hops: -1, wait: Math.random() * 0.08, pace: 0.85 + Math.random() * 0.35 });
++    escapers.push({ t: sp.t, s: sp.s, x: px, y: py, x0: px, y0: py, life: 0, seed: sp.seed, target, side, style: reduced ? 3 : escapeStyle++ % 4, full, rot: 0, done: false, hops: -1, wait: Math.random() * 0.08, pace: 0.85 + Math.random() * 0.35 });
++    if (full) escapers[escapers.length - 1].life = -0.32; // finishes its drink first
+     burst(px, py, 'spark', 5); burst(px, py, 'drop', 5, TYPE_COL[sp.t] || '#8a5a34');
+     if (Math.random() < 0.35) particles.push({ kind: 'heart', x: px, y: py - cs * 0.3, vx: (Math.random() - 0.5) * cs, vy: -cs * 1.6, life: 0, max: 0.9, rot: 0, vr: 0, size: cs * 0.16 });
+     Sfx.pop(chain, k); if (k % 4 === 0) Sfx.yay();
+@@ -799,6 +940,7 @@
+       cover = Math.max(0, cover - dt * 1.3); if (cover > 0) { ctx.globalAlpha = cover; ctx.drawImage(bgCanvas, sx, sy, W, H); ctx.globalAlpha = 1; }
+     } else { ctx.fillStyle = '#3a2018'; if (sx || sy) ctx.fillRect(0, 0, W, H); ctx.drawImage(bgCanvas, sx, sy, W, H); }
+     ctx.save(); ctx.translate(sx, sy);
++    if (puddle) drawPuddle(dt);
+     // frost
+     for (let i = 0; i < visFrost.length; i++) if (visFrost[i] > 0) { const x = i % game.W, y = (i / game.W) | 0; Art.frost(ctx, bx + x * cs, by + y * cs, cs, visFrost[i], clock); }
+     // hint glow
+@@ -818,6 +960,7 @@
+     const lookAtKnife = knifeGlint >= 0;
+     const order = [...sprites.values()].sort((a, b) => a.y - b.y);
+     order.forEach(s => drawSprite(s, dt, lookAtKnife, kx - cs * 1.2, ky));
++    if (puddle) drawDrip();
+     ctx.restore();
+     // effects under escapers
+     drawEffects(dt);
+@@ -854,7 +997,11 @@
+     // bumped by a match next door
+     s.vox += (-s.ox * 190 - s.vox * 15) * dt; s.voy += (-s.oy * 190 - s.voy * 15) * dt; s.ox += s.vox * dt; s.oy += s.voy * dt;
+     s.relief = Math.max(0, s.relief - dt);
+-    const [px, py] = cellPx(s.x + clamp(s.ox, -0.3, 0.3), s.y + clamp(s.oy, -0.3, 0.3));
++    // standing in soy? up on tiptoe
++    const cx = Math.round(s.x), cy = Math.round(s.y), here = cy * game.W + cx, still = !s.falling && !s.sw, drinker = s.t === THIRSTY;
++    const wet = puddle && cy >= 0 && isWet(here);
++    s.dip += ((wet && still && s.t >= 0 ? 1 : 0) - s.dip) * Math.min(1, dt * 12); s.gulp = Math.max(0, s.gulp - dt * 1.4);
++    const [px, py0] = cellPx(s.x + clamp(s.ox, -0.3, 0.3), s.y + clamp(s.oy, -0.3, 0.3)), py = py0 - s.dip * cs * (drinker ? 0 : 0.07);
+     // where to look
+     let tx = Math.sin(clock * 0.6 + s.seed) * 0.6, ty = Math.cos(clock * 0.45 + s.seed * 1.3) * 0.4;
+     if (lookKnife) { const dx = kx - px, dy = ky - py, d = Math.hypot(dx, dy) || 1; tx = dx / d; ty = dy / d; }
+@@ -871,6 +1018,10 @@
+     else if (s.relief > 0) mood = 'phew';
+     else if (s.shock > 0.05 || (sel >= 0 && game.c[sel] && game.c[sel].id === s.id)) mood = 'shock';
+     else if (isHint) mood = 'hope';
++    else if (s.gulp > 0) mood = 'happy';
++    else if (puddle && drinker && still && !s.s && soyNear(cx, cy)) mood = 'thirsty';
++    else if (wet) mood = Math.sin(clock * 0.8 + s.seed * 3) > 0.75 ? 'cry' : 'yuck';
++    else if (puddle && puddle.drip && puddle.drip.i === here && puddle.drip.a > 0.5) { mood = 'shock'; s.lx = Math.sign(puddle.drip.from % game.W - cx) * 1.6; s.ly = 1; } // it has seen what's coming
+     else if (Math.sin(clock * 0.31 + s.seed * 5) > 0.86) mood = FEARS[(s.seed * 7 | 0) % FEARS.length]; // everyone is scared in their own way
+     // lean away from the knife when it glints, and towards each other the rest of the time
+     const lean = reduced ? 0 : lookKnife ? clamp((px - kx) / (cs * 6), -1, 1) * 0.12 : mood === 'hide' ? Math.sin(s.seed) * 0.16 : Math.sin(clock * 0.7 + s.seed * 3) * 0.035;
+@@ -879,16 +1030,29 @@
+     const scale = 1 + s.pop * 0.25;
+     const r = cs * 0.4;
+     // shadow
+-    ctx.fillStyle = 'rgba(80,45,15,0.2)'; ctx.beginPath(); ctx.ellipse(px, py + r * 0.92, r * 0.62, r * 0.17, 0, 0, Math.PI * 2); ctx.fill();
++    if (s.dip > 0.05) {
++      const k = reduced ? 0.5 : (clock * 0.7 + s.seed) % 1; ctx.lineWidth = Math.max(1, cs * 0.028); ctx.strokeStyle = `rgba(255,205,150,${(1 - k) * 0.6 * s.dip})`;
++      ctx.beginPath(); ctx.ellipse(px, py0 + cs * 0.41, cs * (0.2 + k * 0.2), cs * (0.05 + k * 0.045), 0, 0, Math.PI * 2); ctx.stroke();
++      if (!drinker) { ctx.save(); ctx.translate(px, py); ctx.scale(cs, cs); tiptoe(ctx, s.dip, reduced ? 0 : clock * 5 + s.seed, s.t); ctx.restore(); }
++    } else { ctx.fillStyle = 'rgba(80,45,15,0.2)'; ctx.beginPath(); ctx.ellipse(px, py + r * 0.92, r * 0.62, r * 0.17, 0, 0, Math.PI * 2); ctx.fill(); }
+     ctx.save();
+     ctx.translate(px + jx, py + jy - hintHop + r * 0.9);
+     ctx.rotate(s.tilt); const br = reduced ? 0 : Math.sin(clock * 3.1 + s.seed) * 0.014;
+-    ctx.scale(scale * (1 - s.sq * 0.6 - br), scale * (1 + s.sq + br));
++    const plump = Math.sin(s.gulp * Math.PI) * 0.22; ctx.scale(scale * (1 - s.sq * 0.6 - br + plump), scale * (1 + s.sq + br));
+     ctx.translate(0, -r * 0.9);
+     Art.pieceFast(ctx, s.t, s.s, r, { mood, lx: s.lx, ly: s.ly, blink, t: clock + s.seed, wob: shiver, tear: (s.seed | 0) % 5 === 0, sweat: (s.seed | 0) % 4 === 1 }, dpr * scale);
+     if (s.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = s.flash * 0.7; ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(0, 0, r * 1.1, 0, Math.PI * 2); ctx.fill(); }
+     ctx.restore();
+   }
++  // up on tiptoe in the soy, shaking one foot and then the other (in cells, from the middle of the piece)
++  function tiptoe(ctx, k, ph, t) {
++    ctx.lineCap = 'round';
++    [-1, 1].forEach(s => {
++      const up = Math.max(0, Math.sin(ph) * s) * 0.09, x = s * (0.13 + up * 0.6), y = 0.2 + 0.29 * k - up;
++      ctx.strokeStyle = '#3b2418'; ctx.lineWidth = 0.055; ctx.beginPath(); ctx.moveTo(s * 0.1, 0.2); ctx.lineTo(x, y - 0.02); ctx.stroke();
++      ctx.fillStyle = TYPE_COL[t] || '#c98b55'; ctx.lineWidth = 0.025; ctx.beginPath(); ctx.ellipse(x + s * 0.025, y, 0.07, 0.038, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
++    });
++  }
+   // two little legs, for anyone in a hurry
+   function legs(r, ph, col) {
+     ctx.strokeStyle = '#3b2418'; ctx.lineWidth = r * 0.13; ctx.lineCap = 'round';
+@@ -896,9 +1060,11 @@
+   }
+   function drawEscaper(e, dt) {
+     e.life += dt;
+-    const r = cs * 0.4, joy = 0.26, tt = e.life - joy;
++    const r = cs * 0.4, joy = 0.26, tt = e.life - joy; let tt0 = 1;
++    if (e.life < 0) tt0 = clamp(1 + e.life / 0.32, 0, 1);
+     let x = e.x0, y = e.y0, sc = 1, sx = 1, sy = 1, rot = 0, a = 1, running = false, floating = false;
+-    if (e.life < joy) { // crouch, then spring up with joy
++    if (e.life < 0) sy = 1 + Math.sin(tt0 * Math.PI * 3) * 0.06; // gulp, gulp, gulp
++    else if (e.life < joy) { // crouch, then spring up with joy
+       const k = e.life / joy; if (k < 0.3) { sy = 1 - k * 0.9; sx = 1 + k * 0.6; y += r * k * 0.5; } else { const q = (k - 0.3) / 0.7; sc = 1 + Math.sin(q * Math.PI) * 0.3; sy = 1 + Math.sin(q * Math.PI) * 0.12; y -= Math.sin(q * Math.PI) * cs * 0.34; }
+     } else if (e.target) {
+       const k = clamp(tt / 0.58, 0, 1), q = easeIO(k);
+@@ -928,6 +1094,7 @@
+       x = e.x0 + e.side * cs * 3.4 * tt; y = e.y0 - cs * 7 * tt + 0.5 * cs * 24 * tt * tt; rot = e.side * tt * 7; a = clamp(1.5 - tt * 1.5, 0, 1); if (a <= 0) return true;
+     }
+     if (tt > 0 && (running || e.style === 2) && !e.target) { ctx.fillStyle = 'rgba(50,25,10,0.22)'; ctx.beginPath(); ctx.ellipse(x, e.y0 + r * 1.1, r * 0.5, r * 0.13, 0, 0, Math.PI * 2); ctx.fill(); }
++    if (e.full) { sx *= 1 + 0.28 * tt0; sy *= 1 + 0.08 * tt0; } // round with soy
+     ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc * sx, sc * sy);
+     if (running) legs(r, tt * 24, TYPE_COL[e.t] || '#c98b55');
+     if (floating) { ctx.strokeStyle = 'rgba(60,90,40,0.8)'; ctx.lineWidth = r * 0.05; [-0.5, 0, 0.5].forEach(k => { ctx.beginPath(); ctx.moveTo(k * r * 0.5, -r * 0.75); ctx.lineTo(k * r * 2, -r * 1.75); ctx.stroke(); }); ctx.fillStyle = '#7fc254'; ctx.strokeStyle = '#3f7a2c'; ctx.lineWidth = r * 0.07; ctx.beginPath(); ctx.moveTo(-r * 1.25, -r * 1.6); ctx.quadraticCurveTo(0, -r * 2.9, r * 1.25, -r * 1.6); ctx.quadraticCurveTo(0, -r * 1.95, -r * 1.25, -r * 1.6); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-r * 1.1, -r * 1.65); ctx.quadraticCurveTo(0, -r * 2.5, r * 1.1, -r * 1.65); ctx.globalAlpha = a * 0.5; ctx.stroke(); ctx.globalAlpha = a; }
+@@ -968,6 +1135,14 @@
+         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.px, f.py, R, 0, Math.PI * 2); ctx.fill();
+         ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.px, f.py, R * 0.9, 0, Math.PI * 2); ctx.stroke();
+         ctx.restore();
++      } else if (f.kind === 'sip') { // beads of soy on their way into a shiitake
++        const d = 0.42; if (age > d) { effects.splice(k--, 1); continue; }
++        for (let j = 0; j < 5; j++) {
++          const q = clamp((age - j * 0.035) / 0.27, 0, 1); if (q <= 0 || q >= 1) continue;
++          const x = f.px + (f.tx - f.px) * q, y = f.py + (f.ty - f.py) * q - Math.sin(q * Math.PI) * cs * 0.28, r = cs * (0.12 - j * 0.014);
++          ctx.fillStyle = '#5a2810'; ctx.strokeStyle = '#35150a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
++          ctx.fillStyle = 'rgba(255,235,210,0.85)'; ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.35, r * 0.28, 0, Math.PI * 2); ctx.fill();
++        }
+       } else if (f.kind === 'fish') {
+         const d = 1.0; if (age > d) { effects.splice(k--, 1); continue; }
+         ctx.save();
+diff --git a/src/logic.js b/src/logic.js
+index c0a87c6..9607422 100644
+--- a/src/logic.js
++++ b/src/logic.js
+@@ -14,6 +14,7 @@ const Logic = (() => {
+   // an L or T makes a wasabi puff (clears around it), 5 in a line makes a soy fish
+   // (swap it with a piece and every piece of that kind escapes).
+   const SP = { NONE: 0, ROW: 1, COL: 2, PUFF: 3, FISH: 4 };
++  const THIRSTY = 4; // shiitake drink soy
+ 
+   function mulberry(seed) {
+     let a = seed >>> 0;
+@@ -41,6 +42,11 @@ const Logic = (() => {
+       this.frost = new Array(N).fill(0);
+       if (level.mask) level.mask.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === ' ' || ch === '_') this.active[y * this.W + x] = false; }));
+       if (level.frost) level.frost.forEach((row, y) => [...row].forEach((ch, x) => { const d = +ch; if (d > 0 && this.active[y * this.W + x]) this.frost[y * this.W + x] = d; }));
++      // spilt soy: which cells are wet, and the drip that shows where it creeps next
++      this.soy = new Array(N).fill(0);
++      this.dish = -1; this.drip = null; this.soyLast = -1; this.soyDue = false; this.mopped = false;
++      if (level.soy) level.soy.forEach((row, y) => [...row].forEach((ch, x) => { const i = y * this.W + x; if (ch === 'D') this.dish = i; else if (ch === '1' && this.active[i]) this.soy[i] = 1; }));
++      this.soyStart = this.soyLeft();
+       this.movesLeft = level.moves;
+       this.movesUsed = 0;
+       this.score = 0;
+@@ -52,6 +58,7 @@ const Logic = (() => {
+       this.needFall = false;
+       this.lastSwap = null;
+       this.fillFresh();
++      if (this.soyStart) this.pickDrip();
+     }
+     idx(x, y) { return y * this.W + x; }
+     xy(i) { return [i % this.W, (i / this.W) | 0]; }
+@@ -171,7 +178,7 @@ const Logic = (() => {
+       this.afterMove(a, b);
+       return true;
+     }
+-    afterMove(a, b) { this.movesLeft--; this.movesUsed++; this.chain = 0; this.lastSwap = [a, b]; }
++    afterMove(a, b) { this.movesLeft--; this.movesUsed++; this.chain = 0; this.lastSwap = [a, b]; this.soyDue = this.soyLeft() > 0; this.mopped = false; }
+ 
+     // After the swap, the piece that was moved by the player sits at `at`, its partner at `other`.
+     planCombo(at, other) {
+@@ -292,6 +299,11 @@ const Logic = (() => {
+         if (m) this.pending = m;
+         return ph;
+       }
++      if (this.soyDue) {
++        this.soyDue = false;
++        const ph = this.doSeep();
++        if (ph) return ph;
++      }
+       if (!this.won() && this.movesLeft > 0 && !this.findMoves(1).length) return this.doShuffle();
+       return null;
+     }
+@@ -306,7 +318,8 @@ const Logic = (() => {
+         const f0 = this.frost[i];
+         if (f0 > 0) this.frost[i] = f0 - 1;
+         if (p.t >= 0) this.collected[p.t]++;
+-        cells.push({ i, id: p.id, t: p.t, s: p.s, delay, frostBefore: f0, frostAfter: this.frost[i] });
++        cells.push({ i, id: p.id, t: p.t, s: p.s, delay, frostBefore: f0, frostAfter: this.frost[i], mopped: this.soy[i] > 0 });
++        this.mop(i);
+         this.c[i] = null;
+       }
+       // the cell where a special is made also melts frost under it
+@@ -314,11 +327,54 @@ const Logic = (() => {
+         const p = this.c[m.i];
+         if (!p) return;
+         if (this.frost[m.i] > 0) { cells.push({ i: m.i, id: -1, t: -9, s: 0, delay: 0, frostBefore: this.frost[m.i], frostAfter: this.frost[m.i] - 1 }); this.frost[m.i]--; }
++        if (this.mop(m.i)) cells.push({ i: m.i, id: -1, t: -9, s: 0, delay: 0, frostBefore: 0, frostAfter: 0, mopped: true });
+         p.s = m.s; if (m.s === SP.FISH) p.t = -1;
+       });
+-      const gain = Math.round(cells.filter(c => c.id > 0).length * 60 * mult + plan.made.length * 120 + effects.length * 80);
++      // a shiitake on its way out drinks all the soy it touches
++      const drinks = [];
++      if (this.soyStart) cells.filter(c => c.t === THIRSTY).forEach(c => {
++        const [x, y] = this.xy(c.i);
++        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { if (this.inside(x + dx, y + dy) && this.mop(this.idx(x + dx, y + dy))) drinks.push({ i: this.idx(x + dx, y + dy), by: c.i, id: c.id, delay: c.delay }); });
++      });
++      const gain = Math.round(cells.filter(c => c.id > 0).length * 60 * mult + plan.made.length * 120 + effects.length * 80 + drinks.length * 40);
+       this.score += gain;
+-      return { type: 'clear', cells, made: plan.made.map(m => ({ ...m })), effects, converts: plan.converts, gain, chain: this.chain };
++      return { type: 'clear', cells, made: plan.made.map(m => ({ ...m })), effects, converts: plan.converts, gain, chain: this.chain, drinks };
++    }
++
++    // Spilt soy. A move that mops none of it lets it creep into the cell under the drip.
++    soyLeft() { return this.soy.reduce((a, b) => a + b, 0); }
++    mop(i) { if (!this.soy[i]) return false; this.soy[i] = 0; this.mopped = true; return true; }
++    doSeep() {
++      const was = this.drip;
++      let to = -1, drank = null;
++      if (!this.mopped && was) {
++        const p = this.c[was.i];
++        if (p && p.t === THIRSTY) { drank = p.id; this.drip = null; } // a shiitake standing there drinks the drip instead
++        else { to = was.i; this.soy[to] = 1; this.soyLast = to; }
++      }
++      this.pickDrip(drank ? was.i : -1);
++      if (to < 0 && !drank && this.drip === was) return null;
++      return { type: 'seep', to, drank, was, drip: this.drip };
++    }
++    // Soy runs along the grain (left and right) while it can, on from where it last went, and only then across it.
++    // It can't run over frost. A drip stays where it is for as long as there's soy to feed it.
++    pickDrip(avoid = -1) {
++      const dry = i => this.active[i] && !this.soy[i] && !this.frost[i];
++      const beside = i => { const [x, y] = this.xy(i); return [[-1, 0], [1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => this.inside(x + dx, y + dy)).map(([dx, dy]) => this.idx(x + dx, y + dy)); };
++      const d = this.drip;
++      if (d && dry(d.i)) {
++        if (this.soy[d.from]) return;
++        const from = beside(d.i).find(i => this.soy[i]);
++        if (from != null) { this.drip = { i: d.i, from }; return; }
++      }
++      let all = [];
++      this.soy.forEach((w, from) => { if (w) beside(from).forEach(i => { if (dry(i)) all.push({ i, from }); }); });
++      const best = f => { const some = all.filter(f); if (some.length) all = some; };
++      best(o => o.i !== avoid);
++      best(o => this.c[o.i].t !== THIRSTY);
++      best(o => Math.abs(o.i - o.from) === 1);
++      best(o => o.from === this.soyLast);
++      this.drip = all.length ? all[(this.rand() * all.length) | 0] : null;
+     }
+ 
+     doFall() {
+@@ -393,6 +449,7 @@ const Logic = (() => {
+       const g = this.level.goal, out = [];
+       if (g.collect) for (const k in g.collect) out.push({ kind: 'collect', t: +k, need: g.collect[k], have: Math.min(this.collected[+k], g.collect[k]) });
+       if (g.frost) { const left = this.frost.reduce((a, b) => a + (b > 0 ? 1 : 0), 0); out.push({ kind: 'frost', need: this.frostStart, have: this.frostStart - left }); }
++      if (g.soy) out.push({ kind: 'soy', need: this.soyStart, have: this.soyStart - this.soyLeft() });
+       if (g.score) out.push({ kind: 'score', need: g.score, have: Math.min(this.score, g.score) });
+       return out;
+     }
+@@ -418,6 +475,7 @@ const Logic = (() => {
+       Object.assign(g, this);
+       g.c = this.c.map(p => (p ? { ...p } : null));
+       g.frost = this.frost.slice();
++      g.soy = this.soy.slice();
+       g.collected = this.collected.slice();
+       g.rand = mulberry(seed == null ? (this.rand() * 1e9) | 0 : seed);
+       g.pending = null; g.needFall = false;
+@@ -435,14 +493,14 @@ const Logic = (() => {
+       }
+       const after = g.goalList();
+       let goal = 0;
+-      after.forEach((gl, k) => { const b0 = before[k]; const left0 = b0.need - b0.have, left1 = gl.need - gl.have; goal += (left0 - left1) * (gl.kind === 'score' ? 0.02 : gl.kind === 'frost' ? 3 : 2); });
++      after.forEach((gl, k) => { const b0 = before[k]; const left0 = b0.need - b0.have, left1 = gl.need - gl.have; goal += (left0 - left1) * (gl.kind === 'score' ? 0.02 : gl.kind === 'frost' || gl.kind === 'soy' ? 3 : 2); });
+       const A = this.c[a], B = this.c[b];
+       const usesSpecial = (A.s ? 1 : 0) + (B.s ? 1 : 0);
+       return goal * 3 + cleared + specials * 6 + (g.won() ? 500 : 0) - usesSpecial * (g.won() ? 0 : 2) + made0;
+     }
+     bestMove() {
+       const ms = this.findMoves();
+-      let best = null, bs = -1;
++      let best = null, bs = -1e9;
+       for (const [a, b] of ms) {
+         const s = this.rate(a, b) + this.rand() * 0.5;
+         if (s > bs) { bs = s; best = [a, b]; }
+@@ -475,6 +533,20 @@ const Logic = (() => {
+       mask: ['.. .. ..', '........', '........', ' ...... ', ' ...... ', '........', '........', '.. .. ..'] },
+   ];
+ 
+-  return { TYPES, SP, Game, LEVELS, mulberry };
++  // Contest levels. soy: '1' is a wet cell, 'D' the tipped dish (it sits in a gap in the board).
++  const TRY_LEVELS = [
++    { n: 5, moves: 24, goal: { soy: true }, tip: 'soy',
++      mask: ['........', '........', '........', '.. .....', '........', '........', '........', '........'],
++      soy: ['........', '........', '........', '..D11...', '..1111..', '...11...', '........', '........'] },
++    { n: 6, moves: 21, goal: { soy: true },
++      mask: ['........', '. ......', '........', '........', '........', '........', '...... .', '........'],
++      soy: ['........', '.D111...', '.111111.', '..11111.', '...1111.', '...111..', '........', '........'] },
++    { n: 6, moves: 38, goal: { soy: true, frost: true },
++      mask: [' ...... ', '........', '........', '...  ...', '...  ...', '........', '........', ' ...... '],
++      soy: ['........', '..1111..', '.111111.', '..1D 1..', '........', '........', '........', '........'],
++      frost: ['........', '........', '........', '11....11', '11....11', '.111111.', '...11...', '........'] },
++  ];
++
++  return { TYPES, SP, THIRSTY, Game, LEVELS, TRY_LEVELS, mulberry };
+ })();
+ if (typeof module !== 'undefined') module.exports = Logic;

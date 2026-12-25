@@ -28,3 +28,7 @@ Read `BRIEF.md` first. Each team builds one new obstacle for Soosh, fully playab
     node contest/look.mjs try-<key>.html /tmp/<key> '[{"eval":"Off.quick(0)"},{"wait":900},{"shot":"start"}]'
 
 Aim for casual win rates of about 95%, 75% and 55%. Look at your own pictures: before, during and after the obstacle is dealt with, on a phone (390 x 844) and once at 1280 x 800. Fix what looks poor.
+
+## Entries
+
+`contest/entries/<key>.patch` holds each team's work. To play one: `git apply contest/entries/hand.patch`, then build it as above. The finalists are `hand`, `nori` and `band`; `wrap`, `soy` and `snail` were entered too. `contest/index.html` is the page Will used to choose between the three.

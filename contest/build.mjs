@@ -13,6 +13,6 @@ if (flags.includes('--lite')) html = html.replace(/<script type="module">[\s\S]*
 for (const [k, v] of Object.entries(parts)) html = html.replace(`/*@@${k}@@*/`, () => v);
 html = must(html, '<title>Soosh</title>', `<title>Soosh: ${name}</title>`);
 html = html.replace('<link rel="manifest" href="manifest.webmanifest">\n', '');
-html = html.replace(/<a class="after-hours-entry"[^>]*>.*?<\/a>/, `<a class="after-hours-entry" href="index.html">${name} · back to all three</a>`);
+html = html.replace(/<a class="after-hours-entry"[^>]*>.*?<\/a>/, ""); // the tabs above the game lead to the other two
 writeFileSync(out, html);
 console.log(out, (html.length / 1024).toFixed(0) + ' KB');

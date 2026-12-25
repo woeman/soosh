@@ -1,0 +1,738 @@
+diff --git a/src/art.js b/src/art.js
+index cec97af..6124558 100644
+--- a/src/art.js
++++ b/src/art.js
+@@ -240,6 +240,26 @@ const Art = (() => {
+       ctx.lineWidth = 0.07 * k;
+       [-1, 1].forEach(s => { ctx.beginPath(); ctx.moveTo(s * (ex + 0.1 * k), ey - 0.08 * k); ctx.lineTo(s * (ex - 0.06 * k), ey); ctx.lineTo(s * (ex + 0.1 * k), ey + 0.08 * k); ctx.stroke(); });
+       wavyMouth(ctx, k, 0.22 * k, 0.12, t);
++    } else if (mood === 'squash') {
++      // squeezed by a rubber band: cheeks puffed out, lips pushed together, eyes popping or screwed shut
++      const strain = Math.sin(t * 1.7) > 0.1;
++      ctx.fillStyle = 'rgba(255,120,130,0.6)';
++      [-1, 1].forEach(s => { ctx.beginPath(); ctx.ellipse(s * 0.38 * k, 0.21 * k, 0.17 * k, 0.15 * k, 0, 0, TAU); ctx.fill(); ctx.lineWidth = 0.045 * k; ctx.beginPath(); ctx.arc(s * 0.36 * k, 0.21 * k, 0.18 * k, s > 0 ? -0.9 : Math.PI - 0.9, s > 0 ? 0.9 : Math.PI + 0.9); ctx.stroke(); });
++      [-1, 1].forEach(s => {
++        const x = s * 0.2 * k;
++        if (strain) { ctx.lineWidth = 0.08 * k; ctx.beginPath(); ctx.moveTo(x + s * 0.12 * k, ey - 0.13 * k); ctx.lineTo(x - s * 0.08 * k, ey - 0.01 * k); ctx.lineTo(x + s * 0.12 * k, ey + 0.09 * k); ctx.stroke(); return; }
++        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x, ey - 0.03 * k, 0.15 * k, 0.21 * k, 0, 0, TAU); ctx.fill(); ctx.lineWidth = 0.05 * k; ctx.stroke();
++        ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x + lx, ey - 0.03 * k + ly, 0.065 * k, 0, TAU); ctx.fill();
++        ctx.lineWidth = 0.055 * k; ctx.beginPath(); ctx.moveTo(x + s * 0.13 * k, ey - 0.27 * k); ctx.lineTo(x - s * 0.08 * k, ey - 0.36 * k); ctx.stroke();
++      });
++      ctx.lineWidth = 0.065 * k; ctx.beginPath(); ctx.moveTo(-0.05 * k, 0.16 * k); ctx.quadraticCurveTo(0.12 * k, 0.17 * k, 0.01 * k, 0.24 * k); ctx.quadraticCurveTo(0.12 * k, 0.31 * k, -0.05 * k, 0.33 * k); ctx.stroke();
++    } else if (mood === 'free') {
++      // out of the band at last: eyes shut tight with joy, a huge open mouth, happy tears
++      ctx.lineWidth = 0.09 * k;
++      [-1, 1].forEach(s => { ctx.beginPath(); ctx.arc(s * 0.26 * k, ey + 0.02 * k, 0.14 * k, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke(); });
++      ctx.beginPath(); ctx.moveTo(-0.26 * k, 0.1 * k); ctx.quadraticCurveTo(0, 0.14 * k, 0.26 * k, 0.1 * k); ctx.quadraticCurveTo(0.24 * k, 0.5 * k, 0, 0.5 * k); ctx.quadraticCurveTo(-0.24 * k, 0.5 * k, -0.26 * k, 0.1 * k); ctx.closePath(); ctx.fill();
++      ctx.fillStyle = '#ff7f8f'; ctx.beginPath(); ctx.ellipse(0, 0.4 * k, 0.14 * k, 0.08 * k, 0, 0, TAU); ctx.fill();
++      const p = (t * 1.8) % 1; [-1, 1].forEach(s => tearDrop(ctx, s * (0.46 + p * 0.22) * k, (-0.08 - Math.sin(p * Math.PI) * 0.14) * k, 0.055 * k, 1 - p * 0.7));
+     } else if (mood === 'shock') {
+       [-1, 1].forEach(s => {
+         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(s * ex, ey, 0.15 * k, 0.17 * k, 0, 0, TAU); ctx.fill();
+@@ -562,6 +582,43 @@ const Art = (() => {
+   }
+ 
+   // Bodies don't change, so each kind is drawn once per size and reused; only the faces are drawn live.
++  // A rubber band round a bunch. (x0, y0) and (x1, y1) are the middles of its first and last veg.
++  // part: 'back' passes behind their heads, 'front' low across their feet, well clear of the faces, 'ghost' is a dotted outline of where one will land.
++  function band(ctx, x0, y0, x1, y1, r, part) {
++    const tall = y1 - y0 > x1 - x0, n = Math.max(1, Math.round((tall ? y1 - y0 : x1 - x0) / (r * 1.9))), c = r * 0.55;
++    const L = x0 - r * 0.86, R = x1 + r * 0.86, T = y0 - r * (tall ? 0.62 : 0.4), B = y1 + r * 0.88, mid = tall ? y0 : (T + B) / 2;
++    // it nips in between one veg and the next
++    const side = (ax, ay, bx, by, nx, ny) => { for (let k = 0; k < n; k++) { const p = (k + 1) / n, q = (k + 0.5) / n; ctx.quadraticCurveTo(ax + (bx - ax) * q + nx * r * 0.16, ay + (by - ay) * q + ny * r * 0.16, ax + (bx - ax) * p, ay + (by - ay) * p); } };
++    ctx.beginPath();
++    if (part !== 'front') {
++      ctx.moveTo(R, mid); ctx.quadraticCurveTo(R, T, R - c, T);
++      if (tall) ctx.lineTo(L + c, T); else side(R - c, T, L + c, T, 0, 1);
++      ctx.quadraticCurveTo(L, T, L, mid);
++    } else ctx.moveTo(L, mid);
++    if (part !== 'back') {
++      if (tall) side(L, mid, L, B - c, 1, 0);
++      ctx.quadraticCurveTo(L, B, L + c, B);
++      if (tall) ctx.lineTo(R - c, B); else side(L + c, B, R - c, B, 0, -1);
++      ctx.quadraticCurveTo(R, B, R, tall ? B - c : mid);
++      if (tall) side(R, B - c, R, mid, -1, 0);
++    }
++    ctx.lineCap = ctx.lineJoin = 'round';
++    if (part === 'ghost') {
++      ctx.strokeStyle = 'rgba(23,56,107,0.75)'; ctx.lineWidth = r * 0.22; ctx.setLineDash([r * 0.26, r * 0.42]); ctx.stroke();
++      ctx.strokeStyle = '#a9dbff'; ctx.lineWidth = r * 0.12; ctx.stroke(); ctx.setLineDash([]); return;
++    }
++    ctx.strokeStyle = '#17386b'; ctx.lineWidth = Math.max(2.8, r * 0.21); ctx.stroke();
++    ctx.strokeStyle = part === 'back' ? '#2468b8' : '#3b93ee'; ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.stroke();
++    if (part !== 'back') { ctx.save(); ctx.translate(-r * 0.02, -r * 0.035); ctx.strokeStyle = 'rgba(214,238,255,0.85)'; ctx.lineWidth = Math.max(0.6, r * 0.035); ctx.stroke(); ctx.restore(); }
++  }
++
++  // arms in the air
++  function cheer(ctx, r, t) {
++    const a = Math.sin(t * 22) * 0.16;
++    ctx.lineCap = 'round';
++    [['#3b2418', 0.17], ['#fff1d6', 0.08]].forEach(([col, w]) => { ctx.strokeStyle = col; ctx.lineWidth = r * w; [-1, 1].forEach(s => { ctx.beginPath(); ctx.moveTo(s * r * 0.6, r * 0.2); ctx.quadraticCurveTo(s * r * 1.05, r * 0.1, s * r * (1 + a), -r * 0.55); ctx.stroke(); }); });
++  }
++
+   const bodyCache = new Map();
+   function body(t, r, dpr) {
+     const key = t + ':' + Math.round(r * dpr);
+@@ -582,5 +639,5 @@ const Art = (() => {
+     face(ctx, t, r, f);
+   }
+ 
+-  return { piece, pieceFast, face, BODY, FACE, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody };
++  return { piece, pieceFast, face, BODY, FACE, pieceCanvas, counter, board, knife, frost, band, cheer, star, leaf, rr, tearDrop, fishBody };
+ })();
+diff --git a/src/game.js b/src/game.js
+index 231837b..ced32ac 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -69,6 +69,11 @@
+       thump: (k = 1) => { tone(130, 46, 0.22, 'sine', 0.3 * k); noise(0.08, 700, 200, 0.14 * k, 0, 0.8); },
+       patter: () => { [0, 0.07, 0.14].forEach((d, j) => tone(950 + j * 130, 700, 0.04, 'triangle', 0.05, d)); },
+       snort: () => { noise(0.25, 300, 120, 0.3, 0, 2); tone(140, 90, 0.2, 'sawtooth', 0.08); },
++      // a rubber band: it creaks as it is pulled, then lets go; and the slap as it lands
++      twang: () => { tone(170, 430, 0.17, 'triangle', 0.13); noise(0.15, 500, 1500, 0.04, 0, 5); tone(980, 210, 0.34, 'triangle', 0.2, 0.17); tone(496, 104, 0.3, 'sawtooth', 0.035, 0.17); },
++      slap: () => { noise(0.05, 2600, 900, 0.2, 0, 1.2); [0, 0.06, 0.11].forEach((d, j) => tone(520 - j * 70, 330, 0.06, 'triangle', 0.13 - j * 0.035, d)); },
++      // a band that only drops off: a tired little droop, then a flop
++      flop: () => { tone(330, 150, 0.26, 'triangle', 0.13); tone(150, 85, 0.12, 'sine', 0.2, 0.26); noise(0.06, 500, 200, 0.1, 0.26, 0.8); },
+       eep: () => { tone(1300, 1900, 0.08, 'sine', 0.08); },
+     };
+   })();
+@@ -222,7 +227,7 @@
+   let clock = 0, goalEls = [];
+ 
+   function makeSprite(p, x, y) {
+-    const s = { id: p.id, t: p.t, s: p.s, x, y, ty: y, vy: 0, falling: false, sq: 0, sqv: 0, seed: Math.random() * 100, shock: 0, lx: 0, ly: 0, llx: 0, lly: 0, pop: 0, hop: 0, flash: 0, alpha: 1, sw: null, ox: 0, oy: 0, vox: 0, voy: 0, relief: 0, tilt: 0 };
++    const s = { id: p.id, t: p.t, s: p.s, x, y, ty: y, vy: 0, falling: false, sq: 0, sqv: 0, seed: Math.random() * 100, shock: 0, lx: 0, ly: 0, llx: 0, lly: 0, pop: 0, hop: 0, flash: 0, alpha: 1, sw: null, ox: 0, oy: 0, vox: 0, voy: 0, relief: 0, tilt: 0, b: p.b || 0, hx: 0, hy: 0, wx: 1, wy: 1 };
+     sprites.set(p.id, s); return s;
+   }
+   function buildSprites() {
+@@ -258,11 +263,16 @@
+     const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
+     x.fillStyle = '#f2b400'; Art.star(x, px / 2, px / 2, px * 0.42, px * 0.18); return c;
+   }
++  function bandIcon(px = 80) {
++    const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
++    x.translate(px / 2, px / 2); x.rotate(-0.35); Art.band(x, -px * 0.17, 0, px * 0.17, 0, px * 0.3); return c;
++  }
++  const goalIcon = (gl, mood, px) => (gl.kind === 'collect' ? icon(gl.t, mood, px) : gl.kind === 'frost' ? frostIcon(px) : gl.kind === 'band' ? bandIcon(px) : starIcon(px));
+   function buildHud() {
+     const g = $('#goals'); g.innerHTML = ''; goalEls = [];
+     game.goalList().forEach(gl => {
+       const d = document.createElement('div'); d.className = 'goal';
+-      d.append(gl.kind === 'collect' ? icon(gl.t) : gl.kind === 'frost' ? frostIcon() : starIcon());
++      d.append(goalIcon(gl));
+       const b = document.createElement('b'); d.append(b); g.append(d); goalEls.push({ el: d, b, gl });
+     });
+     updateHud();
+@@ -332,6 +342,7 @@
+     mode = 'play'; goLive();
+     Music.play('board');
+     if (lv.tip === 'specials' && !watching) await tipCard();
++    if (lv.tip === 'band' && !watching) await bandTip();
+     await goalCard();
+     lastAct = clock;
+     if (watching) botTurn();
+@@ -387,7 +398,7 @@
+     const g = document.createElement('div'); g.className = 'cardGoals';
+     game.goalList().forEach(gl => {
+       const d = document.createElement('div');
+-      d.append(gl.kind === 'collect' ? icon(gl.t, 'hope', 128) : gl.kind === 'frost' ? frostIcon(128) : starIcon(128));
++      d.append(goalIcon(gl, 'hope', 128));
+       const s = document.createElement('span'); s.textContent = gl.kind === 'score' ? shortNum(gl.need) : gl.need; d.append(s); g.append(d);
+     });
+     wrap.append(g);
+@@ -411,26 +422,64 @@
+     });
+     return card(wrap, [{ label: 'Got it', v: 1 }], { auto: watching ? 2200 : 0, tapClose: true });
+   }
++  // One swipe, played over and over: a match with one of the bunch, then the band flying the same way and freeing whoever it lands on.
++  function bandTip() {
++    const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '8px';
++    const u = 46, r = u * 0.4, w = u * 6.2, h = u * 1.75, y = u * 1.12, rows = [];
++    const row = (words, paint) => {
++      const t = document.createElement('p'); t.className = 'cardTitle'; t.style.fontSize = '22px'; t.textContent = words;
++      const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; c.style.cssText = `width:100%;max-width:${w}px;margin:0 auto`;
++      const x = c.getContext('2d'); x.scale(2, 2); rows.push(t => { x.clearRect(0, 0, w, h); paint(x, t); }); wrap.append(t, c);
++    };
++    const veg = (x, t, cx, mood, now, up = 0, sx = 1) => { x.save(); x.translate(cx * u, y - up * u); x.scale(sx, 1); if (mood === 'free') Art.cheer(x, r, now); Art.piece(x, t, 0, r, { mood, t: now }); x.restore(); };
++    const arrow = (x, from, to) => { const ay = u * 0.22; x.strokeStyle = '#d8643a'; x.lineWidth = 5; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(from * u, ay); x.lineTo(to * u, ay); x.moveTo(to * u - 8, ay - 7); x.lineTo(to * u, ay); x.lineTo(to * u - 8, ay + 7); x.stroke(); };
++    const band = (x, from, to, part) => Art.band(x, from * u, y, to * u, y, r, part);
++    // 0 to 1 waits, to 1.4 swipes, to 2.2 shows the match, to 2.7 flies, then everyone is pleased
++    row('Match one of the bunch', (x, t) => {
++      const go = easeIO(clamp((t - 1) / 0.4, 0, 1)), lit = t > 1.4;
++      x.fillStyle = `rgba(255,205,80,${lit ? 0.75 : 0.35})`; Art.rr(x, u * (lit ? 2.12 : 3.12), y - u * 0.52, u * (lit ? 2.96 : 1.96), u * 1.04, u * 0.25); x.fill();
++      arrow(x, 1, 2.6);
++      veg(x, 4, 2.6 - 2 * go, 'scared', t, Math.sin(go * Math.PI) * 0.5);
++      const on = t < 2.2; if (on) band(x, 0.77 + go, 1.43 + go, 'back'); veg(x, 0, 0.77 + go, lit ? 'free' : 'squash', t, 0, 1.2); veg(x, 3, 1.43 + go, lit ? 'happy' : 'squash', t); if (on) band(x, 0.77 + go, 1.43 + go, 'front');
++      [3.6, 4.6].forEach(cx => veg(x, 3, cx, lit ? 'happy' : 'hope', t));
++    });
++    row('Band flies where you swipe', (x, t) => {
++      const fly = clamp((t - 2.2) / 0.5, 0, 1), there = fly >= 1, at = 0.6 + 3.9 * fly;
++      arrow(x, 1, 5);
++      veg(x, 2, 4.5, there ? 'free' : 'scared', t, there ? Math.abs(Math.sin(t * 8)) * 0.16 : 0); veg(x, 5, 5.5, there ? 'free' : 'scared', t, there ? Math.abs(Math.cos(t * 8)) * 0.16 : 0);
++      x.strokeStyle = 'rgba(59,147,238,0.45)'; x.lineWidth = 3; [-0.3, 0.1, 0.5].forEach(k => { x.beginPath(); x.moveTo((fly && !there ? at - 1 : 2.3) * u, y + k * r); x.lineTo((fly && !there ? at - 0.45 : 3.5) * u, y + k * r); if (!there) x.stroke(); });
++      band(x, 4.5, 5.5, 'ghost'); if (!there) band(x, at, at + 1);
++    });
++    const t0 = clock;
++    const paint = () => rows.forEach((f, k) => f(reduced ? 1.5 + k * 1.3 : (clock - t0) % 4.2));
++    const tick = () => { paint(); if (!reduced && !wrap.done) requestAnimationFrame(tick); };
++    tick();
++    return card(wrap, [{ label: 'Got it', v: 1 }], { tapClose: true }).then(v => { wrap.done = true; return v; });
++  }
+   function chefFace() { const i = new Image(); i.src = 'models/chef-portrait.webp'; i.alt = ''; i.className = 'cardChef'; return i; }
+ 
+   // ---------- moves ----------
+   async function playMove(a, b) {
+     if (busy || mode !== 'play' || !game) return;
+     busy = true; sel = -1; hintCells = null; lastAct = clock;
+-    const A = sprites.get(game.c[a].id), B = sprites.get(game.c[b].id);
++    const W0 = game.W, A = sprites.get(game.c[a].id), B = sprites.get(game.c[b].id);
++    // a bunch comes along as one, so there may be more than two on the move
++    const map = game.shift(a, b), going = (map || []).map(([f, t]) => ({ sp: sprites.get(game.c[f].id), fx: f % W0, fy: (f / W0) | 0, tx: t % W0, ty: (t / W0) | 0 }));
+     const ok = game.swap(a, b);
+-    const [ax, ay] = [a % game.W, (a / game.W) | 0], [bxx, byy] = [b % game.W, (b / game.W) | 0];
+     if (!ok) {
+       Sfx.nope();
+-      A.sw = { fx: ax, fy: ay, tx: bxx, ty: byy, t0: clock, d: 0.14, back: true }; B.sw = { fx: bxx, fy: byy, tx: ax, ty: ay, t0: clock, d: 0.14, back: true };
+-      A.shock = B.shock = 0.6;
++      const dx = (b % W0) - (a % W0), dy = ((b / W0) | 0) - ((a / W0) | 0);
++      const push = (sp, k) => { sp.sw = { fx: sp.x, fy: sp.y, tx: sp.x + dx * k, ty: sp.y + dy * k, t0: clock, d: 0.14, back: true }; sp.shock = 0.6; };
++      const withA = sp => sp === A || (A.b && sp.b === A.b);
++      sprites.forEach(sp => { if (withA(sp)) push(sp, map ? 1 : 0.4); else if (sp === B || (B.b && sp.b === B.b)) push(sp, map ? -1 : 0.2); });
+       await wait(0.32);
+       busy = false; return;
+     }
+     Sfx.swap();
+-    A.sw = { fx: ax, fy: ay, tx: bxx, ty: byy, t0: clock, d: 0.17 }; B.sw = { fx: bxx, fy: byy, tx: ax, ty: ay, t0: clock, d: 0.17 };
+-    await wait(0.18);
+-    A.x = bxx; A.y = A.ty = byy; B.x = ax; B.y = B.ty = ay; A.sw = B.sw = null;
++    const far = going.some(g => Math.abs(g.tx - g.fx) + Math.abs(g.ty - g.fy) > 1), d = far ? 0.24 : 0.17; // someone has to hop over the bunch
++    going.forEach(g => { g.sp.sw = { fx: g.fx, fy: g.fy, tx: g.tx, ty: g.ty, t0: clock, d, arc: Math.abs(g.tx - g.fx) + Math.abs(g.ty - g.fy) > 1 }; });
++    await wait(d + 0.01);
++    going.forEach(g => { g.sp.x = g.tx; g.sp.y = g.sp.ty = g.ty; g.sp.sw = null; });
+     updateHud();
+     await resolve();
+     busy = false;
+@@ -496,7 +545,7 @@
+       scoreTween = { from, to, t0 };
+     });
+     // neighbours flinch
+-    later(0.02, () => sprites.forEach(s => { if (Math.random() < 0.5) s.shock = Math.max(s.shock, 0.35 + Math.random() * 0.2); }));
++    later(0.02, () => sprites.forEach(s => { if (!s.relief && Math.random() < 0.5) s.shock = Math.max(s.shock, 0.35 + Math.random() * 0.2); }));
+     return wait(maxD + 0.2);
+   }
+   let scoreTween = null;
+@@ -513,9 +562,21 @@
+     if (Math.random() < 0.35) particles.push({ kind: 'heart', x: px, y: py - cs * 0.3, vx: (Math.random() - 0.5) * cs, vy: -cs * 1.6, life: 0, max: 0.9, rot: 0, vr: 0, size: cs * 0.16 });
+     Sfx.pop(chain, k); if (k % 4 === 0) Sfx.yay();
+   }
++  // the band is pulled back, lets go and flies the way the player swiped
++  function pingBand(e) {
++    const at = i => [i % game.W, (i / game.W) | 0], [x0, y0] = at(e.cells[0]), [x1, y1] = at(e.cells[e.cells.length - 1]), land = e.land - e.delay;
++    effects.push({ kind: 'band', x0, y0, x1, y1, dir: e.dir, far: e.far, limp: e.limp, land, t0: clock });
++    if (e.limp) Sfx.flop(); else { Sfx.twang(); buzz(18); }
++    // the ones left behind spring apart, overjoyed
++    sprites.forEach(s => { if (s.b === e.b) { s.b = 0; s.relief = 2; s.shock = 0; s.sqv = 4; s.pop = 0.6; const [px, py] = cellPx(s.x, s.y); burst(px, py - cs * 0.3, 'spark', 5); } });
++    if (!e.far) return;
++    sprites.forEach(s => { if (e.to.includes(Math.round(s.ty) * game.W + Math.round(s.x))) s.shock = land; });
++    later(land, () => { Sfx.slap(); e.to.forEach(i => { const [px, py] = cellPx(...at(i)); burst(px, py, 'spark', 4); }); if (!reduced) shake = Math.max(shake, 0.15); });
++  }
+   function startEffect(e) {
+     const [x, y] = [e.i % game.W, (e.i / game.W) | 0];
+     const [px, py] = cellPx(x, y);
++    if (e.kind === 'band') { pingBand(e); return; }
+     if (e.kind === 'row' || e.kind === 'col') { effects.push({ kind: e.kind, x, y, t0: clock }); Sfx.roll(); if (!reduced) shake = Math.max(shake, 0.25); }
+     else if (e.kind === 'cross') { effects.push({ kind: 'row', x, y, t0: clock }, { kind: 'col', x, y, t0: clock }); Sfx.roll(); shake = 0.4; }
+     else if (e.kind === 'bigcross') { [-1, 0, 1].forEach(d => effects.push({ kind: 'row', x, y: y + d, t0: clock }, { kind: 'col', x: x + d, y, t0: clock })); Sfx.roll(); Sfx.puff(); shake = 0.6; }
+@@ -610,7 +671,7 @@
+     if (game.won() || game.movesLeft <= 0) return;
+     const m = game.bestMove(); if (!m) return;
+     const [ax, ay] = cellPx(m[0] % game.W, (m[0] / game.W) | 0), [bx2, by2] = cellPx(m[1] % game.W, (m[1] / game.W) | 0);
+-    botHand = { x0: ax, y0: ay, x1: bx2, y1: by2, t0: clock };
++    botHand = { x0: ax, y0: ay, x1: bx2, y1: by2, t0: clock, aim: game.aim(m[0], m[1]) };
+     const sa = sprites.get(game.c[m[0]].id); if (sa) sa.shock = 0.5;
+     await wait(0.55);
+     botHand = null;
+@@ -645,18 +706,20 @@
+     if (sel >= 0 && sel !== i && isNeighbour(sel, i)) { const a = sel; sel = -1; down = null; playMove(a, i); return; }
+     if (sel === i) { sel = -1; down = null; return; }
+     sel = i; Sfx.select();
+-    const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; Sfx.eep(); }
++    const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; Sfx.eep(); tellBunch(sp); }
+   });
+   cv.addEventListener('pointermove', e => {
+     if (!down || busy || mode !== 'play') return;
+     const dx = e.clientX - down.x, dy = e.clientY - down.y;
+-    if (Math.hypot(dx, dy) < cs * 0.35) return;
+-    const x = down.i % game.W, y = (down.i / game.W) | 0;
+-    const [nx, ny] = Math.abs(dx) > Math.abs(dy) ? [x + Math.sign(dx), y] : [x, y + Math.sign(dy)];
++    const far = Math.hypot(dx, dy), dir = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
++    down.dir = far > cs * 0.1 ? dir : null; // enough to tell which way they mean
++    if (far < cs * 0.35) return;
++    const nx = down.i % game.W + dir[0], ny = ((down.i / game.W) | 0) + dir[1];
+     const a = down.i; down = null;
+     if (game.inside(nx, ny)) { sel = -1; playMove(a, ny * game.W + nx); }
+   });
+   addEventListener('pointerup', () => { down = null; });
++  const tellBunch = sp => { if (sp.b) sprites.forEach(s => { if (s.b === sp.b) s.shock = 0.5; }); };
+   const isNeighbour = (a, b) => Math.abs((a % game.W) - (b % game.W)) + Math.abs(((a / game.W) | 0) - ((b / game.W) | 0)) === 1;
+ 
+   addEventListener('keydown', e => {
+@@ -688,11 +751,11 @@
+       if (!cursor.on) { cursor.on = true; return; }
+       const i = cursor.y * game.W + cursor.x;
+       if (!game.inside(cursor.x, cursor.y) || busy) return;
+-      if (sel === i) sel = -1; else { sel = i; Sfx.select(); const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; } }
++      if (sel === i) sel = -1; else { sel = i; Sfx.select(); const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; tellBunch(sp); } }
+     } else if (k === 'h') { showHint(); }
+   });
+-  function showHint() { const m = game.findMoves(1)[0]; if (m) { hintCells = m; hintT = clock; } }
+-  let hintT = 0;
++  function showHint() { const m = game.findMoves(1)[0]; if (m) { hintCells = game.shift(m[0], m[1]).map(k => k[0]); hintAim = game.aim(m[0], m[1]); hintT = clock; } }
++  let hintT = 0, hintAim = [];
+ 
+   // ---------- menus ----------
+   function openPause() { if (mode !== 'play') return; mode = 'pause'; showScreen('pause'); }
+@@ -804,7 +867,11 @@
+     // hint glow
+     if (hintCells) hintCells.forEach(i => { const [px, py] = cellPx(i % game.W, (i / game.W) | 0); const a = 0.25 + 0.2 * Math.sin((clock - hintT) * 5); ctx.fillStyle = `rgba(255,240,170,${a})`; Art.rr(ctx, px - cs / 2 + 3, py - cs / 2 + 3, cs - 6, cs - 6, cs * 0.2); ctx.fill(); });
+     // selection
+-    if (sel >= 0) { const [px, py] = cellPx(sel % game.W, (sel / game.W) | 0); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -clock * 20; Art.rr(ctx, px - cs / 2 + 3, py - cs / 2 + 3, cs - 6, cs - 6, cs * 0.22); ctx.stroke(); ctx.setLineDash([]); }
++    const selBand = sel >= 0 && game.c[sel] ? game.c[sel].b : 0;
++    if (selBand) {
++      const S = game.bunch(selBand), [px, py] = cellPx(S[0] % game.W, (S[0] / game.W) | 0), [qx, qy] = cellPx(S[S.length - 1] % game.W, (S[S.length - 1] / game.W) | 0);
++      ctx.fillStyle = 'rgba(255,255,255,0.3)'; Art.rr(ctx, px - cs / 2 + 2, py - cs / 2 + 2, qx - px + cs - 4, qy - py + cs - 4, cs * 0.22); ctx.fill();
++    } else if (sel >= 0) { const [px, py] = cellPx(sel % game.W, (sel / game.W) | 0); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -clock * 20; Art.rr(ctx, px - cs / 2 + 3, py - cs / 2 + 3, cs - 6, cs - 6, cs * 0.22); ctx.stroke(); ctx.setLineDash([]); }
+     // knife
+     knifeT -= dt;
+     if (knifeT < 0) { knifeT = 5 + Math.random() * 6; knifeGlint = 0; }
+@@ -817,8 +884,18 @@
+     ctx.save(); ctx.beginPath(); ctx.rect(bx0, by0 + pad * 0.6, bw, bh); ctx.clip();
+     const lookAtKnife = knifeGlint >= 0;
+     const order = [...sprites.values()].sort((a, b) => a.y - b.y);
++    holdBunches(dt).forEach(b => Art.band(ctx, ...b, 'back'));
+     order.forEach(s => drawSprite(s, dt, lookAtKnife, kx - cs * 1.2, ky));
++    holdBunches(0).forEach(b => Art.band(ctx, ...b, 'front')); // measured again, now that everyone has moved
+     ctx.restore();
++    // where a band would come down
++    if (botHand) ghostBands(botHand.aim);
++    else if (sel >= 0 && !busy) aimsFrom(sel).forEach(({ d, aim }) => {
++      const way = down && down.dir;
++      if (!way) ghostBands(aim, true); // no telling which way yet
++      else if (way[0] === d[0] && way[1] === d[1]) ghostBands(aim);
++    });
++    else if (hintCells) ghostBands(hintAim);
+     // effects under escapers
+     drawEffects(dt);
+     // escapers
+@@ -831,6 +908,51 @@
+     drawParticles(dt);
+     drawPopups(dt);
+   }
++  // The bands each swap of this veg would really set flying. Worked out once per pick.
++  let aims = { i: -1 };
++  function aimsFrom(i) {
++    if (aims.game !== game || aims.i !== i || aims.n !== game.movesUsed) {
++      const x = i % game.W, y = (i / game.W) | 0;
++      aims = { game, i, n: game.movesUsed, list: [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(d => game.inside(x + d[0], y + d[1])).map(d => ({ d, aim: game.aim(i, i + d[0] + d[1] * game.W) })) };
++    }
++    return aims.list;
++  }
++  // The band being matched shows clearly, any it knocks loose in turn only faintly.
++  function ghostBands(aim, faint) {
++    const first = aim.reduce((m, e) => Math.min(m, e.delay), 9);
++    aim.forEach(e => { if (e.far && (!faint || e.delay === first)) ghostBand(e, faint ? 0.45 : e.delay > first ? 0.35 : 0); });
++  }
++  function ghostBand(e, faint) {
++    const a = e.to[0], b = e.to[e.to.length - 1];
++    ctx.globalAlpha = faint || (reduced ? 0.95 : 0.85 + 0.15 * Math.sin(clock * 5));
++    Art.band(ctx, ...cellPx(a % game.W, (a / game.W) | 0), ...cellPx(b % game.W, (b / game.W) | 0), cs * 0.4, 'ghost'); ctx.globalAlpha = 1;
++  }
++  const GIRTH = [0.62, 0.78, 0.7, 0.84, 1, 0.95, 0.75]; // half the width of each kind, as a share of r
++  // Squeezes each bunch cheek to cheek and works out where its band sits. The band is a little late for everything.
++  let bandLag = new Map();
++  function holdBunches(dt) {
++    const groups = new Map(), out = [], lags = new Map();
++    sprites.forEach(s => { if (!s.b) { const q = Math.min(1, dt * 12); s.hx -= s.hx * q; s.hy -= s.hy * q; s.wx += (1 - s.wx) * q; s.wy += (1 - s.wy) * q; return; } if (!groups.has(s.b)) groups.set(s.b, []); groups.get(s.b).push(s); });
++    groups.forEach((g, b) => {
++      g.sort((p, q) => p.x + p.y - q.x - q.y);
++      const cx = g.reduce((a, s) => a + s.x, 0) / g.length, cy = g.reduce((a, s) => a + s.y, 0) / g.length, across = Math.abs(g[0].x - g[g.length - 1].x) > Math.abs(g[0].y - g[g.length - 1].y), tight = across ? 0.33 : 0.27;
++      const strain = reduced ? 0 : Math.sin(clock * 4 + b) * 0.02; // pushing against the band
++      g.forEach(s => {
++        s.hx = (cx - s.x) * tight; s.hy = (cy - s.y) * tight;
++        // broad ones are pressed thin and thin ones bulge, until their cheeks touch
++        const wide = across ? clamp(0.86 / GIRTH[Math.max(0, s.t)], 0.84, 1.24) : 1.14;
++        s.wx = wide + strain; s.wy = (across ? 1.02 : 0.8) - strain;
++      });
++      const l = bandLag.get(b) || { x: cx, y: cy, vx: 0, vy: 0 }; lags.set(b, l);
++      if (reduced) { l.x = cx; l.y = cy; }
++      l.vx += ((cx - l.x) * 420 - l.vx * 17) * dt; l.vy += ((cy - l.y) * 420 - l.vy * 17) * dt; l.x += l.vx * dt; l.y += l.vy * dt;
++      l.x = clamp(l.x, cx - 0.2, cx + 0.2); l.y = clamp(l.y, cy - 0.2, cy + 0.2);
++      const p = g[0], q = g[g.length - 1], ox = l.x - cx, oy = l.y - cy;
++      out.push([...cellPx(p.x + p.hx + ox, p.y + p.hy + oy), ...cellPx(q.x + q.hx + ox, q.y + q.hy + oy), cs * 0.4]);
++    });
++    bandLag = lags;
++    return out;
++  }
+   const FEARS = ['chatter', 'cry', 'hide', 'chatter', 'hide'];
+   function drawSprite(s, dt, lookKnife, kx, ky) {
+     // movement
+@@ -854,11 +976,12 @@
+     // bumped by a match next door
+     s.vox += (-s.ox * 190 - s.vox * 15) * dt; s.voy += (-s.oy * 190 - s.voy * 15) * dt; s.ox += s.vox * dt; s.oy += s.voy * dt;
+     s.relief = Math.max(0, s.relief - dt);
+-    const [px, py] = cellPx(s.x + clamp(s.ox, -0.3, 0.3), s.y + clamp(s.oy, -0.3, 0.3));
++    const [px, py] = cellPx(s.x + s.hx + clamp(s.ox, -0.3, 0.3), s.y + s.hy + clamp(s.oy, -0.3, 0.3));
+     // where to look
+     let tx = Math.sin(clock * 0.6 + s.seed) * 0.6, ty = Math.cos(clock * 0.45 + s.seed * 1.3) * 0.4;
+     if (lookKnife) { const dx = kx - px, dy = ky - py, d = Math.hypot(dx, dy) || 1; tx = dx / d; ty = dy / d; }
+     else if (sel >= 0) { const [sx2, sy2] = cellPx(sel % game.W, (sel / game.W) | 0); const dx = sx2 - px, dy = sy2 - py, d = Math.hypot(dx, dy); if (d > 1 && d < cs * 2.5) { tx = dx / d; ty = dy / d; } }
++    else if (s.b && Math.sin(clock * 0.8 + s.b * 2) > 0) { tx = Math.sign(Math.round(s.hx * 50)); ty = Math.sign(Math.round(s.hy * 50)); } // a look at whoever they are stuck to
+     s.lx += (tx - s.lx) * Math.min(1, dt * 6); s.ly += (ty - s.ly) * Math.min(1, dt * 6);
+     // shivers come in little bursts
+     const shiver = reduced || hush ? 0 : (Math.sin(clock * 0.9 + s.seed * 7) > 0.82 ? 1 : 0.25) + (s.shock > 0 ? 1 : 0);
+@@ -866,25 +989,30 @@
+     const blinkPh = (clock * 0.35 + s.seed) % 1, blink = blinkPh > 0.97 ? Math.sin(((blinkPh - 0.97) / 0.03) * Math.PI) : 0;
+     const isHint = hintCells && hintCells.some(i => game.c[i] && game.c[i].id === s.id);
+     let mood = 'scared';
+-    if (s.falling) mood = 'squeeze';
++    if (s.relief > 0.75) mood = 'free';
++    else if (s.falling) mood = 'squeeze';
+     else if (hush) mood = 'freeze';
+     else if (s.relief > 0) mood = 'phew';
+     else if (s.shock > 0.05 || (sel >= 0 && game.c[sel] && game.c[sel].id === s.id)) mood = 'shock';
+     else if (isHint) mood = 'hope';
++    else if (s.b) mood = 'squash';
+     else if (Math.sin(clock * 0.31 + s.seed * 5) > 0.86) mood = FEARS[(s.seed * 7 | 0) % FEARS.length]; // everyone is scared in their own way
+     // lean away from the knife when it glints, and towards each other the rest of the time
+-    const lean = reduced ? 0 : lookKnife ? clamp((px - kx) / (cs * 6), -1, 1) * 0.12 : mood === 'hide' ? Math.sin(s.seed) * 0.16 : Math.sin(clock * 0.7 + s.seed * 3) * 0.035;
++    let lean = reduced ? 0 : lookKnife ? clamp((px - kx) / (cs * 6), -1, 1) * 0.12 : mood === 'hide' ? Math.sin(s.seed) * 0.16 : Math.sin(clock * 0.7 + s.seed * 3) * 0.035;
++    if (s.b && !reduced) lean = clamp(s.hx * 0.5, -0.1, 0.1) + Math.sin(clock * 2.2 + s.b) * 0.03; // they lean in and sway together
+     s.tilt += (lean - s.tilt) * Math.min(1, dt * 7);
+     const hintHop = isHint ? Math.abs(Math.sin((clock - hintT) * 6)) * cs * 0.08 : 0;
++    const joy = mood === 'free' && !reduced ? Math.abs(Math.sin(s.relief * 9)) : 0; // jumping for it
+     const scale = 1 + s.pop * 0.25;
+     const r = cs * 0.4;
+     // shadow
+     ctx.fillStyle = 'rgba(80,45,15,0.2)'; ctx.beginPath(); ctx.ellipse(px, py + r * 0.92, r * 0.62, r * 0.17, 0, 0, Math.PI * 2); ctx.fill();
+     ctx.save();
+-    ctx.translate(px + jx, py + jy - hintHop + r * 0.9);
++    ctx.translate(px + jx, py + jy - hintHop - joy * cs * 0.24 + r * 0.9);
+     ctx.rotate(s.tilt); const br = reduced ? 0 : Math.sin(clock * 3.1 + s.seed) * 0.014;
+-    ctx.scale(scale * (1 - s.sq * 0.6 - br), scale * (1 + s.sq + br));
++    ctx.scale(scale * s.wx * (1 - s.sq * 0.6 - br), scale * s.wy * (1 + s.sq + br));
+     ctx.translate(0, -r * 0.9);
++    if (mood === 'free') Art.cheer(ctx, r, reduced ? 0 : clock);
+     Art.pieceFast(ctx, s.t, s.s, r, { mood, lx: s.lx, ly: s.ly, blink, t: clock + s.seed, wob: shiver, tear: (s.seed | 0) % 5 === 0, sweat: (s.seed | 0) % 4 === 1 }, dpr * scale);
+     if (s.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = s.flash * 0.7; ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(0, 0, r * 1.1, 0, Math.PI * 2); ctx.fill(); }
+     ctx.restore();
+@@ -968,6 +1096,25 @@
+         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.px, f.py, R, 0, Math.PI * 2); ctx.fill();
+         ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.px, f.py, R * 0.9, 0, Math.PI * 2); ctx.stroke();
+         ctx.restore();
++      } else if (f.kind === 'band') {
++        const end = f.land + 0.5; if (age > end) { effects.splice(k--, 1); continue; }
++        const pull = 0.17, [dx, dy] = f.dir, r = cs * 0.4, [ax, ay] = cellPx(f.x0, f.y0), [zx, zy] = cellPx(f.x1, f.y1), hx = (zx - ax) / 2, hy = (zy - ay) / 2;
++        if (f.limp) { // slips off, lands in a heap and fades
++          const q = clamp(age / 0.28, 0, 1), sag = reduced ? 0 : Math.sin(Math.max(0, age - 0.28) * 26) * Math.exp(-Math.max(0, age - 0.28) * 9) * 0.12;
++          ctx.save(); ctx.globalAlpha = clamp((end - age) / 0.3, 0, 1); ctx.translate(ax + hx, ay + hy + (reduced ? 0.2 : q * q * 0.32) * cs); ctx.rotate(reduced ? 0 : q * 0.14);
++          ctx.scale(1 + (reduced ? 0 : q * 0.1) - sag, (reduced ? 1 : 1 - q * 0.38) + sag); Art.band(ctx, -hx, -hy, hx, hy, r); ctx.restore(); continue;
++        }
++        const flying = clamp((age - pull) / (f.land - pull), 0, 1), after = Math.max(0, age - f.land);
++        let go = f.far * flying, long = 1, rot = 0, up = 0, a = 1;
++        if (reduced) { go = age < f.land * 0.5 ? 0 : f.far; a = age < f.land ? Math.abs(1 - 2 * age / f.land) : 1 - after / 0.5; }
++        else if (age < pull) { const q = ease(age / pull); go = -0.42 * q; long = 1 + 0.32 * q; }
++        else if (!f.far) { const q = age - pull; go = -0.42 + q * 9; rot = q * 5; long = 1.1; a = clamp(1.4 - q * 2.4, 0, 1); }
++        else if (!after) { go = -0.42 + (f.far + 0.42) * flying; long = 1.28 - flying * 0.2; up = Math.sin(flying * Math.PI) * 0.35; }
++        else { long = 1 + Math.sin(after * 48) * 0.16 * Math.exp(-after * 9); up = after * 1.6 - after * after * 7; rot = after * after * 5; a = clamp(2 - after * 4, 0, 1); }
++        ctx.save(); ctx.globalAlpha = a * 0.9;
++        if (f.far && !after) { const gx = dx * f.far * cs, gy = dy * f.far * cs; Art.band(ctx, ax + gx, ay + gy, zx + gx, zy + gy, r, 'ghost'); }
++        ctx.globalAlpha = a; ctx.translate(ax + hx + dx * go * cs, ay + hy + dy * go * cs - up * cs); ctx.rotate(rot); ctx.scale(dx ? long : 1 / Math.sqrt(long), dy ? long : 1 / Math.sqrt(long));
++        Art.band(ctx, -hx, -hy, hx, hy, r); ctx.restore();
+       } else if (f.kind === 'fish') {
+         const d = 1.0; if (age > d) { effects.splice(k--, 1); continue; }
+         ctx.save();
+diff --git a/src/logic.js b/src/logic.js
+index c0a87c6..8452724 100644
+--- a/src/logic.js
++++ b/src/logic.js
+@@ -41,6 +41,11 @@ const Logic = (() => {
+       this.frost = new Array(N).fill(0);
+       if (level.mask) level.mask.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === ' ' || ch === '_') this.active[y * this.W + x] = false; }));
+       if (level.frost) level.frost.forEach((row, y) => [...row].forEach((ch, x) => { const d = +ch; if (d > 0 && this.active[y * this.W + x]) this.frost[y * this.W + x] = d; }));
++      // rubber bands: cells that share a letter start as one bunch, always a straight line of two or three
++      this.tied = new Map();
++      if (level.bands) level.bands.forEach((row, y) => [...row].forEach((ch, x) => { if (/[a-z]/.test(ch) && this.active[y * this.W + x]) this.tied.set(y * this.W + x, ch.charCodeAt(0) - 96); }));
++      this.bandStart = new Set(this.tied.values()).size;
++      this.pull = [1, 0]; // the way the player last swiped
+       this.movesLeft = level.moves;
+       this.movesUsed = 0;
+       this.score = 0;
+@@ -68,6 +73,7 @@ const Logic = (() => {
+           let t, guard = 0;
+           do { t = this.randType(); guard++; } while (guard < 30 && this.wouldMatchAt(x, y, t));
+           this.c[i] = this.newPiece(t);
++          if (this.tied.has(i)) this.c[i].b = this.tied.get(i);
+         }
+         if (!this.findRuns().length && this.findMoves().length >= 3) return;
+       }
+@@ -148,6 +154,46 @@ const Logic = (() => {
+       return { seeds, made, acts: [], converts: [] };
+     }
+ 
++    // ---------- rubber bands ----------
++    // Every piece in a bunch carries the same band number in `b`.
++    bunch(b) { const out = []; this.c.forEach((p, i) => { if (p && p.b === b) out.push(i); }); return out; }
++    bandsLeft() { return new Set(this.c.filter(p => p && p.b).map(p => p.b)).size; }
++    // Who goes where when a is swiped onto b, as [from, to] pairs. A bunch moves one step as a whole, and
++    // whoever was in the way takes the room it leaves. Null if there is no room (an edge, a hole, part of another bunch).
++    shift(a, b) {
++      const A = this.c[a], B = this.c[b];
++      if (!A || !B) return null;
++      if (!A.b && !B.b) return [[a, b], [b, a]];
++      const d = A.b ? b - a : a - b, [dx, dy] = Math.abs(d) === 1 ? [d, 0] : [0, Math.sign(d)];
++      const S = this.bunch(A.b || B.b), map = [];
++      for (const i of S) {
++        const [x, y] = this.xy(i), to = i + d;
++        if (!this.inside(x + dx, y + dy) || !this.c[to]) return null;
++        map.push([i, to]);
++        if (S.includes(to)) continue;
++        let back = i; while (S.includes(back - d)) back -= d;
++        map.push([to, back]);
++      }
++      // another bunch in the way has to be able to swap places as a whole
++      const from = new Set(map.map(m => m[0]));
++      return map.every(([f]) => !this.c[f].b || this.bunch(this.c[f].b).every(i => from.has(i))) ? map : null;
++    }
++    applyShift(map, undo) {
++      const ps = map.map(([f, t]) => this.c[undo ? t : f]);
++      map.forEach(([f, t], k) => (this.c[undo ? f : t] = ps[k]));
++    }
++    // A loose band keeps its shape and flies until it meets the far edge. Returns how many cells it goes.
++    flight(cells, [dx, dy]) {
++      let far = 0;
++      for (let k = 1; k < Math.max(this.W, this.H); k++) if (cells.every(i => { const [x, y] = this.xy(i); return this.inside(x + dx * k, y + dy * k); })) far = k;
++      return far;
++    }
++    // Where bands would land if a were swiped onto b, for the hint.
++    aim(a, b) {
++      const g = this.clone(1);
++      return g.swap(a, b) ? g.expand(g.pending).effects.filter(e => e.kind === 'band') : [];
++    }
++
+     isSpecial(i) { return this.c[i] && this.c[i].s; }
+ 
+     // Try a swap of neighbouring cells a and b. Returns true if it's a real move.
+@@ -156,18 +202,18 @@ const Logic = (() => {
+       const [ax, ay] = this.xy(a), [bx, by] = this.xy(b);
+       if (Math.abs(ax - bx) + Math.abs(ay - by) !== 1) return false;
+       if (!this.c[a] || !this.c[b] || this.movesLeft <= 0) return false;
+-      const A = this.c[a], B = this.c[b];
++      const map = this.shift(a, b);
++      if (!map) return false;
++      const A = this.c[a], B = this.c[b], together = A.b && A.b === B.b;
++      this.applyShift(map);
++      const at = map.find(m => m[0] === a)[1], other = map.find(m => m[0] === b)[1];
+       // special combos
+-      if (A.s === SP.FISH || B.s === SP.FISH || (A.s && B.s)) {
+-        this.c[a] = B; this.c[b] = A;
+-        this.pending = this.planCombo(b, a);
+-        this.afterMove(a, b);
+-        return true;
+-      }
+-      this.c[a] = B; this.c[b] = A;
+-      const plan = this.planMatches([b, a]);
+-      if (!plan) { this.c[a] = A; this.c[b] = B; return false; }
++      const combo = !together && (A.s === SP.FISH || B.s === SP.FISH || (A.s && B.s));
++      const plan = combo ? this.planCombo(at, other) : this.planMatches([at, other, ...map.map(m => m[1])]);
++      if (!plan) { this.applyShift(map, true); return false; }
++      plan.own = true;
+       this.pending = plan;
++      this.pull = [bx - ax, by - ay];
+       this.afterMove(a, b);
+       return true;
+     }
+@@ -227,14 +273,25 @@ const Logic = (() => {
+       const madeAt = new Set(plan.made.map(m => m.i));
+       const queue = [];
+       const spent = new Set();
++      // Anyone in a bunch getting away undoes its band. In the player's own match it flies; in a cascade it only drops off.
++      const snapped = new Set();
++      const snap = (i, d) => {
++        const b = this.c[i] && this.c[i].b;
++        if (!b || snapped.has(b)) return;
++        snapped.add(b);
++        queue.push({ act: { kind: 'band', i, b, delay: d }, d });
++      };
+       const add = (i, d) => {
+         if (i < 0 || !this.c[i] || madeAt.has(i)) return;
+         if (clear.has(i) && clear.get(i) <= d) return;
+         clear.set(i, d);
++        snap(i, d);
+         if (this.c[i].s && !spent.has(i)) queue.push({ i, d });
+       };
+       plan.acts.forEach(a => queue.push({ act: a, d: a.delay }));
+       for (const [i, d] of plan.seeds) if (this.c[i] && this.c[i].s && !madeAt.has(i)) queue.push({ i, d });
++      for (const [i, d] of plan.seeds) snap(i, d);
++      madeAt.forEach(i => snap(i, 0));
+       let guard = 0;
+       while (queue.length && guard++ < 500) {
+         const q = queue.shift();
+@@ -259,6 +316,13 @@ const Logic = (() => {
+         const [x, y] = this.xy(act.i);
+         const d0 = act.delay + 0.05;
+         effects.push(act);
++        if (act.kind === 'band') {
++          act.limp = !plan.own; act.cells = this.bunch(act.b); act.dir = this.pull; act.far = act.limp ? 0 : this.flight(act.cells, act.dir);
++          act.land = act.delay + 0.26 + act.far * 0.05;
++          act.to = act.far ? act.cells.map(i => i + (act.dir[0] + act.dir[1] * this.W) * act.far) : [];
++          act.to.forEach(i => add(i, act.land));
++          continue;
++        }
+         const line = (dx, dy) => { for (let k = 1; k < Math.max(this.W, this.H); k++) { const xx = x + dx * k, yy = y + dy * k; if (xx < 0 || yy < 0 || xx >= this.W || yy >= this.H) break; add(this.idx(xx, yy), d0 + k * 0.045); } };
+         const row = yy => { if (yy < 0 || yy >= this.H) return; for (let xx = 0; xx < this.W; xx++) add(this.idx(xx, yy), d0 + Math.abs(xx - x) * 0.045); };
+         const col = xx => { if (xx < 0 || xx >= this.W) return; for (let yy = 0; yy < this.H; yy++) add(this.idx(xx, yy), d0 + Math.abs(yy - y) * 0.045); };
+@@ -298,6 +362,7 @@ const Logic = (() => {
+ 
+     doClear(plan) {
+       const { clear, effects } = this.expand(plan);
++      effects.forEach(e => { if (e.kind === 'band') e.cells.forEach(i => { delete this.c[i].b; }); });
+       const cells = [];
+       const mult = 1 + this.chain * 0.5;
+       for (const [i, delay] of clear) {
+@@ -323,11 +388,17 @@ const Logic = (() => {
+ 
+     doFall() {
+       const moves = [], spawns = [];
++      const sunk = this.sinkBunches();
+       for (let x = 0; x < this.W; x++) {
+-        const slots = [];
+-        for (let y = 0; y < this.H; y++) if (this.active[this.idx(x, y)]) slots.push(y);
+-        const pieces = slots.map(y => this.c[this.idx(x, y)]).filter(Boolean);
+-        const fromY = new Map(slots.filter(y => this.c[this.idx(x, y)]).map(y => [this.c[this.idx(x, y)].id, y]));
++        const all0 = [];
++        for (let y = 0; y < this.H; y++) if (this.active[this.idx(x, y)]) all0.push(y);
++        const held = new Map(); // cells that bunches come to rest in; everyone else fills in round them
++        sunk.forEach(m => { if (m.x === x) { held.set(m.ty, m); if (m.ty !== m.fy) moves.push({ id: m.p.id, x, fy: m.fy, ty: m.ty }); } });
++        const loose = all0.filter(y => { const p = this.c[this.idx(x, y)]; return p && !p.b; });
++        const pieces = loose.map(y => this.c[this.idx(x, y)]);
++        const fromY = new Map(loose.map(y => [this.c[this.idx(x, y)].id, y]));
++        const slots = all0.filter(y => !held.has(y));
++        held.forEach((m, y) => { this.c[this.idx(x, y)] = m.p; });
+         const need = slots.length - pieces.length;
+         const fresh = [];
+         for (let k = 0; k < need; k++) fresh.push(this.newPiece(this.randType()));
+@@ -342,9 +413,36 @@ const Logic = (() => {
+       return { type: 'fall', moves, spawns };
+     }
+ 
++    // A bunch drops in one piece, as far as its fullest column lets it. Loose veg never rise to make room,
++    // but they can squeeze past a bunch into a gap below it, so no cell is left empty.
++    sinkBunches() {
++      const out = [], held = new Set();
++      const nums = [...new Set(this.c.filter(p => p && p.b).map(p => p.b))];
++      const bunches = nums.map(b => this.bunch(b)).sort((m, n) => n[n.length - 1] - m[m.length - 1]); // lowest first
++      for (const S of bunches) {
++        const cols = new Map(); // lowest cell of the bunch in each column
++        S.forEach(i => { const [x, y] = this.xy(i); cols.set(x, Math.max(y, cols.has(x) ? cols.get(x) : -1)); });
++        const fits = d => S.every(i => { const [x, y] = this.xy(i); return this.inside(x, y + d) && !held.has(i + d * this.W); })
++          && [...cols].every(([x, y]) => {
++            let loose = 0, room = 0;
++            for (let yy = y + 1; yy < this.H; yy++) {
++              const i = this.idx(x, yy), p = this.c[i];
++              if (p && !p.b) loose++;
++              if (yy <= y + d) { if (held.has(i)) return false; } else if (this.active[i] && !held.has(i)) room++;
++            }
++            return room >= loose;
++          });
++        let drop = 0;
++        for (let d = 1; d < this.H; d++) if (fits(d)) drop = d;
++        S.forEach(i => { const [x, y] = this.xy(i); held.add(i + drop * this.W); out.push({ p: this.c[i], x, fy: y, ty: y + drop }); });
++      }
++      return out;
++    }
++
++    // Bunches stay where they are; the loose veg change places round them.
+     doShuffle() {
+       const cells = [];
+-      for (let i = 0; i < this.c.length; i++) if (this.c[i]) cells.push(i);
++      for (let i = 0; i < this.c.length; i++) if (this.c[i] && !this.c[i].b) cells.push(i);
+       for (let tries = 0; tries < 100; tries++) {
+         const ps = cells.map(i => this.c[i]);
+         for (let k = ps.length - 1; k > 0; k--) { const j = (this.rand() * (k + 1)) | 0; [ps[k], ps[j]] = [ps[j], ps[k]]; }
+@@ -357,6 +455,7 @@ const Logic = (() => {
+ 
+     // Every real move on the board (optionally stop after `limit`).
+     findMoves(limit = 1e9) {
++      if (this.c.some(p => p && p.b)) return this.findBandMoves(limit);
+       const out = [];
+       for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
+         const a = this.idx(x, y);
+@@ -377,6 +476,31 @@ const Logic = (() => {
+       }
+       return out;
+     }
++    // With a band about, swiping a onto b is not the same move as b onto a: the band flies the way you swipe.
++    findBandMoves(limit) {
++      const out = [], seen = new Set();
++      for (let a = 0; a < this.c.length; a++) {
++        if (!this.c[a]) continue;
++        const [x, y] = this.xy(a);
++        for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
++          if (!this.inside(x + dx, y + dy)) continue;
++          const b = this.idx(x + dx, y + dy), map = this.shift(a, b);
++          if (!map) continue;
++          const A = this.c[a], B = this.c[b];
++          let ok = !(A.b && A.b === B.b) && (A.s === SP.FISH || B.s === SP.FISH || (A.s && B.s));
++          if (!ok) {
++            const key = map.map(m => m.join('>')).sort().join() + '|' + dx + dy; // the same bunch pulled by another of its veg
++            if (seen.has(key)) continue;
++            seen.add(key);
++            this.applyShift(map);
++            ok = map.some(m => this.lineAt(m[1]));
++            this.applyShift(map, true);
++          }
++          if (ok) { out.push([a, b]); if (out.length >= limit) return out; }
++        }
++      }
++      return out;
++    }
+     lineAt(i) {
+       const p = this.c[i]; if (!p || p.t < 0) return false;
+       const [x, y] = this.xy(i);
+@@ -393,6 +517,7 @@ const Logic = (() => {
+       const g = this.level.goal, out = [];
+       if (g.collect) for (const k in g.collect) out.push({ kind: 'collect', t: +k, need: g.collect[k], have: Math.min(this.collected[+k], g.collect[k]) });
+       if (g.frost) { const left = this.frost.reduce((a, b) => a + (b > 0 ? 1 : 0), 0); out.push({ kind: 'frost', need: this.frostStart, have: this.frostStart - left }); }
++      if (g.bands) out.push({ kind: 'band', need: this.bandStart, have: this.bandStart - this.bandsLeft() });
+       if (g.score) out.push({ kind: 'score', need: g.score, have: Math.min(this.score, g.score) });
+       return out;
+     }
+@@ -435,7 +560,7 @@ const Logic = (() => {
+       }
+       const after = g.goalList();
+       let goal = 0;
+-      after.forEach((gl, k) => { const b0 = before[k]; const left0 = b0.need - b0.have, left1 = gl.need - gl.have; goal += (left0 - left1) * (gl.kind === 'score' ? 0.02 : gl.kind === 'frost' ? 3 : 2); });
++      after.forEach((gl, k) => { const b0 = before[k]; const left0 = b0.need - b0.have, left1 = gl.need - gl.have; goal += (left0 - left1) * (gl.kind === 'score' ? 0.02 : gl.kind === 'frost' ? 3 : gl.kind === 'band' ? 4 : 2); });
+       const A = this.c[a], B = this.c[b];
+       const usesSpecial = (A.s ? 1 : 0) + (B.s ? 1 : 0);
+       return goal * 3 + cleared + specials * 6 + (g.won() ? 500 : 0) - usesSpecial * (g.won() ? 0 : 2) + made0;
+@@ -475,6 +600,18 @@ const Logic = (() => {
+       mask: ['.. .. ..', '........', '........', ' ...... ', ' ...... ', '........', '........', '.. .. ..'] },
+   ];
+ 
+-  return { TYPES, SP, Game, LEVELS, mulberry };
++  // Rubber bands. bands: cells with the same letter are held in one bunch.
++  const TRY_LEVELS = [
++    { n: 5, moves: 28, goal: { bands: true }, tip: 'band',
++      bands: ['........', '.bb.....', '.....c..', '.....c..', '..aaa...', '........', '.dd..ee.', '........'] },
++    { n: 6, moves: 21, goal: { bands: true, collect: { 1: 18 } },
++      bands: ['.aaa.bb.', 'c......d', 'c.eee..d', 'c......d', '.f.gg.h.', '.f....h.', '.f.ii.h.', 'jjj..kkk'] },
++    { n: 5, moves: 21, goal: { bands: true, frost: true },
++      mask: [' ...... ', '........', '........', '...  ...', '...  ...', '........', '........', ' ...... '],
++      frost: [' .1..1. ', '........', '1......1', '1..  ..1', '1..  ..1', '1......1', '........', ' .1..1. '],
++      bands: [' .aa.bb ', 'c......d', 'c.eee..d', 'c..  ..d', '.f.  .g.', '.f.hh.g.', '.f....g.', ' iii.jj '] },
++  ];
++
++  return { TYPES, SP, Game, LEVELS, TRY_LEVELS, mulberry };
+ })();
+ if (typeof module !== 'undefined') module.exports = Logic;

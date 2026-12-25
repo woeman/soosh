@@ -1,0 +1,651 @@
+diff --git a/src/art.js b/src/art.js
+index cec97af..0b6b5e6 100644
+--- a/src/art.js
++++ b/src/art.js
+@@ -282,6 +282,20 @@ const Art = (() => {
+       });
+       if (hide) { ctx.lineWidth = 0.05 * k; ctx.beginPath(); ctx.moveTo(-0.06 * k, 0.27 * k); ctx.quadraticCurveTo(0, 0.24 * k, 0.07 * k, 0.28 * k); ctx.stroke(); }
+       else { const o = (0.02 + Math.abs(Math.sin(t * 26)) * 0.03) * k; ctx.fillStyle = '#fff'; rr(ctx, -0.16 * k, 0.2 * k - o * 0.3, 0.32 * k, 0.1 * k + o, 0.045 * k); ctx.fill(); ctx.lineWidth = 0.04 * k; ctx.stroke(); ctx.lineWidth = 0.025 * k; ctx.beginPath(); for (let j = -1; j <= 1; j++) { ctx.moveTo(j * 0.08 * k, 0.2 * k); ctx.lineTo(j * 0.08 * k, 0.3 * k + o * 0.6); } ctx.moveTo(-0.16 * k, 0.25 * k); ctx.lineTo(0.16 * k, 0.25 * k); ctx.stroke(); }
++    } else if (mood === 'squash') {
++      // flat against the film: cheeks pressed to pale discs, lips in a squashed pout
++      [-1, 1].forEach(s => {
++        ctx.fillStyle = 'rgba(255,176,176,0.95)'; ctx.beginPath(); ctx.ellipse(s * 0.45 * k, 0.2 * k, 0.21 * k, 0.17 * k, 0, 0, TAU); ctx.fill();
++        ctx.lineWidth = 0.035 * k; ctx.strokeStyle = 'rgba(150,60,60,0.55)'; ctx.stroke();
++        ctx.fillStyle = 'rgba(255,240,235,0.9)'; ctx.beginPath(); ctx.ellipse(s * 0.46 * k, 0.19 * k, 0.12 * k, 0.09 * k, 0, 0, TAU); ctx.fill();
++        ctx.strokeStyle = INK; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(s * ex * 1.08, ey - 0.03 * k, 0.17 * k, 0.15 * k * (1 - 0.85 * (f.blink || 0)), 0, 0, TAU); ctx.fill(); ctx.lineWidth = 0.045 * k; ctx.stroke();
++        if ((f.blink || 0) < 0.6) { ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(s * ex * 1.08 + lx * 1.5, ey - 0.03 * k + ly * 1.1, 0.075 * k, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s * ex * 1.08 + lx * 1.5 - 0.025 * k, ey - 0.06 * k + ly * 1.1, 0.026 * k, 0, TAU); ctx.fill(); }
++        ctx.lineWidth = 0.05 * k; ctx.beginPath(); ctx.moveTo(s * (ex + 0.15 * k), ey - 0.23 * k); ctx.lineTo(s * (ex - 0.08 * k), ey - 0.31 * k); ctx.stroke();
++      });
++      const m = 1 + Math.sin(t * 2.2) * 0.12;
++      ctx.fillStyle = '#ff8c9a'; ctx.lineWidth = 0.045 * k; ctx.strokeStyle = INK;
++      ctx.beginPath(); ctx.ellipse(0, 0.27 * k, 0.15 * k * m, 0.1 * k, 0, 0, TAU); ctx.fill(); ctx.stroke();
++      ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(0, 0.27 * k, 0.07 * k * m, 0.03 * k, 0, 0, TAU); ctx.fill();
+     } else if (mood === 'sleep') {
+       ctx.lineWidth = 0.06 * k;
+       [-1, 1].forEach(s => { ctx.beginPath(); ctx.arc(s * ex, ey - 0.02 * k, 0.1 * k, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); });
+@@ -561,6 +575,74 @@ const Art = (() => {
+     ctx.restore();
+   }
+ 
++  // ---------- cling wrap ----------
++  // One taut sheet, w x h. curl: how far each side has come up (top, right, bottom, left), 0 to 1. The film itself, its sheen
++  // and its creases all run across the whole sheet, so it never looks like a lid on each cell. Cache it when it's still.
++  function wrapSheet(ctx, w, h, cs, curl) {
++    const pull = curl.map(c => (1 - c) * cs * 0.07), o = cs * 0.03;
++    const path = () => { // held at the corners, so the tight sides bow in a little
++      ctx.beginPath(); ctx.moveTo(o, o);
++      ctx.quadraticCurveTo(w / 2, o + pull[0] * 2, w - o, o); ctx.quadraticCurveTo(w - o - pull[1] * 2, h / 2, w - o, h - o);
++      ctx.quadraticCurveTo(w / 2, h - o - pull[2] * 2, o, h - o); ctx.quadraticCurveTo(o + pull[3] * 2, h / 2, o, o); ctx.closePath();
++    };
++    ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
++    path(); const g = ctx.createLinearGradient(0, 0, w, h);
++    g.addColorStop(0, 'rgba(225,243,255,0.32)'); g.addColorStop(0.5, 'rgba(190,225,250,0.14)'); g.addColorStop(1, 'rgba(215,238,255,0.28)');
++    ctx.fillStyle = g; ctx.fill();
++    ctx.save(); ctx.clip();
++    // long streaks of light
++    [[0.22, 0.3, 0.36], [0.62, 0.09, 0.36], [1.05, 0.38, 0.3], [1.5, 0.12, 0.34]].forEach(([at, wide, a]) => {
++      const x = at * w * 0.72, d = wide * cs; ctx.fillStyle = `rgba(255,255,255,${a})`;
++      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + d, 0); ctx.lineTo(x + d - h * 0.55, h); ctx.lineTo(x - h * 0.55, h); ctx.fill();
++    });
++    // creases fan out from every corner that's still stuck down
++    [[0, 0, 0, 3], [w, 0, 0, 1], [w, h, 2, 1], [0, h, 2, 3]].forEach(([x, y, a, b]) => {
++      const tight = (1 - curl[a]) * (1 - curl[b]); if (tight < 0.05) return;
++      const dx = x ? -1 : 1, dy = y ? -1 : 1;
++      [0.42, 1.12].forEach((q, j) => { const l = cs * (0.62 - j * 0.14), c = Math.cos(q), s = Math.sin(q);
++        const line = (off, col, lw) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x + dx * (c * cs * 0.12 + off), y + dy * s * cs * 0.12); ctx.lineTo(x + dx * (c * l + off), y + dy * s * l); ctx.stroke(); };
++        line(cs * 0.03, `rgba(70,120,165,${0.35 * tight})`, cs * 0.03); line(0, `rgba(255,255,255,${0.8 * tight})`, cs * 0.03); });
++    });
++    ctx.restore();
++    path(); ctx.lineWidth = Math.max(2, cs * 0.085); ctx.strokeStyle = 'rgba(74,104,136,0.75)'; ctx.stroke();
++    ctx.lineWidth = Math.max(1, cs * 0.045); ctx.strokeStyle = '#f6fcff'; ctx.stroke();
++    // little gathers along the tight sides
++    const side = (s, fn) => { ctx.save(); if (s === 1) { ctx.translate(w, 0); ctx.rotate(Math.PI / 2); } else if (s === 2) { ctx.translate(w, h); ctx.rotate(Math.PI); } else if (s === 3) { ctx.translate(0, h); ctx.rotate(-Math.PI / 2); } fn(s % 2 ? h : w); ctx.restore(); };
++    for (let s = 0; s < 4; s++) if (curl[s] < 0.5) side(s, L => {
++      ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = cs * 0.03; const n = Math.round(L / cs) * 3;
++      for (let k = 1; k < n; k++) { const x = (k / n) * L, y = o + pull[s] * 4 * (k / n) * (1 - k / n); ctx.beginPath(); ctx.moveTo(x, y + cs * 0.04); ctx.lineTo(x, y + cs * (k % 2 ? 0.2 : 0.13)); ctx.stroke(); }
++    });
++    // curled sides: the film rolls up on itself, toothed edge and all
++    for (let s = 0; s < 4; s++) if (curl[s] > 0.02) side(s, L => {
++      const R = cs * 0.34 * curl[s], x0 = -cs * 0.03, x1 = L + cs * 0.03; ctx.translate(0, -R * 0.3);
++      ctx.fillStyle = 'rgba(60,35,20,0.22)'; ctx.fillRect(x0 + cs * 0.06, R * 0.7, x1 - x0 - cs * 0.12, R * 0.45);
++      ctx.beginPath(); ctx.moveTo(x0, R * 0.55); const n = Math.round(L / cs) * 5;
++      for (let k = 0; k <= n; k++) ctx.lineTo(x0 + ((k + 0.5) / (n + 1)) * (x1 - x0), R * (k % 2 ? 0.62 : 1.0));
++      ctx.lineTo(x1, R * 0.55); ctx.closePath(); ctx.fillStyle = '#e4f3fd'; ctx.fill(); ctx.lineWidth = cs * 0.03 * curl[s]; ctx.strokeStyle = '#5f82a4'; ctx.stroke();
++      const rg = ctx.createLinearGradient(0, -R * 0.35, 0, R * 0.7); rg.addColorStop(0, '#cfe6f7'); rg.addColorStop(0.3, '#ffffff'); rg.addColorStop(0.65, '#b4d6ee'); rg.addColorStop(1, '#86b1d2');
++      rr(ctx, x0, -R * 0.35, x1 - x0, R * 1.05, R * 0.5); ctx.fillStyle = rg; ctx.fill(); ctx.lineWidth = cs * 0.045 * curl[s]; ctx.strokeStyle = '#4a6888'; ctx.stroke();
++      ctx.lineWidth = cs * 0.03 * curl[s]; ctx.strokeStyle = 'rgba(74,104,136,0.8)';
++      [[x0 + R * 0.42, 1], [x1 - R * 0.42, -1]].forEach(([x, d]) => { ctx.beginPath(); ctx.arc(x, R * 0.17, R * 0.24, d > 0 ? 0.6 : 2.5, d > 0 ? 5.2 : 7.2); ctx.stroke(); });
++    });
++    ctx.restore();
++  }
++  // the whole sheet, scrunched up
++  function wrapBall(ctx, r) {
++    ctx.save(); ctx.lineJoin = 'round'; ctx.beginPath();
++    for (let k = 0; k < 11; k++) { const a = (k / 11) * TAU, d = r * (k % 2 ? 0.82 : 1.04 - (k % 3) * 0.05); ctx[k ? 'lineTo' : 'moveTo'](Math.cos(a) * d, Math.sin(a) * d); }
++    ctx.closePath(); ctx.fillStyle = grad(ctx, r, '#ffffff', '#9cc6e4'); ctx.fill(); outline(ctx, r, '#4a6888');
++    ctx.strokeStyle = 'rgba(74,104,136,0.5)'; ctx.lineWidth = r * 0.06;
++    [[-0.6, -0.2, 0, -0.45, 0.3, 0.05], [-0.3, 0.6, 0.05, 0.1, 0.65, 0.25], [-0.65, 0.3, -0.25, 0.15, 0, -0.45]].forEach(p => { ctx.beginPath(); ctx.moveTo(p[0] * r, p[1] * r); ctx.lineTo(p[2] * r, p[3] * r); ctx.lineTo(p[4] * r, p[5] * r); ctx.stroke(); });
++    shine(ctx, -0.35 * r, -0.45 * r, r * 0.24, r * 0.1, 0.95);
++    ctx.restore();
++  }
++  // breath on the inside of the film
++  function fog(px) {
++    const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
++    const g = x.createRadialGradient(px / 2, px / 2, 0, px / 2, px / 2, px / 2); g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.55, 'rgba(245,251,255,0.7)'); g.addColorStop(1, 'rgba(240,250,255,0)');
++    x.fillStyle = g; x.fillRect(0, 0, px, px); return c;
++  }
++
+   // Bodies don't change, so each kind is drawn once per size and reused; only the faces are drawn live.
+   const bodyCache = new Map();
+   function body(t, r, dpr) {
+@@ -582,5 +664,5 @@ const Art = (() => {
+     face(ctx, t, r, f);
+   }
+ 
+-  return { piece, pieceFast, face, BODY, FACE, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody };
++  return { piece, pieceFast, face, BODY, FACE, pieceCanvas, counter, board, knife, frost, wrapSheet, wrapBall, fog, star, leaf, rr, tearDrop, fishBody };
+ })();
+diff --git a/src/game.js b/src/game.js
+index 231837b..bfcd9a0 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -52,6 +52,10 @@
+       puff: () => { noise(0.35, 1800, 300, 0.25, 0, 0.6); tone(160, 70, 0.3, 'sine', 0.3); },
+       fish: () => { [0, 1, 2, 3, 4].forEach(k => tone(660 * Math.pow(1.19, k), 900 * Math.pow(1.19, k), 0.12, 'sine', 0.12, k * 0.06)); },
+       make: () => { tone(880, 1760, 0.18, 'triangle', 0.14); tone(1320, 2000, 0.2, 'sine', 0.08, 0.05); },
++      // cling wrap: a sticky, crackling peel; a taut twang when it pings off; a muffled squeak from underneath
++      peel: () => { for (let j = 0; j < 7; j++) noise(0.05, 2200 + j * 420, 3400 + j * 500, 0.1, j * 0.045, 2.5); tone(420, 980, 0.32, 'triangle', 0.06); },
++      ping: () => { tone(190, 940, 0.09, 'triangle', 0.24); [0, 1, 2, 3].forEach(j => tone(900 - j * 90, 620 - j * 60, 0.11, 'triangle', 0.15 / (j + 1), 0.08 + j * 0.085)); noise(0.3, 3200, 6500, 0.13, 0.05, 1.2); },
++      mmf: () => { tone(260, 330, 0.09, 'sine', 0.16); tone(330, 230, 0.12, 'sine', 0.14, 0.1); },
+       crack: () => { noise(0.12, 3000, 1500, 0.15, 0, 2); },
+       land: () => { tone(200, 140, 0.05, 'sine', 0.05); },
+       win: () => { [0, 2, 4, 5, 7, 9].forEach((k, i) => tone(PENT[k], PENT[k] * 1.01, 0.25, 'triangle', 0.16, i * 0.09)); },
+@@ -215,7 +219,7 @@
+   let game = null, levelIdx = 0, mode = 'title'; // title | play | scene | card | pause
+   let sprites = new Map(); // id -> sprite
+   let escapers = [], particles = [], effects = [], popups = [], timers = [];
+-  let visFrost = [];
++  let visFrost = [], visWraps = [];
+   let busy = false, sel = -1, hintCells = null, lastAct = 0, knifeGlint = -1, knifeT = 0;
+   let cursor = { x: 3, y: 4, on: false };
+   let watching = false, demo = false, botHand = null, shake = 0;
+@@ -229,6 +233,7 @@
+     sprites.clear(); escapers = []; particles = []; effects = []; popups = []; timers = [];
+     game.c.forEach((p, i) => { if (p) makeSprite(p, i % game.W, (i / game.W) | 0); });
+     visFrost = game.frost.slice();
++    visWraps = game.wraps.map(w => ({ id: w.id, x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1, curl: w.loose.map(Number), from: null, wob: 0, ready: game.wrapReady(w) }));
+   }
+   const later = (sec, fn) => timers.push({ at: clock + sec, fn });
+   const wait = sec => new Promise(r => later(sec, r));
+@@ -254,6 +259,12 @@
+     const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
+     Art.frost(x, px * 0.1, px * 0.1, px * 0.8, 2, 0.4); return c;
+   }
++  // a carrot pressed flat behind a corner of film
++  function wrapIcon(px = 80) {
++    const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
++    x.save(); x.translate(px / 2, px * 0.54); x.scale(1.1, 0.95); Art.pieceFast(x, 1, 0, px * 0.33, { mood: 'squash', t: 0 }, 1); x.restore();
++    x.translate(px * 0.07, px * 0.07); Art.wrapSheet(x, px * 0.86, px * 0.86, px * 0.62, [0, 0, 0, 0]); return c;
++  }
+   function starIcon(px = 80) {
+     const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
+     x.fillStyle = '#f2b400'; Art.star(x, px / 2, px / 2, px * 0.42, px * 0.18); return c;
+@@ -262,7 +273,7 @@
+     const g = $('#goals'); g.innerHTML = ''; goalEls = [];
+     game.goalList().forEach(gl => {
+       const d = document.createElement('div'); d.className = 'goal';
+-      d.append(gl.kind === 'collect' ? icon(gl.t) : gl.kind === 'frost' ? frostIcon() : starIcon());
++      d.append(gl.kind === 'collect' ? icon(gl.t) : gl.kind === 'frost' ? frostIcon() : gl.kind === 'wrap' ? wrapIcon() : starIcon());
+       const b = document.createElement('b'); d.append(b); g.append(d); goalEls.push({ el: d, b, gl });
+     });
+     updateHud();
+@@ -332,6 +343,7 @@
+     mode = 'play'; goLive();
+     Music.play('board');
+     if (lv.tip === 'specials' && !watching) await tipCard();
++    if (lv.tip === 'wrap' && !watching) await wrapCard();
+     await goalCard();
+     lastAct = clock;
+     if (watching) botTurn();
+@@ -411,6 +423,28 @@
+     });
+     return card(wrap, [{ label: 'Got it', v: 1 }], { auto: watching ? 2200 : 0, tapClose: true });
+   }
++  // match beside a sheet to peel that side; peel the opposite side too and it pings off
++  function wrapCard() {
++    const box = document.createElement('div'); box.style.display = 'grid'; box.style.gap = '12px';
++    const u = 40, veg = [1, 0, 3, 5];
++    const pic = (cols, curl, from, match, fling) => { // match: the column beside the sheet, 0 on its left or 4 on its right
++      const c = document.createElement('canvas'), w = cols * u + 8, h = u * 2.5; c.width = w * 2; c.height = h * 2; c.style.width = w + 'px'; c.style.height = h + 'px'; c.style.maxWidth = '100%';
++      const x = c.getContext('2d'); x.scale(2, 2); x.translate(4, 0); const off = match === 0 ? 1 : 0;
++      const put = (t, cx, cy, mood, rot = 0) => { x.save(); x.translate(cx * u, cy * u); x.rotate(rot); if (mood === 'squash') x.scale(1.1, 0.95); Art.piece(x, t, 0, u * 0.4, { mood, t: 0.4 }); x.restore(); };
++      if (fling) { [[0.5, 1.5, 0], [1.5, 1.05, -0.3], [2.5, 0.6, 0], [3.5, 1.05, 0.3]].forEach(([a, b, q], k) => put(veg[k], a, b, k ? 'happy' : 'phew', q)); x.save(); x.translate(u * 2, u * 2.05); Art.wrapBall(x, u * 0.3); x.restore(); return c; }
++      for (let k = 0; k < 4; k++) put(veg[k], k + off + 0.5, 1.5, k < from ? 'phew' : 'squash');
++      x.save(); x.translate((from + off) * u, u); Art.wrapSheet(x, (4 - from) * u, u, u, curl); x.restore();
++      if (match != null) { x.fillStyle = 'rgba(255,226,122,0.75)'; Art.rr(x, match * u + 2, 1, u - 4, h - 2, u * 0.25); x.fill(); [0.42, 1.25, 2.08].forEach(y => { x.save(); x.translate((match + 0.5) * u, y * u); Art.piece(x, 6, 0, u * 0.33, { mood: 'hope', t: 0.4 }); x.restore(); }); }
++      return c;
++    };
++    const row = (label, a, b) => {
++      const t = document.createElement('p'); t.className = 'cardTitle'; t.style.fontSize = '24px'; t.textContent = label;
++      const r = document.createElement('div'); r.style.cssText = 'display:grid;justify-items:center;gap:2px'; const ar = document.createElement('b'); ar.textContent = '↓'; ar.style.cssText = 'font-size:22px;line-height:1'; r.append(t, a, ar, b); box.append(r);
++    };
++    row('Match beside it: peel', pic(5, [0, 0, 0, 0], 0, 0), pic(4, [0, 0, 0, 1], 1));
++    row('Both ends: ping!', pic(5, [0, 0, 0, 1], 1, 4), pic(4, null, 0, null, true));
++    return card(box, [{ label: 'Got it', v: 1 }], { auto: watching ? 2200 : 0, tapClose: true });
++  }
+   function chefFace() { const i = new Image(); i.src = 'models/chef-portrait.webp'; i.alt = ''; i.className = 'cardChef'; return i; }
+ 
+   // ---------- moves ----------
+@@ -418,12 +452,14 @@
+     if (busy || mode !== 'play' || !game) return;
+     busy = true; sel = -1; hintCells = null; lastAct = clock;
+     const A = sprites.get(game.c[a].id), B = sprites.get(game.c[b].id);
++    const held = [a, b].filter(i => game.stuck(i)); // someone under the film: they can only squeak
+     const ok = game.swap(a, b);
+     const [ax, ay] = [a % game.W, (a / game.W) | 0], [bxx, byy] = [b % game.W, (b / game.W) | 0];
+     if (!ok) {
+       Sfx.nope();
+       A.sw = { fx: ax, fy: ay, tx: bxx, ty: byy, t0: clock, d: 0.14, back: true }; B.sw = { fx: bxx, fy: byy, tx: ax, ty: ay, t0: clock, d: 0.14, back: true };
+       A.shock = B.shock = 0.6;
++      held.forEach(tugWrap);
+       await wait(0.32);
+       busy = false; return;
+     }
+@@ -436,6 +472,25 @@
+     busy = false;
+     afterSettle();
+   }
++  // poked: the veg squeaks against the film and the sheet quivers, but nobody goes anywhere
++  function tugWrap(i) {
++    const s = sprites.get(game.c[i].id), v = visWraps.find(q => q.id === game.wrapOf[i]);
++    s.sw = null; s.sqv = -1.6; s.shock = 0.5; if (v) v.wob = 1; Sfx.mmf();
++  }
++  function peelWrap(e) {
++    const v = visWraps.find(q => q.id === e.id); if (!v) return;
++    const cx = (v.x0 + v.x1) / 2, cy = (v.y0 + v.y1) / 2, [px, py] = cellPx(cx - 0.5, cy - 0.5);
++    if (e.ping || e.gone) visWraps.splice(visWraps.indexOf(v), 1);
++    if (e.ping) { // both ends loose: it snaps to the middle and bounces away as a ball
++      effects.push({ kind: 'wrapsnap', v: { ...v, curl: e.loose.map(Number) }, px, py, side: cx < game.W / 2 ? -1 : 1, t0: clock });
++      Sfx.ping(); buzz(24); if (!reduced) shake = Math.max(shake, 0.3); return;
++    }
++    v.from = { x0: v.x0, y0: v.y0, x1: v.x1, y1: v.y1, curl: v.curl, t0: clock }; Object.assign(v, { x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, curl: e.loose.map(Number), wob: 0.7 });
++    visWraps.forEach(q => { q.ready = game.wraps.filter(w => w.id === q.id).flatMap(w => game.wrapReady(w)); });
++    if (e.gone) effects.push({ kind: 'wrapball', px, py, side: cx < game.W / 2 ? -1 : 1, r: 0.24, t0: clock });
++    Sfx.peel();
++    e.freed.forEach((i, k) => { const s = game.c[i] && sprites.get(game.c[i].id); if (s) later(0.1 + k * 0.05, () => { s.sqv = 3.2; s.pop = 0.6; s.relief = 1.5; const [x, y] = cellPx(s.x, s.y); burst(x, y, 'dust', 4); }); }); // a big gulp of air
++  }
+   async function resolve() {
+     let ph, guard = 0;
+     while ((ph = game.next()) && guard++ < 200) {
+@@ -456,6 +511,8 @@
+     ph.effects.forEach(e => {
+       later(e.delay, () => startEffect(e));
+     });
++    ph.wraps.forEach(e => { maxD = Math.max(maxD, e.delay + (e.ping ? 0.3 : 0.28)); later(e.delay + 0.02, () => peelWrap(e)); });
++    const flung = new Set(ph.wraps.flatMap(e => e.flung));
+     const sorted = ph.cells.slice().sort((a, b) => a.delay - b.delay);
+     sorted.forEach(c => {
+       maxD = Math.max(maxD, c.delay);
+@@ -468,7 +525,7 @@
+         if (c.id < 0) return;
+         const sp = sprites.get(c.id); if (!sp) return;
+         sprites.delete(c.id);
+-        escape(sp, ph.chain, kk);
++        escape(sp, ph.chain, kk, flung.has(c.i));
+       });
+     });
+     const gain = ph.gain, freed = ph.cells.filter(c => c.id > 0);
+@@ -503,12 +560,12 @@
+   const CHEERS = ['Nice!', 'Lovely!', 'Go, go, go!', 'Great escape!'];
+   const buzz = ms => { try { if (save.sfx && !demo && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+   let escapeStyle = 0; // 0 runs for it, 1 floats off under a leaf, 2 rolls away, 3 leaps
+-  function escape(sp, chain, k) {
++  function escape(sp, chain, k, flung = false) {
+     const [px, py] = cellPx(sp.x, sp.y);
+     const target = sp.t >= 0 ? goalTarget(sp.t) : null;
+     if (target) pendingGoal[sp.t]++;
+     const side = sp.x < game.W / 2 ? -1 : 1;
+-    escapers.push({ t: sp.t, s: sp.s, x: px, y: py, x0: px, y0: py, life: 0, seed: sp.seed, target, side, style: reduced ? 3 : escapeStyle++ % 4, rot: 0, done: false, hops: -1, wait: Math.random() * 0.08, pace: 0.85 + Math.random() * 0.35 });
++    escapers.push({ t: sp.t, s: sp.s, x: px, y: py, x0: px, y0: py, life: 0, seed: sp.seed, target, side, style: reduced || flung ? 3 : escapeStyle++ % 4, rot: 0, done: false, hops: -1, wait: Math.random() * 0.08, pace: 0.85 + Math.random() * 0.35 });
+     burst(px, py, 'spark', 5); burst(px, py, 'drop', 5, TYPE_COL[sp.t] || '#8a5a34');
+     if (Math.random() < 0.35) particles.push({ kind: 'heart', x: px, y: py - cs * 0.3, vx: (Math.random() - 0.5) * cs, vy: -cs * 1.6, life: 0, max: 0.9, rot: 0, vr: 0, size: cs * 0.16 });
+     Sfx.pop(chain, k); if (k % 4 === 0) Sfx.yay();
+@@ -640,6 +697,7 @@
+     cursor.on = false;
+     const i = cellAt(e.clientX, e.clientY);
+     lastAct = clock;
++    if (i >= 0 && !busy && game.stuck(i)) { sel = -1; tugWrap(i); return; }
+     if (i < 0 || busy) { sel = -1; return; }
+     down = { i, x: e.clientX, y: e.clientY, moved: false };
+     if (sel >= 0 && sel !== i && isNeighbour(sel, i)) { const a = sel; sel = -1; down = null; playMove(a, i); return; }
+@@ -688,6 +746,7 @@
+       if (!cursor.on) { cursor.on = true; return; }
+       const i = cursor.y * game.W + cursor.x;
+       if (!game.inside(cursor.x, cursor.y) || busy) return;
++      if (game.stuck(i)) { sel = -1; tugWrap(i); return; }
+       if (sel === i) sel = -1; else { sel = i; Sfx.select(); const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; } }
+     } else if (k === 'h') { showHint(); }
+   });
+@@ -817,7 +876,11 @@
+     ctx.save(); ctx.beginPath(); ctx.rect(bx0, by0 + pad * 0.6, bw, bh); ctx.clip();
+     const lookAtKnife = knifeGlint >= 0;
+     const order = [...sprites.values()].sort((a, b) => a.y - b.y);
+-    order.forEach(s => drawSprite(s, dt, lookAtKnife, kx - cs * 1.2, ky));
++    if (visWraps.length) { // stuck veg, then the film, then everyone else (who slide down over it)
++      order.forEach(s => { s.under = wrapOver(s); if (s.under) drawSprite(s, dt, lookAtKnife, kx - cs * 1.2, ky); });
++      visWraps.forEach(v => drawWrap(v, dt));
++    }
++    order.forEach(s => { if (!visWraps.length) s.under = null; if (!s.under) drawSprite(s, dt, lookAtKnife, kx - cs * 1.2, ky); });
+     ctx.restore();
+     // effects under escapers
+     drawEffects(dt);
+@@ -831,6 +894,41 @@
+     drawParticles(dt);
+     drawPopups(dt);
+   }
++  const wrapOver = s => (s.falling || s.sw ? null : visWraps.find(v => s.x >= v.x0 && s.x < v.x1 && s.y >= v.y0 && s.y < v.y1) || null);
++  // still sheets are drawn once and reused
++  const wrapCache = new Map(); let fogImg = null;
++  function wrapStill(w, h, curl) {
++    const key = [w, h, curl, cs, dpr].join(); let c = wrapCache.get(key);
++    if (!c) {
++      const m = cs * 0.25; c = document.createElement('canvas'); c.width = Math.ceil((w * cs + m * 2) * dpr); c.height = Math.ceil((h * cs + m * 2) * dpr);
++      const x = c.getContext('2d'); x.scale(dpr, dpr); x.translate(m, m); Art.wrapSheet(x, w * cs, h * cs, cs, curl);
++      if (wrapCache.size > 30) wrapCache.clear(); wrapCache.set(key, c);
++    }
++    return c;
++  }
++  function drawWrap(v, dt) {
++    const f = v.from, k = f && !reduced ? easeIO((clock - f.t0) / 0.42) : 1, mix = (a, b) => a + (b - a) * k;
++    v.wob = Math.max(0, v.wob - dt * 2);
++    const q = reduced ? 0 : Math.sin(clock * 46) * v.wob * cs * 0.03, m = cs * 0.25;
++    ctx.save(); ctx.translate(q, 0);
++    if (f && k < 1) { const x = mix(f.x0, v.x0), y = mix(f.y0, v.y0); ctx.translate(bx + x * cs, by + y * cs); Art.wrapSheet(ctx, (mix(f.x1, v.x1) - x) * cs, (mix(f.y1, v.y1) - y) * cs, cs, v.curl.map((c, j) => mix(f.curl[j], c))); ctx.restore(); return; }
++    v.from = null;
++    const w = v.x1 - v.x0, h = v.y1 - v.y0, c = wrapStill(w, h, v.curl);
++    ctx.drawImage(c, bx + v.x0 * cs - m, by + v.y0 * cs - m, c.width / dpr, c.height / dpr);
++    // one more pull here and it pings: the last tight side strains and glows
++    if (v.ready.length) {
++      const a = reduced ? 0.9 : 0.85 + 0.15 * Math.sin(clock * 4), nudge = reduced ? 0 : Math.max(0, Math.sin(clock * 4)) * cs * 0.05;
++      ctx.lineCap = ctx.lineJoin = 'round';
++      v.ready.forEach(s => {
++        ctx.save(); const L = (s % 2 ? h : w) * cs, D = (s % 2 ? w : h) * cs; ctx.translate(bx + (v.x0 + w / 2) * cs, by + (v.y0 + h / 2) * cs); ctx.rotate((s * Math.PI) / 2); ctx.translate(0, -D / 2);
++        ctx.globalAlpha = a; ctx.strokeStyle = '#a8641c'; ctx.lineWidth = cs * 0.2; ctx.beginPath(); ctx.moveTo(-L / 2 + cs * 0.12, cs * 0.05); ctx.lineTo(L / 2 - cs * 0.12, cs * 0.05); ctx.stroke();
++        ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = cs * 0.13; ctx.stroke(); ctx.globalAlpha = 1;
++        ctx.beginPath(); ctx.moveTo(-cs * 0.23, cs * 0.06 - nudge); ctx.lineTo(0, -cs * 0.17 - nudge); ctx.lineTo(cs * 0.23, cs * 0.06 - nudge); ctx.closePath(); ctx.fillStyle = '#ffe27a'; ctx.strokeStyle = '#a8641c'; ctx.lineWidth = cs * 0.05; ctx.fill(); ctx.stroke();
++        ctx.restore();
++      });
++    }
++    ctx.restore();
++  }
+   const FEARS = ['chatter', 'cry', 'hide', 'chatter', 'hide'];
+   function drawSprite(s, dt, lookKnife, kx, ky) {
+     // movement
+@@ -861,19 +959,21 @@
+     else if (sel >= 0) { const [sx2, sy2] = cellPx(sel % game.W, (sel / game.W) | 0); const dx = sx2 - px, dy = sy2 - py, d = Math.hypot(dx, dy); if (d > 1 && d < cs * 2.5) { tx = dx / d; ty = dy / d; } }
+     s.lx += (tx - s.lx) * Math.min(1, dt * 6); s.ly += (ty - s.ly) * Math.min(1, dt * 6);
+     // shivers come in little bursts
+-    const shiver = reduced || hush ? 0 : (Math.sin(clock * 0.9 + s.seed * 7) > 0.82 ? 1 : 0.25) + (s.shock > 0 ? 1 : 0);
++    if (s.under) { s.ox = s.oy = s.vox = s.voy = 0; s.relief = 0; if (s.under.ready.length) { const a = [[0, -1], [1, 0], [0, 1], [-1, 0]][s.under.ready[0]]; s.lx += (a[0] - s.lx) * 0.2; s.ly += (a[1] - s.ly) * 0.2; } } // held still, eyes on the side that would free them
++    const shiver = s.under ? (s.shock > 0 ? 0.6 : 0) : reduced || hush ? 0 : (Math.sin(clock * 0.9 + s.seed * 7) > 0.82 ? 1 : 0.25) + (s.shock > 0 ? 1 : 0);
+     const jx = Math.sin(clock * 61 + s.seed) * shiver * cs * 0.012, jy = Math.cos(clock * 57 + s.seed) * shiver * cs * 0.008;
+     const blinkPh = (clock * 0.35 + s.seed) % 1, blink = blinkPh > 0.97 ? Math.sin(((blinkPh - 0.97) / 0.03) * Math.PI) : 0;
+     const isHint = hintCells && hintCells.some(i => game.c[i] && game.c[i].id === s.id);
+     let mood = 'scared';
+-    if (s.falling) mood = 'squeeze';
++    if (s.under) mood = 'squash';
++    else if (s.falling) mood = 'squeeze';
+     else if (hush) mood = 'freeze';
+     else if (s.relief > 0) mood = 'phew';
+     else if (s.shock > 0.05 || (sel >= 0 && game.c[sel] && game.c[sel].id === s.id)) mood = 'shock';
+     else if (isHint) mood = 'hope';
+     else if (Math.sin(clock * 0.31 + s.seed * 5) > 0.86) mood = FEARS[(s.seed * 7 | 0) % FEARS.length]; // everyone is scared in their own way
+     // lean away from the knife when it glints, and towards each other the rest of the time
+-    const lean = reduced ? 0 : lookKnife ? clamp((px - kx) / (cs * 6), -1, 1) * 0.12 : mood === 'hide' ? Math.sin(s.seed) * 0.16 : Math.sin(clock * 0.7 + s.seed * 3) * 0.035;
++    const lean = reduced || s.under ? 0 : lookKnife ? clamp((px - kx) / (cs * 6), -1, 1) * 0.12 : mood === 'hide' ? Math.sin(s.seed) * 0.16 : Math.sin(clock * 0.7 + s.seed * 3) * 0.035;
+     s.tilt += (lean - s.tilt) * Math.min(1, dt * 7);
+     const hintHop = isHint ? Math.abs(Math.sin((clock - hintT) * 6)) * cs * 0.08 : 0;
+     const scale = 1 + s.pop * 0.25;
+@@ -883,11 +983,16 @@
+     ctx.save();
+     ctx.translate(px + jx, py + jy - hintHop + r * 0.9);
+     ctx.rotate(s.tilt); const br = reduced ? 0 : Math.sin(clock * 3.1 + s.seed) * 0.014;
+-    ctx.scale(scale * (1 - s.sq * 0.6 - br), scale * (1 + s.sq + br));
++    ctx.scale(scale * (1 - s.sq * 0.6 - br) * (s.under ? 1.12 : 1), scale * (1 + s.sq + br) * (s.under ? 0.95 : 1));
+     ctx.translate(0, -r * 0.9);
+     Art.pieceFast(ctx, s.t, s.s, r, { mood, lx: s.lx, ly: s.ly, blink, t: clock + s.seed, wob: shiver, tear: (s.seed | 0) % 5 === 0, sweat: (s.seed | 0) % 4 === 1 }, dpr * scale);
+     if (s.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = s.flash * 0.7; ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(0, 0, r * 1.1, 0, Math.PI * 2); ctx.fill(); }
+     ctx.restore();
++    if (s.under && s.t >= 0) { // breath clouds the film, then clears
++      if (!fogImg) fogImg = Art.fog(64);
++      const b = reduced ? 0.5 : (Math.sin(clock * 1.5 + s.seed) + 1) / 2, w = r * (0.75 + b * 0.45); ctx.globalAlpha = 0.1 + b * 0.45;
++      ctx.drawImage(fogImg, px - w / 2 + r * 0.12, py + (Art.FACE[s.t].y + 0.42) * r - w * 0.35, w, w * 0.7); ctx.globalAlpha = 1;
++    }
+   }
+   // two little legs, for anyone in a hurry
+   function legs(r, ph, col) {
+@@ -957,6 +1062,14 @@
+           for (let s = 0; s < 4; s++) { ctx.beginPath(); ctx.arc(0, 0, cs * (0.08 + s * 0.07), s, s + 4.2); ctx.stroke(); }
+           ctx.restore();
+         });
++      } else if (f.kind === 'wrapsnap') { // stretched tight for a blink, then snatched into a ball
++        const d = reduced ? 0.01 : 0.3; if (age > d) { effects[k] = { kind: 'wrapball', px: f.px, py: f.py, side: f.side, r: 0.36, t0: clock }; continue; }
++        const q = age / d, z = q < 0.3 ? 1 + Math.sin((q / 0.3) * Math.PI) * 0.09 : 1 - easeIO((q - 0.3) / 0.7) * 0.86, w = f.v.x1 - f.v.x0, h = f.v.y1 - f.v.y0, c = wrapStill(w, h, f.v.curl);
++        ctx.save(); ctx.translate(f.px, f.py - q * cs * 0.3); ctx.rotate(q * q * 0.7 * f.side); ctx.scale(z, z); ctx.drawImage(c, -c.width / dpr / 2, -c.height / dpr / 2, c.width / dpr, c.height / dpr); ctx.restore();
++      } else if (f.kind === 'wrapball') {
++        const d = reduced ? 0.3 : 1.1; if (age > d) { effects.splice(k--, 1); continue; }
++        ctx.save(); ctx.globalAlpha = clamp((d - age) * 3, 0, 1); if (reduced) ctx.translate(f.px, f.py); else { ctx.translate(f.px + f.side * cs * 3.2 * age, f.py - cs * 0.3 - cs * 5.5 * age + cs * 8 * age * age); ctx.rotate(age * 9 * f.side); }
++        Art.wrapBall(ctx, cs * f.r); ctx.restore();
+       } else if (f.kind === 'ring') {
+         const d = 0.42; if (age > d) { effects.splice(k--, 1); continue; }
+         const q = ease(age / d); ctx.save(); ctx.globalAlpha = (1 - age / d) * 0.8; ctx.strokeStyle = '#fff3c4'; ctx.lineWidth = cs * 0.13 * (1 - age / d) + 1; ctx.beginPath(); ctx.arc(f.px, f.py, cs * f.r * q, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+diff --git a/src/logic.js b/src/logic.js
+index c0a87c6..ad5ce9c 100644
+--- a/src/logic.js
++++ b/src/logic.js
+@@ -45,6 +45,15 @@ const Logic = (() => {
+       this.movesUsed = 0;
+       this.score = 0;
+       this.collected = new Array(TYPES.length).fill(0);
++      // cling wrap: every letter is one taut sheet over a block of cells. loose: which sides have come unstuck (top, right, bottom, left)
++      this.wraps = []; this.wrapOf = new Array(N).fill(-1);
++      if (level.wrap) level.wrap.forEach((row, y) => [...row].forEach((ch, x) => {
++        if (ch < 'a' || ch > 'z') return;
++        const id = ch.charCodeAt(0) - 97; let w = this.wraps.find(q => q.id === id);
++        if (!w) this.wraps.push(w = { id, x0: x, y0: y, x1: x + 1, y1: y + 1, loose: [false, false, false, false] });
++        w.x0 = Math.min(w.x0, x); w.x1 = Math.max(w.x1, x + 1); w.y1 = y + 1; this.wrapOf[y * this.W + x] = id;
++      }));
++      this.wrapStart = this.wrapLeft();
+       this.frostStart = this.frost.reduce((a, b) => a + (b > 0 ? 1 : 0), 0);
+       this.c = new Array(N).fill(null);
+       this.chain = 0;
+@@ -56,6 +65,8 @@ const Logic = (() => {
+     idx(x, y) { return y * this.W + x; }
+     xy(i) { return [i % this.W, (i / this.W) | 0]; }
+     inside(x, y) { return x >= 0 && y >= 0 && x < this.W && y < this.H && this.active[y * this.W + x]; }
++    stuck(i) { return this.wrapOf[i] >= 0; } // flat under the film: can't be swapped, matched or cleared, and doesn't fall
++    wrapLeft() { return this.wrapOf.reduce((a, b) => a + (b >= 0 ? 1 : 0), 0); }
+     newPiece(t, s = 0) { return { id: this.nextId++, t, s }; }
+     randType() { return this.types[(this.rand() * this.n) | 0]; }
+ 
+@@ -97,10 +108,10 @@ const Logic = (() => {
+         }
+       };
+       const hRuns = [], vRuns = [];
+-      scan(this.W, this.H, (y, x) => (this.inside(x, y) ? this.idx(x, y) : -1));
++      scan(this.W, this.H, (y, x) => (this.inside(x, y) && !this.stuck(this.idx(x, y)) ? this.idx(x, y) : -1));
+       runs.forEach(r => { r.dir = 'h'; hRuns.push(r); });
+       runs.length = 0;
+-      scan(this.H, this.W, (x, y) => (this.inside(x, y) ? this.idx(x, y) : -1));
++      scan(this.H, this.W, (x, y) => (this.inside(x, y) && !this.stuck(this.idx(x, y)) ? this.idx(x, y) : -1));
+       runs.forEach(r => { r.dir = 'v'; vRuns.push(r); });
+       return hRuns.concat(vRuns);
+     }
+@@ -155,7 +166,7 @@ const Logic = (() => {
+       if (this.pending || this.needFall) return false;
+       const [ax, ay] = this.xy(a), [bx, by] = this.xy(b);
+       if (Math.abs(ax - bx) + Math.abs(ay - by) !== 1) return false;
+-      if (!this.c[a] || !this.c[b] || this.movesLeft <= 0) return false;
++      if (!this.c[a] || !this.c[b] || this.stuck(a) || this.stuck(b) || this.movesLeft <= 0) return false;
+       const A = this.c[a], B = this.c[b];
+       // special combos
+       if (A.s === SP.FISH || B.s === SP.FISH || (A.s && B.s)) {
+@@ -185,7 +196,7 @@ const Logic = (() => {
+         plan.seeds.set(fi, 0);
+         if (mate.s === SP.FISH) {
+           plan.acts.push({ kind: 'fishall', i: fi, delay: 0 });
+-          for (let i = 0; i < this.c.length; i++) if (this.c[i]) plan.seeds.set(i, Math.min(plan.seeds.get(i) ?? 9, 0.15 + this.dist(i, fi) * 0.05));
++          for (let i = 0; i < this.c.length; i++) if (this.c[i] && !this.stuck(i)) plan.seeds.set(i, Math.min(plan.seeds.get(i) ?? 9, 0.15 + this.dist(i, fi) * 0.05));
+           // so neither fish activates again
+           P.s = 0; Q.s = 0; P.t = P.t < 0 ? 0 : P.t; Q.t = Q.t < 0 ? 0 : Q.t;
+           return plan;
+@@ -196,7 +207,7 @@ const Logic = (() => {
+         const act = plan.acts[0];
+         for (let i = 0; i < this.c.length; i++) {
+           const p = this.c[i];
+-          if (!p || p.t !== T || i === fi) continue;
++          if (!p || p.t !== T || i === fi || this.stuck(i)) continue;
+           const d = 0.25 + this.dist(i, fi) * 0.045;
+           act.targets.push(i);
+           if (mate.s && mate.s !== SP.FISH) {
+@@ -228,7 +239,7 @@ const Logic = (() => {
+       const queue = [];
+       const spent = new Set();
+       const add = (i, d) => {
+-        if (i < 0 || !this.c[i] || madeAt.has(i)) return;
++        if (i < 0 || !this.c[i] || madeAt.has(i) || this.stuck(i)) return;
+         if (clear.has(i) && clear.get(i) <= d) return;
+         clear.set(i, d);
+         if (this.c[i].s && !spent.has(i)) queue.push({ i, d });
+@@ -249,7 +260,7 @@ const Logic = (() => {
+           else if (s === SP.FISH) {
+             // hit by something else: picks the most common kind
+             const cnt = new Array(TYPES.length).fill(0);
+-            this.c.forEach(p => { if (p && p.t >= 0 && !p.s) cnt[p.t]++; });
++            this.c.forEach((p, j) => { if (p && p.t >= 0 && !p.s && !this.stuck(j)) cnt[p.t]++; });
+             const T = cnt.indexOf(Math.max(...cnt));
+             act = { kind: 'fish', i: q.i, t: T, targets: [] };
+           }
+@@ -270,7 +281,7 @@ const Logic = (() => {
+           const r = act.r || 1;
+           for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) if (xx >= 0 && yy >= 0 && xx < this.W && yy < this.H) add(this.idx(xx, yy), d0 + Math.hypot(xx - x, yy - y) * 0.06);
+         } else if (act.kind === 'fish' && act.targets && !act.targets.length) {
+-          this.c.forEach((p, i) => { if (p && p.t === act.t && i !== act.i) { act.targets.push(i); add(i, d0 + 0.2 + this.dist(i, act.i) * 0.04); } });
++          this.c.forEach((p, i) => { if (p && p.t === act.t && i !== act.i && !this.stuck(i)) { act.targets.push(i); add(i, d0 + 0.2 + this.dist(i, act.i) * 0.04); } });
+         }
+       }
+       return { clear, effects };
+@@ -298,6 +309,7 @@ const Logic = (() => {
+ 
+     doClear(plan) {
+       const { clear, effects } = this.expand(plan);
++      const wraps = this.wraps.length ? this.peel(clear, plan.made) : [];
+       const cells = [];
+       const mult = 1 + this.chain * 0.5;
+       for (const [i, delay] of clear) {
+@@ -318,14 +330,55 @@ const Logic = (() => {
+       });
+       const gain = Math.round(cells.filter(c => c.id > 0).length * 60 * mult + plan.made.length * 120 + effects.length * 80);
+       this.score += gain;
+-      return { type: 'clear', cells, made: plan.made.map(m => ({ ...m })), effects, converts: plan.converts, gain, chain: this.chain };
++      return { type: 'clear', cells, made: plan.made.map(m => ({ ...m })), effects, converts: plan.converts, gain, chain: this.chain, wraps };
++    }
++    // Cling wrap. Everything that leaves the board beside a sheet pulls at that side: the strip there peels
++    // back and lets its veg go. Each side only peels once, so you have to work round to the other end. The film is taut, so with two opposite sides loose it pings off, and everyone
++    // still under it is flung free (added to `clear`, which can pull at the next sheet along).
++    peel(clear, made) {
++      const at = new Map(clear); made.forEach(m => at.set(m.i, 0));
++      const pulls = this.wraps.map(() => [9, 9, 9, 9]), pinged = new Map();
++      const flying = [...at]; // cells still to look beside
++      while (flying.length) {
++        const [i, d] = flying.shift(), [x, y] = this.xy(i);
++        this.wraps.forEach((w, k) => {
++          const inX = x >= w.x0 && x < w.x1, inY = y >= w.y0 && y < w.y1;
++          const side = inX && y === w.y0 - 1 ? 0 : inY && x === w.x1 ? 1 : inX && y === w.y1 ? 2 : inY && x === w.x0 - 1 ? 3 : -1;
++          if (side < 0 || w.loose[side]) return; // a side that has already curled up has nothing left to pull
++          const p = pulls[k]; p[side] = Math.min(p[side], d);
++          const on = s => p[s] < 9 || w.loose[s];
++          if (pinged.has(k) || !((on(0) && on(2)) || (on(1) && on(3)))) return;
++          pinged.set(k, d + 0.1);
++          this.wrapCells(w).forEach(j => { const dd = d + 0.38 + this.dist(j, i) * 0.03; clear.set(j, dd); flying.push([j, dd]); });
++        });
++      }
++      const out = [];
++      this.wraps.forEach((w, k) => {
++        const p = pulls[k], sides = [0, 1, 2, 3].filter(s => p[s] < 9); if (!sides.length) return;
++        const before = this.wrapCells(w), ping = pinged.has(k);
++        before.forEach(i => (this.wrapOf[i] = -1));
++        sides.forEach(s => { w.loose[s] = true; });
++        if (ping) w.x1 = w.x0;
++        else { if (p[0] < 9) w.y0++; if (p[1] < 9) w.x1--; if (p[2] < 9) w.y1--; if (p[3] < 9) w.x0++; }
++        this.wrapCells(w).forEach(i => (this.wrapOf[i] = w.id));
++        out.push({ id: w.id, ping, gone: w.x1 <= w.x0 || w.y1 <= w.y0, sides, x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1, loose: w.loose.slice(),
++          delay: ping ? pinged.get(k) : Math.min(...p), freed: ping ? [] : before.filter(i => this.wrapOf[i] < 0), flung: ping ? before : [] });
++      });
++      this.wraps = this.wraps.filter(w => w.x1 > w.x0 && w.y1 > w.y0);
++      return out;
++    }
++    wrapCells(w) { const out = []; for (let y = w.y0; y < w.y1; y++) for (let x = w.x0; x < w.x1; x++) out.push(this.idx(x, y)); return out; }
++    // The sides that would send a sheet pinging off next (none if nothing opposite is loose, or a wall or gap is in the way).
++    wrapReady(w) {
++      const open = s => { const [dx, dy] = [[0, -1], [1, 0], [0, 1], [-1, 0]][s]; return this.wrapCells(w).some(i => { const [x, y] = this.xy(i); return this.inside(x + dx, y + dy) && this.wrapOf[this.idx(x + dx, y + dy)] !== w.id; }); };
++      return [0, 1, 2, 3].filter(s => w.loose[(s + 2) % 4] && !w.loose[s] && open(s));
+     }
+ 
+     doFall() {
+       const moves = [], spawns = [];
+       for (let x = 0; x < this.W; x++) {
+         const slots = [];
+-        for (let y = 0; y < this.H; y++) if (this.active[this.idx(x, y)]) slots.push(y);
++        for (let y = 0; y < this.H; y++) if (this.active[this.idx(x, y)] && !this.stuck(this.idx(x, y))) slots.push(y); // new veg slide down over the film
+         const pieces = slots.map(y => this.c[this.idx(x, y)]).filter(Boolean);
+         const fromY = new Map(slots.filter(y => this.c[this.idx(x, y)]).map(y => [this.c[this.idx(x, y)].id, y]));
+         const need = slots.length - pieces.length;
+@@ -344,7 +397,7 @@ const Logic = (() => {
+ 
+     doShuffle() {
+       const cells = [];
+-      for (let i = 0; i < this.c.length; i++) if (this.c[i]) cells.push(i);
++      for (let i = 0; i < this.c.length; i++) if (this.c[i] && !this.stuck(i)) cells.push(i);
+       for (let tries = 0; tries < 100; tries++) {
+         const ps = cells.map(i => this.c[i]);
+         for (let k = ps.length - 1; k > 0; k--) { const j = (this.rand() * (k + 1)) | 0; [ps[k], ps[j]] = [ps[j], ps[k]]; }
+@@ -360,11 +413,11 @@ const Logic = (() => {
+       const out = [];
+       for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
+         const a = this.idx(x, y);
+-        if (!this.c[a]) continue;
++        if (!this.c[a] || this.stuck(a)) continue;
+         for (const [dx, dy] of [[1, 0], [0, 1]]) {
+           if (!this.inside(x + dx, y + dy)) continue;
+           const b = this.idx(x + dx, y + dy);
+-          if (!this.c[b]) continue;
++          if (!this.c[b] || this.stuck(b)) continue;
+           const A = this.c[a], B = this.c[b];
+           let ok = A.s === SP.FISH || B.s === SP.FISH || (A.s && B.s);
+           if (!ok) {
+@@ -381,7 +434,7 @@ const Logic = (() => {
+       const p = this.c[i]; if (!p || p.t < 0) return false;
+       const [x, y] = this.xy(i);
+       const t = p.t;
+-      const g = (xx, yy) => (this.inside(xx, yy) && this.c[this.idx(xx, yy)] ? this.c[this.idx(xx, yy)].t : -9);
++      const g = (xx, yy) => (this.inside(xx, yy) && this.c[this.idx(xx, yy)] && !this.stuck(this.idx(xx, yy)) ? this.c[this.idx(xx, yy)].t : -9);
+       let h = 1; for (let k = 1; g(x - k, y) === t; k++) h++; for (let k = 1; g(x + k, y) === t; k++) h++;
+       if (h >= 3) return true;
+       let v = 1; for (let k = 1; g(x, y - k) === t; k++) v++; for (let k = 1; g(x, y + k) === t; k++) v++;
+@@ -393,6 +446,7 @@ const Logic = (() => {
+       const g = this.level.goal, out = [];
+       if (g.collect) for (const k in g.collect) out.push({ kind: 'collect', t: +k, need: g.collect[k], have: Math.min(this.collected[+k], g.collect[k]) });
+       if (g.frost) { const left = this.frost.reduce((a, b) => a + (b > 0 ? 1 : 0), 0); out.push({ kind: 'frost', need: this.frostStart, have: this.frostStart - left }); }
++      if (g.wrap) out.push({ kind: 'wrap', need: this.wrapStart, have: this.wrapStart - this.wrapLeft() });
+       if (g.score) out.push({ kind: 'score', need: g.score, have: Math.min(this.score, g.score) });
+       return out;
+     }
+@@ -402,7 +456,7 @@ const Logic = (() => {
+     // Finale after a win: each move left wakes a random piece as a roller.
+     bonusPick() {
+       const cand = [];
+-      this.c.forEach((p, i) => { if (p && !p.s) cand.push(i); });
++      this.c.forEach((p, i) => { if (p && !p.s && !this.stuck(i)) cand.push(i); });
+       if (!cand.length || this.movesLeft <= 0) return -1;
+       const i = cand[(this.rand() * cand.length) | 0];
+       this.movesLeft--;
+@@ -418,6 +472,7 @@ const Logic = (() => {
+       Object.assign(g, this);
+       g.c = this.c.map(p => (p ? { ...p } : null));
+       g.frost = this.frost.slice();
++      g.wraps = this.wraps.map(w => ({ ...w, loose: w.loose.slice() })); g.wrapOf = this.wrapOf.slice();
+       g.collected = this.collected.slice();
+       g.rand = mulberry(seed == null ? (this.rand() * 1e9) | 0 : seed);
+       g.pending = null; g.needFall = false;
+@@ -435,7 +490,7 @@ const Logic = (() => {
+       }
+       const after = g.goalList();
+       let goal = 0;
+-      after.forEach((gl, k) => { const b0 = before[k]; const left0 = b0.need - b0.have, left1 = gl.need - gl.have; goal += (left0 - left1) * (gl.kind === 'score' ? 0.02 : gl.kind === 'frost' ? 3 : 2); });
++      after.forEach((gl, k) => { const b0 = before[k]; const left0 = b0.need - b0.have, left1 = gl.need - gl.have; goal += (left0 - left1) * (gl.kind === 'score' ? 0.02 : gl.kind === 'frost' || gl.kind === 'wrap' ? 3 : 2); });
+       const A = this.c[a], B = this.c[b];
+       const usesSpecial = (A.s ? 1 : 0) + (B.s ? 1 : 0);
+       return goal * 3 + cleared + specials * 6 + (g.won() ? 500 : 0) - usesSpecial * (g.won() ? 0 : 2) + made0;
+@@ -475,6 +530,20 @@ const Logic = (() => {
+       mask: ['.. .. ..', '........', '........', ' ...... ', ' ...... ', '........', '........', '.. .. ..'] },
+   ];
+ 
+-  return { TYPES, SP, Game, LEVELS, mulberry };
++  // Contest levels for the cling wrap. wrap: each letter is one sheet, always a full block,
++  // and never tucked in a corner: it needs two opposite sides that can be reached.
++  const TRY_LEVELS = [
++    { n: 5, moves: 28, goal: { wrap: true }, tip: 'wrap',
++      wrap: ['........', '..aaaa..', '..aaaa..', '........', '........', '..bbbb..', '..bbbb..', '........'] },
++    { n: 5, moves: 21, goal: { wrap: true, collect: { 1: 24 } },
++      wrap: ['........', 'aaa..bbb', 'aaa..bbb', 'aaa..bbb', '........', '..cccc..', '..cccc..', '........'] },
++    // two tall sheets with a lane between them that pulls at both, and frost that a ping cracks all at once
++    { n: 6, moves: 16, goal: { wrap: true, frost: true },
++      mask: ['...  ...', '........', '........', '........', '........', '........', '........', '...  ...'],
++      frost: ['........', '........', '........', '.11..11.', '.11..11.', '........', '........', '........'],
++      wrap: ['........', '........', '.aa..bb.', '.aa..bb.', '.aa..bb.', '.aa..bb.', '........', '........'] },
++  ];
++
++  return { TYPES, SP, Game, LEVELS, TRY_LEVELS, mulberry };
+ })();
+ if (typeof module !== 'undefined') module.exports = Logic;

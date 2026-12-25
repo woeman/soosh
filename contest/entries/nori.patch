@@ -1,0 +1,668 @@
+diff --git a/src/art.js b/src/art.js
+index cec97af..2b54d1f 100644
+--- a/src/art.js
++++ b/src/art.js
+@@ -282,6 +282,17 @@ const Art = (() => {
+       });
+       if (hide) { ctx.lineWidth = 0.05 * k; ctx.beginPath(); ctx.moveTo(-0.06 * k, 0.27 * k); ctx.quadraticCurveTo(0, 0.24 * k, 0.07 * k, 0.28 * k); ctx.stroke(); }
+       else { const o = (0.02 + Math.abs(Math.sin(t * 26)) * 0.03) * k; ctx.fillStyle = '#fff'; rr(ctx, -0.16 * k, 0.2 * k - o * 0.3, 0.32 * k, 0.1 * k + o, 0.045 * k); ctx.fill(); ctx.lineWidth = 0.04 * k; ctx.stroke(); ctx.lineWidth = 0.025 * k; ctx.beginPath(); for (let j = -1; j <= 1; j++) { ctx.moveTo(j * 0.08 * k, 0.2 * k); ctx.lineTo(j * 0.08 * k, 0.3 * k + o * 0.6); } ctx.moveTo(-0.16 * k, 0.25 * k); ctx.lineTo(0.16 * k, 0.25 * k); ctx.stroke(); }
++    } else if (mood === 'plead') {
++      // last chance: brim-full eyes turned up, brows pinched together, a big wobbly frown
++      const er = 0.19 * k;
++      [-1, 1].forEach(s => {
++        ctx.fillStyle = '#fff'; ctx.lineWidth = 0.05 * k; ctx.beginPath(); ctx.ellipse(s * ex * 1.08, ey, er, er * 1.12, 0, 0, TAU); ctx.fill(); ctx.stroke();
++        ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(s * ex * 0.98 + lx * 0.4, ey - 0.04 * k, 0.115 * k, 0, TAU); ctx.fill();
++        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s * ex * 0.98 - 0.035 * k, ey - 0.08 * k, 0.045 * k, 0, TAU); ctx.fill();
++        ctx.fillStyle = '#8fd0ff'; ctx.beginPath(); ctx.ellipse(s * ex * 1.08, ey + er * 0.72, er * 0.72, er * 0.34, 0, 0, TAU); ctx.fill();
++        tearDrop(ctx, s * (ex + 0.2 * k), 0.27 * k, 0.08 * k, 1);
++      });
++      ctx.fillStyle = INK; ctx.lineWidth = 0.05 * k; ctx.beginPath(); ctx.moveTo(-0.14 * k, 0.42 * k); ctx.quadraticCurveTo(0, (0.13 + wob * Math.sin(t * 30) * 0.02) * k, 0.14 * k, 0.42 * k); ctx.quadraticCurveTo(0, 0.34 * k, -0.14 * k, 0.42 * k); ctx.fill(); ctx.stroke();
+     } else if (mood === 'sleep') {
+       ctx.lineWidth = 0.06 * k;
+       [-1, 1].forEach(s => { ctx.beginPath(); ctx.arc(s * ex, ey - 0.02 * k, 0.1 * k, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); });
+@@ -582,5 +593,116 @@ const Art = (() => {
+     face(ctx, t, r, f);
+   }
+ 
+-  return { piece, pieceFast, face, BODY, FACE, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody };
++  // ---------- nori blankets ----------
++  const NORI_EDGE = '#0c1812';
++  function noriFill(ctx, r) {
++    const g = ctx.createLinearGradient(-r, -r, r * 0.8, r);
++    g.addColorStop(0, '#4f7a55'); g.addColorStop(0.35, '#2c4c38'); g.addColorStop(1, '#16291f'); return g;
++  }
++  // toasted flecks and the pressed lines of a real sheet, clipped to whatever path is current
++  function noriGrain(ctx, r) {
++    ctx.save(); ctx.clip();
++    ctx.strokeStyle = 'rgba(160,205,140,0.16)'; ctx.lineWidth = r * 0.05;
++    for (let k = -3; k <= 3; k++) { ctx.beginPath(); ctx.moveTo(k * 0.34 * r, -1.1 * r); ctx.quadraticCurveTo(k * 0.44 * r, 0, k * 0.36 * r, 1.1 * r); ctx.stroke(); }
++    const R = Logic.mulberry(11);
++    for (let k = 0; k < 34; k++) { ctx.fillStyle = k % 3 ? 'rgba(150,200,130,0.28)' : 'rgba(8,16,10,0.45)'; ctx.beginPath(); ctx.ellipse((R() * 2.2 - 1.1) * r, (R() * 2.2 - 1.1) * r, r * (0.03 + R() * 0.05), r * 0.025, R() * 3, 0, TAU); ctx.fill(); }
++    ctx.restore();
++  }
++  // the sheet pulled over someone's head: a round top, stiff square corners and a crinkled hem
++  function blanketPath(ctx, r) {
++    ctx.moveTo(-0.98 * r, 0.72 * r);
++    ctx.bezierCurveTo(-0.92 * r, 0.1 * r, -0.95 * r, -0.62 * r, 0, -0.66 * r);
++    ctx.bezierCurveTo(0.95 * r, -0.62 * r, 0.92 * r, 0.1 * r, 0.98 * r, 0.72 * r);
++    ctx.lineTo(1.04 * r, 0.96 * r); ctx.lineTo(0.66 * r, 0.86 * r); ctx.lineTo(0.34 * r, 1.0 * r); ctx.lineTo(0, 0.87 * r); ctx.lineTo(-0.34 * r, 1.0 * r); ctx.lineTo(-0.66 * r, 0.86 * r); ctx.lineTo(-1.04 * r, 0.96 * r);
++    ctx.closePath();
++  }
++  // how far each kind sits above the middle, so that just a tip shows over the blanket
++  const TIP = [-0.17, -0.06, -0.16, -0.12, -0.24, -0.24, -0.08];
++  const hiderCache = new Map();
++  // part: 'cover' is the closed blanket, 'peek' has it held open like a hood round their face
++  function noriCover(t, part, r, dpr) {
++    const key = t + part + Math.round(r * dpr);
++    let c = hiderCache.get(key);
++    if (!c) {
++      const S = Math.ceil(r * 3 * dpr); c = document.createElement('canvas'); c.width = c.height = S;
++      const x = c.getContext('2d'); x.translate(S / 2, S / 2); x.scale(dpr, dpr);
++      const F = FACE[t] || FACE[0], hole = part === 'peek', hy = (F.y * 0.86 + 0.1) * r, hole2 = () => x.ellipse(0, hy, 0.62 * r, 0.5 * r, 0, 0, TAU);
++      x.beginPath(); blanketPath(x, r); if (hole) hole2();
++      x.fillStyle = noriFill(x, r); x.fill('evenodd');
++      x.save(); x.beginPath(); blanketPath(x, r); if (hole) { hole2(); x.clip('evenodd'); x.beginPath(); blanketPath(x, r); } noriGrain(x, r); x.restore();
++      x.lineJoin = 'round'; x.beginPath(); blanketPath(x, r); x.lineWidth = Math.max(1, r * 0.08); x.strokeStyle = NORI_EDGE; x.stroke();
++      if (hole) { x.beginPath(); hole2(); x.lineWidth = r * 0.15; x.strokeStyle = '#3b6248'; x.stroke(); x.beginPath(); hole2(); x.lineWidth = r * 0.05; x.strokeStyle = NORI_EDGE; x.stroke(); }
++      else { // a dark gap to look out of
++        x.beginPath(); x.ellipse(0, 0.16 * r, 0.56 * r, 0.31 * r, 0, 0, TAU); x.fillStyle = '#060d09'; x.fill(); x.lineWidth = r * 0.09; x.strokeStyle = '#3b6248'; x.stroke();
++      }
++      shine(x, -0.5 * r, -0.36 * r, r * 0.2, r * 0.07, 0.3, -0.6);
++      hiderCache.set(key, c); if (hiderCache.size > 60) hiderCache.delete(hiderCache.keys().next().value);
++    }
++    return c;
++  }
++  // Someone under a blanket. hide 2: only a tip and two eyes show. hide 1: peeking. f.lift (0 to 1) hitches the hem up for a look at their colour.
++  function hider(ctx, t, hide, r, f, dpr) {
++    const lift = f.lift || 0, b = body(t, r, dpr), S = b.width / dpr, peek = hide < 2, k = 0.86;
++    const c = noriCover(t, peek ? 'peek' : 'cover', r, dpr), C = c.width / dpr;
++    ctx.save(); ctx.translate(0, peek ? 0.1 * r : (TIP[t] + (0.14 - TIP[t]) * lift) * r); ctx.scale(k, k); ctx.drawImage(b, -S / 2, -S / 2, S, S); if (peek) face(ctx, t, r, f); ctx.restore();
++    ctx.save(); ctx.translate(0, -lift * (peek ? 0.1 : 0.42) * r); ctx.rotate(lift * 0.05);
++    ctx.drawImage(c, -C / 2, -C / 2, C, C);
++    if (!peek) {
++      const open = 1 - Math.min(1, f.blink || 0), wide = f.mood === 'shock' || f.mood === 'freeze' ? 1.15 : 1, jx = (f.wob || 0) * Math.sin((f.t || 0) * 47) * 0.015 * r;
++      [-1, 1].forEach(s => {
++        const ex = s * 0.24 * r + (f.lx || 0) * 0.05 * r + jx, ey = 0.16 * r + (f.ly || 0) * 0.04 * r;
++        if (open < 0.2 || f.mood === 'squeeze') { ctx.strokeStyle = '#fff'; ctx.lineWidth = r * 0.06; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ex - 0.12 * r, ey); ctx.lineTo(ex + 0.12 * r, ey); ctx.stroke(); return; }
++        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(ex, ey, 0.17 * r * wide, 0.2 * r * wide * open, 0, 0, TAU); ctx.fill();
++        ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(ex + (f.lx || 0) * 0.06 * r, ey + (f.ly || 0) * 0.05 * r, 0.09 * r / wide * Math.max(0.5, open), 0, TAU); ctx.fill();
++        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex - 0.03 * r, ey - 0.06 * r, 0.035 * r, 0, TAU); ctx.fill();
++      });
++    }
++    ctx.restore();
++  }
++  // A loose sheet, w by h, rippling along its length.
++  function noriSheet(ctx, w, h, t, sag = 0) {
++    const y = x => Math.sin(x * 3.2 + t * 7) * h * 0.1 + sag * (1 - x * x) * h, n = 8;
++    ctx.beginPath();
++    for (let k = 0; k <= n; k++) { const x = (k / n) * 2 - 1; ctx[k ? 'lineTo' : 'moveTo'](x * w / 2, -h / 2 + y(x)); }
++    for (let k = n; k >= 0; k--) { const x = (k / n) * 2 - 1; ctx.lineTo(x * w / 2 * 1.04, h / 2 + y(x) + (k % 2 ? h * 0.06 : 0)); }
++    ctx.closePath(); ctx.fillStyle = '#2c4c38'; ctx.fill(); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, w * 0.035); ctx.strokeStyle = NORI_EDGE; ctx.stroke();
++    ctx.strokeStyle = 'rgba(165,210,145,0.45)'; ctx.lineWidth = Math.max(0.7, w * 0.022);
++    [-0.2, 0.18].forEach(o => { ctx.beginPath(); for (let k = 0; k <= n; k++) { const x = ((k / n) * 2 - 1) * 0.86; ctx[k ? 'lineTo' : 'moveTo'](x * w / 2, o * h + y(x)); } ctx.stroke(); });
++  }
++  // Out at last, holding the blanket overhead, taut and high.
++  function noriHeld(ctx, r, t) {
++    ctx.save();
++    [-1, 1].forEach(s => noriArm(ctx, r, s * 0.62 * r, 0.22 * r, s * 1.04 * r, -0.1 * r, s * 0.86 * r, -0.96 * r));
++    ctx.translate(0, -1.06 * r); noriSheet(ctx, 2.15 * r, 0.5 * r, t, -0.25);
++    ctx.restore();
++  }
++  function noriArm(ctx, r, x0, y0, cx, cy, x1, y1) {
++    ctx.lineCap = 'round';
++    [[0.2, INK], [0.11, '#fff1d6']].forEach(([w, c]) => { ctx.strokeStyle = c; ctx.lineWidth = r * w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.stroke(); });
++  }
++  // The last move before ducking: elbows buckled out, one hand slipping, and the blanket down over the brow. still: hold the pose without the wobble.
++  function noriTired(ctx, type, r, t, still) {
++    const P = FACE[type] || FACE[0], brow = (P.y - 0.3 * P.k) * r, w = still ? 0 : Math.sin(t * 26) * 0.08 * r, w2 = still ? 0 : Math.sin(t * 31 + 1) * 0.08 * r;
++    const top = Math.min(brow - 0.22 * r, -0.4 * r), L = top - 0.12 * r + w, R = top + 0.16 * r + w2; // hands: left one still up, right one giving way
++    ctx.save(); ctx.lineJoin = 'round';
++    ctx.beginPath(); ctx.moveTo(-1.12 * r, L - 0.16 * r); ctx.bezierCurveTo(-0.5 * r, brow - 0.4 * r + w, 0.5 * r, brow - 0.4 * r + w2, 1.12 * r, R - 0.1 * r); // the top dips too, so their cap or leaves still show
++    ctx.lineTo(1.16 * r, R + 0.42 * r); ctx.lineTo(0.86 * r, R + 0.24 * r);
++    ctx.quadraticCurveTo(0.45 * r, brow + 0.13 * r + w2, 0, brow + 0.1 * r + w); ctx.quadraticCurveTo(-0.45 * r, brow + 0.1 * r + w, -0.86 * r, L + 0.24 * r);
++    ctx.lineTo(-1.16 * r, L + 0.4 * r); ctx.closePath();
++    ctx.fillStyle = '#2c4c38'; ctx.fill(); ctx.lineWidth = Math.max(1, r * 0.075); ctx.strokeStyle = NORI_EDGE; ctx.stroke();
++    ctx.strokeStyle = 'rgba(165,210,145,0.5)'; ctx.lineWidth = Math.max(0.7, r * 0.05); // folds hanging from each hand
++    ctx.beginPath(); ctx.moveTo(-0.8 * r, L); ctx.quadraticCurveTo(-0.2 * r, brow - 0.02 * r + w, 0.8 * r, R); ctx.stroke();
++    noriArm(ctx, r, -0.6 * r, 0.42 * r, -1.42 * r, 0.3 * r, -0.92 * r, L + 0.06 * r);
++    noriArm(ctx, r, 0.6 * r, 0.42 * r, 1.42 * r, 0.42 * r, 0.92 * r, R + 0.06 * r);
++    ctx.restore();
++  }
++  // still picture for the goal counter and the tip card
++  function noriIcon(px, t = 3, hide = 2) {
++    const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'); x.translate(px / 2, px * 0.54);
++    if (hide > 0) hider(x, t, hide, px * 0.37, { mood: 'scared', t: 0.3 }, 1);
++    else { const r = px * 0.33; x.translate(0, r * 0.15); piece(x, t, 0, r, { mood: 'hope', t: 0.3 }); noriHeld(x, r, 0.4); }
++    return c;
++  }
++
++  return { hider, noriSheet, noriHeld, noriTired, noriIcon, piece, pieceFast, face, BODY, FACE, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody };
+ })();
+diff --git a/src/game.js b/src/game.js
+index 231837b..21ced9e 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -69,6 +69,9 @@
+       thump: (k = 1) => { tone(130, 46, 0.22, 'sine', 0.3 * k); noise(0.08, 700, 200, 0.14 * k, 0, 0.8); },
+       patter: () => { [0, 0.07, 0.14].forEach((d, j) => tone(950 + j * 130, 700, 0.04, 'triangle', 0.05, d)); },
+       snort: () => { noise(0.25, 300, 120, 0.3, 0, 2); tone(140, 90, 0.2, 'sawtooth', 0.08); },
++      rustle: () => { noise(0.16, 4200, 2600, 0.12, 0, 1.4); noise(0.1, 5200, 3000, 0.08, 0.09, 1.6); },
++      reveal: () => { noise(0.3, 1200, 4800, 0.14, 0, 0.9); [0, 4, 7].forEach((k, j) => tone(620 * Math.pow(2, k / 12), 640 * Math.pow(2, k / 12), 0.2, 'triangle', 0.12, 0.05 + j * 0.07)); },
++      flop: () => { noise(0.22, 2400, 500, 0.16, 0, 0.7); tone(420, 210, 0.22, 'triangle', 0.1, 0.03); },
+       eep: () => { tone(1300, 1900, 0.08, 'sine', 0.08); },
+     };
+   })();
+@@ -222,7 +225,7 @@
+   let clock = 0, goalEls = [];
+ 
+   function makeSprite(p, x, y) {
+-    const s = { id: p.id, t: p.t, s: p.s, x, y, ty: y, vy: 0, falling: false, sq: 0, sqv: 0, seed: Math.random() * 100, shock: 0, lx: 0, ly: 0, llx: 0, lly: 0, pop: 0, hop: 0, flash: 0, alpha: 1, sw: null, ox: 0, oy: 0, vox: 0, voy: 0, relief: 0, tilt: 0 };
++    const s = { id: p.id, t: p.t, s: p.s, x, y, ty: y, vy: 0, falling: false, sq: 0, sqv: 0, seed: Math.random() * 100, shock: 0, lx: 0, ly: 0, llx: 0, lly: 0, hide: p.hide || 0, out: 0, lift: 0, pop: 0, hop: 0, flash: 0, alpha: 1, sw: null, ox: 0, oy: 0, vox: 0, voy: 0, relief: 0, tilt: 0 };
+     sprites.set(p.id, s); return s;
+   }
+   function buildSprites() {
+@@ -258,11 +261,12 @@
+     const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
+     x.fillStyle = '#f2b400'; Art.star(x, px / 2, px / 2, px * 0.42, px * 0.18); return c;
+   }
++  const goalIcon = (gl, px = 80) => (gl.kind === 'frost' ? frostIcon(px) : gl.kind === 'nori' ? Art.noriIcon(px) : starIcon(px));
+   function buildHud() {
+     const g = $('#goals'); g.innerHTML = ''; goalEls = [];
+     game.goalList().forEach(gl => {
+       const d = document.createElement('div'); d.className = 'goal';
+-      d.append(gl.kind === 'collect' ? icon(gl.t) : gl.kind === 'frost' ? frostIcon() : starIcon());
++      d.append(gl.kind === 'collect' ? icon(gl.t) : goalIcon(gl));
+       const b = document.createElement('b'); d.append(b); g.append(d); goalEls.push({ el: d, b, gl });
+     });
+     updateHud();
+@@ -282,7 +286,8 @@
+   }
+   // goals count down as pieces actually reach them
+   let goalShown = [];
+-  function visHave(gl, k) { return gl.kind === 'collect' ? Math.min(gl.need, goalShown[gl.t] || 0) : gl.have; }
++  function visHave(gl, k) { return gl.kind === 'collect' ? Math.min(gl.need, goalShown[gl.t] || 0) : gl.kind === 'nori' ? Math.min(gl.need, noriShown) : gl.have; }
++  let noriShown = 0;
+   const shortNum = n => (n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k' : n);
+   let shownScore = 0;
+   function goalTarget(t) {
+@@ -293,6 +298,10 @@
+     return { x: r.left + r.width / 2, y: r.top + r.height / 2, el: e.el };
+   }
+   let pendingGoal = [];
++  function noriTarget() {
++    const e = goalEls.find(e => e.gl.kind === 'nori'); if (!e) return null;
++    const r = e.el.querySelector('canvas').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, el: e.el };
++  }
+ 
+   // ---------- level flow ----------
+   function startLevel(i, opts = {}) {
+@@ -300,7 +309,7 @@
+     save.last = levelIdx; persist();
+     game = new Game(LEVELS[levelIdx]);
+     goalShown = new Array(TYPES.length).fill(0); pendingGoal = new Array(TYPES.length).fill(0);
+-    shownScore = 0; scoreTween = null; sel = -1; hintCells = null; busy = false;
++    noriShown = 0; saving = false; shownScore = 0; scoreTween = null; sel = -1; hintCells = null; busy = false;
+     showHud(true);
+     layout();
+     buildSprites(); buildHud();
+@@ -332,6 +341,7 @@
+     mode = 'play'; goLive();
+     Music.play('board');
+     if (lv.tip === 'specials' && !watching) await tipCard();
++    if (lv.tip === 'nori' && !watching) await noriCard();
+     await goalCard();
+     lastAct = clock;
+     if (watching) botTurn();
+@@ -387,7 +397,7 @@
+     const g = document.createElement('div'); g.className = 'cardGoals';
+     game.goalList().forEach(gl => {
+       const d = document.createElement('div');
+-      d.append(gl.kind === 'collect' ? icon(gl.t, 'hope', 128) : gl.kind === 'frost' ? frostIcon(128) : starIcon(128));
++      d.append(gl.kind === 'collect' ? icon(gl.t, 'hope', 128) : goalIcon(gl, 128));
+       const s = document.createElement('span'); s.textContent = gl.kind === 'score' ? shortNum(gl.need) : gl.need; d.append(s); g.append(d);
+     });
+     wrap.append(g);
+@@ -411,11 +421,34 @@
+     });
+     return card(wrap, [{ label: 'Got it', v: 1 }], { auto: watching ? 2200 : 0, tapClose: true });
+   }
++  // match beside them twice, get them away with two of their own kind, and don't dawdle: two moves and they duck back under
++  function noriCard() {
++    const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '10px';
++    const t = document.createElement('p'); t.className = 'cardTitle'; t.textContent = 'Who\u2019s under there?'; wrap.append(t);
++    const veg = (t, mood) => x => Art.piece(x, t, 0, 22, { mood, t: 0 });
++    const under = hide => x => Art.hider(x, 3, hide, 22, { mood: 'scared', t: 0 }, 2);
++    const out = x => { x.translate(0, 5); Art.piece(x, 3, 0, 20, { mood: 'hope', t: 0 }); Art.noriHeld(x, 20, 0.4); };
++    const tired = x => { x.translate(0, 5); Art.piece(x, 3, 0, 20, { mood: 'plead', t: 0 }); Art.noriTired(x, 3, 20, 0, true); };
++    const ride = x => { x.translate(0, -4); x.translate(0, 20); Art.noriSheet(x, 56, 13, 0.4); x.translate(0, -20); Art.piece(x, 3, 0, 20, { mood: 'happy', t: 0 }); };
++    const strip = cells => {
++      const px = 58, c = document.createElement('canvas'); c.width = cells.length * px * 2; c.height = 66 * 2; const x = c.getContext('2d'); x.scale(2, 2);
++      cells.forEach((f, k) => { x.save(); x.translate(k * px + px / 2, 36); f(x); x.restore(); }); c.style.height = innerHeight <= 520 ? '34px' : '52px'; return c; // smaller on a phone held sideways
++    };
++    const arrow = () => { const b = document.createElement('b'); b.textContent = '→'; b.style.fontSize = '24px'; return b; };
++    const trio = [veg(0, 'happy'), veg(0, 'happy'), veg(0, 'happy')];
++    const row = (...steps) => { const r = document.createElement('div'); r.className = 'tipRow'; steps.forEach((s, k) => { if (k) r.append(arrow()); r.append(strip(s)); }); wrap.append(r); };
++    row([...trio, under(2)], [under(1)]); row([...trio, under(1)], [out]);
++    row([out, veg(3, 'hope'), veg(3, 'hope')], [ride]);
++    const limit = document.createElement('b'); limit.textContent = 'Two moves, then they hide!'; wrap.append(limit);
++    row([out], [tired], [under(1)]);
++    return card(wrap, [{ label: 'Got it', v: 1 }], { auto: watching ? 2200 : 0, tapClose: true });
++  }
+   function chefFace() { const i = new Image(); i.src = 'models/chef-portrait.webp'; i.alt = ''; i.className = 'cardChef'; return i; }
+ 
+   // ---------- moves ----------
+   async function playMove(a, b) {
+     if (busy || mode !== 'play' || !game) return;
++    if (game.hidden(a) || game.hidden(b)) { lastAct = clock; sel = -1; [a, b].forEach(i => { if (game.hidden(i)) peep(i); else { const q = sprites.get(game.c[i].id); if (q) { q.vox = (b > a) === (i === a) ? 3 : -3; q.shock = 0.4; } } }); return; }
+     busy = true; sel = -1; hintCells = null; lastAct = clock;
+     const A = sprites.get(game.c[a].id), B = sprites.get(game.c[b].id);
+     const ok = game.swap(a, b);
+@@ -441,16 +474,45 @@
+     while ((ph = game.next()) && guard++ < 200) {
+       if (ph.type === 'clear') await animClear(ph);
+       else if (ph.type === 'fall') await animFall(ph);
++      else if (ph.type === 'duck') await animDuck(ph);
+       else if (ph.type === 'shuffle') await animShuffle(ph);
+       updateHud();
+     }
++    saving = !!game.rescue();
++  }
++  // ---------- nori blankets ----------
++  let saving = false; // could anyone holding their blanket up get away with the next move?
++  // tap a blanket: they won't budge, but the hem hitches up and shows a bit of colour
++  function peep(i) {
++    const s = sprites.get(game.c[i].id); if (!s) return;
++    s.lift = 1; s.shock = 0.7; s.sqv = 1.5; Sfx.rustle(); Sfx.eep();
++  }
++  const flakes = (s, n) => { const [px, py] = cellPx(s.x, s.y); burst(px, py, 'nori', n, '#2c4c38'); };
++  function braver(b) {
++    const s = sprites.get(b.id); if (!s) return;
++    s.hide = b.hide; s.pop = 0.8; s.sqv = 3; flakes(s, b.hide < 0 ? 9 : 5);
++    if (b.hide > 0) { Sfx.rustle(); s.shock = 0; return; }
++    Sfx.reveal(); s.out = game.movesUsed; s.flash = 0.7;
++    // their own kind recognise them, and give a little jump
++    sprites.forEach(q => { if (q !== s && q.t === s.t && !(q.hide > 0) && !q.falling) { q.sqv = 3.5; q.relief = 0.8; } });
++  }
++  function animDuck(ph) {
++    ph.ids.forEach(id => { const s = sprites.get(id); if (!s) return; s.hide = 1; s.sqv = -4; s.shock = 0.6; flakes(s, 4); });
++    Sfx.flop(); return wait(0.3);
++  }
++  // the blanket goes up to the goal counter, with someone riding on it if they're getting away
++  function flyAway(sp, x, y, rider) {
++    const target = noriTarget(); if (!target) { noriShown++; return false; }
++    if (rider) pendingGoal[sp.t]++;
++    escapers.push({ t: sp.t, x0: x, y0: y, life: 0, seed: sp.seed, target, side: sp.x < game.W / 2 ? -1 : 1, nori: true, rider, done: false }); return true;
+   }
+   function animClear(ph) {
+     let maxD = 0, k = 0;
++    ph.braver.forEach(b => { maxD = Math.max(maxD, b.delay + 0.2); later(b.delay + 0.16, () => braver(b)); });
+     // the special being made glows first
+     ph.made.forEach(m => {
+       const sp = sprites.get(m.id); if (!sp) return;
+-      later(0.1, () => { sp.s = m.s; if (m.s === SP.FISH) sp.t = -1; sp.pop = 1; sp.flash = 1; Sfx.make(); if (m.s === SP.FISH || ph.chain >= 2) Music.sting('combo'); const [x, y] = cellPx(sp.x, sp.y); burst(x, y, 'spark', 14); });
++      later(0.1, () => { sp.s = m.s; if (m.nori) { sp.hide = 0; flyAway(sp, ...cellPx(sp.x, sp.y), false); } if (m.s === SP.FISH) sp.t = -1; sp.pop = 1; sp.flash = 1; Sfx.make(); if (m.s === SP.FISH || ph.chain >= 2) Music.sting('combo'); const [x, y] = cellPx(sp.x, sp.y); burst(x, y, 'spark', 14); });
+     });
+     ph.converts.forEach(c => { const p = game.c[c.i]; later(c.delay, () => { const sp = p && sprites.get(p.id); if (sp) { sp.s = c.s; sp.flash = 1; sp.pop = 0.6; } }); });
+     ph.effects.forEach(e => {
+@@ -468,7 +530,7 @@
+         if (c.id < 0) return;
+         const sp = sprites.get(c.id); if (!sp) return;
+         sprites.delete(c.id);
+-        escape(sp, ph.chain, kk);
++        escape(sp, ph.chain, kk, c.nori);
+       });
+     });
+     const gain = ph.gain, freed = ph.cells.filter(c => c.id > 0);
+@@ -503,8 +565,9 @@
+   const CHEERS = ['Nice!', 'Lovely!', 'Go, go, go!', 'Great escape!'];
+   const buzz = ms => { try { if (save.sfx && !demo && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+   let escapeStyle = 0; // 0 runs for it, 1 floats off under a leaf, 2 rolls away, 3 leaps
+-  function escape(sp, chain, k) {
++  function escape(sp, chain, k, nori) {
+     const [px, py] = cellPx(sp.x, sp.y);
++    if (nori && flyAway(sp, px, py, sp.t >= 0)) { burst(px, py, 'spark', 14); burst(px, py, 'nori', 8, '#2c4c38'); Sfx.pop(chain, k); Sfx.yay(); return; }
+     const target = sp.t >= 0 ? goalTarget(sp.t) : null;
+     if (target) pendingGoal[sp.t]++;
+     const side = sp.x < game.W / 2 ? -1 : 1;
+@@ -641,6 +704,7 @@
+     const i = cellAt(e.clientX, e.clientY);
+     lastAct = clock;
+     if (i < 0 || busy) { sel = -1; return; }
++    if (game.hidden(i)) { sel = -1; peep(i); return; }
+     down = { i, x: e.clientX, y: e.clientY, moved: false };
+     if (sel >= 0 && sel !== i && isNeighbour(sel, i)) { const a = sel; sel = -1; down = null; playMove(a, i); return; }
+     if (sel === i) { sel = -1; down = null; return; }
+@@ -688,10 +752,11 @@
+       if (!cursor.on) { cursor.on = true; return; }
+       const i = cursor.y * game.W + cursor.x;
+       if (!game.inside(cursor.x, cursor.y) || busy) return;
++      if (game.hidden(i)) { peep(i); return; }
+       if (sel === i) sel = -1; else { sel = i; Sfx.select(); const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; } }
+     } else if (k === 'h') { showHint(); }
+   });
+-  function showHint() { const m = game.findMoves(1)[0]; if (m) { hintCells = m; hintT = clock; } }
++  function showHint() { const m = game.hint(); if (m) { hintCells = m; hintT = clock; } }
+   let hintT = 0;
+ 
+   // ---------- menus ----------
+@@ -853,7 +918,7 @@
+     s.pop = Math.max(0, s.pop - dt * 3); s.flash = Math.max(0, s.flash - dt * 2.5); s.shock = Math.max(0, s.shock - dt);
+     // bumped by a match next door
+     s.vox += (-s.ox * 190 - s.vox * 15) * dt; s.voy += (-s.oy * 190 - s.voy * 15) * dt; s.ox += s.vox * dt; s.oy += s.voy * dt;
+-    s.relief = Math.max(0, s.relief - dt);
++    s.relief = Math.max(0, s.relief - dt); s.lift = Math.max(0, s.lift - dt * 0.8);
+     const [px, py] = cellPx(s.x + clamp(s.ox, -0.3, 0.3), s.y + clamp(s.oy, -0.3, 0.3));
+     // where to look
+     let tx = Math.sin(clock * 0.6 + s.seed) * 0.6, ty = Math.cos(clock * 0.45 + s.seed * 1.3) * 0.4;
+@@ -865,12 +930,15 @@
+     const jx = Math.sin(clock * 61 + s.seed) * shiver * cs * 0.012, jy = Math.cos(clock * 57 + s.seed) * shiver * cs * 0.008;
+     const blinkPh = (clock * 0.35 + s.seed) % 1, blink = blinkPh > 0.97 ? Math.sin(((blinkPh - 0.97) / 0.03) * Math.PI) : 0;
+     const isHint = hintCells && hintCells.some(i => game.c[i] && game.c[i].id === s.id);
++    const tired = s.hide < 0 && game.movesUsed > s.out; // the next move is their last chance
+     let mood = 'scared';
+     if (s.falling) mood = 'squeeze';
+     else if (hush) mood = 'freeze';
++    else if (tired) mood = 'plead';
+     else if (s.relief > 0) mood = 'phew';
+     else if (s.shock > 0.05 || (sel >= 0 && game.c[sel] && game.c[sel].id === s.id)) mood = 'shock';
+-    else if (isHint) mood = 'hope';
++    else if (isHint || s.hide < 0 && saving) mood = 'hope'; // someone's in reach
++    else if (s.hide < 0) mood = 'chatter';
+     else if (Math.sin(clock * 0.31 + s.seed * 5) > 0.86) mood = FEARS[(s.seed * 7 | 0) % FEARS.length]; // everyone is scared in their own way
+     // lean away from the knife when it glints, and towards each other the rest of the time
+     const lean = reduced ? 0 : lookKnife ? clamp((px - kx) / (cs * 6), -1, 1) * 0.12 : mood === 'hide' ? Math.sin(s.seed) * 0.16 : Math.sin(clock * 0.7 + s.seed * 3) * 0.035;
+@@ -885,7 +953,10 @@
+     ctx.rotate(s.tilt); const br = reduced ? 0 : Math.sin(clock * 3.1 + s.seed) * 0.014;
+     ctx.scale(scale * (1 - s.sq * 0.6 - br), scale * (1 + s.sq + br));
+     ctx.translate(0, -r * 0.9);
+-    Art.pieceFast(ctx, s.t, s.s, r, { mood, lx: s.lx, ly: s.ly, blink, t: clock + s.seed, wob: shiver, tear: (s.seed | 0) % 5 === 0, sweat: (s.seed | 0) % 4 === 1 }, dpr * scale);
++    const look = { mood, lx: s.lx, ly: s.ly, blink, t: clock + s.seed, wob: shiver, tear: (s.seed | 0) % 5 === 0, sweat: (s.seed | 0) % 4 === 1 };
++    if (s.hide > 0) { look.lift = Math.sin(Math.min(1, s.lift * 1.4) * Math.PI / 2); Art.hider(ctx, s.t, s.hide, r, look, dpr); }
++    else if (s.hide < 0) { ctx.translate(0, r * 0.16); ctx.scale(0.9, 0.9); Art.pieceFast(ctx, s.t, s.s, r, look, dpr); if (tired) Art.noriTired(ctx, s.t, r, clock + s.seed, reduced); else Art.noriHeld(ctx, r, reduced ? 0.4 : clock + s.seed); }
++    else Art.pieceFast(ctx, s.t, s.s, r, look, dpr * scale);
+     if (s.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = s.flash * 0.7; ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(0, 0, r * 1.1, 0, Math.PI * 2); ctx.fill(); }
+     ctx.restore();
+   }
+@@ -901,14 +972,14 @@
+     if (e.life < joy) { // crouch, then spring up with joy
+       const k = e.life / joy; if (k < 0.3) { sy = 1 - k * 0.9; sx = 1 + k * 0.6; y += r * k * 0.5; } else { const q = (k - 0.3) / 0.7; sc = 1 + Math.sin(q * Math.PI) * 0.3; sy = 1 + Math.sin(q * Math.PI) * 0.12; y -= Math.sin(q * Math.PI) * cs * 0.34; }
+     } else if (e.target) {
+-      const k = clamp(tt / 0.58, 0, 1), q = easeIO(k);
++      const k = clamp(tt / (e.nori && !reduced ? 1.15 : 0.58), 0, 1), q = easeIO(k);
+       const mx = (e.x0 + e.target.x) / 2 + e.side * cs * 1.2, my = Math.min(e.y0, e.target.y) - cs * 2;
+       x = (1 - q) * (1 - q) * e.x0 + 2 * (1 - q) * q * mx + q * q * e.target.x;
+       y = (1 - q) * (1 - q) * e.y0 + 2 * (1 - q) * q * my + q * q * e.target.y;
+-      sc = 1 - q * 0.45; rot = Math.sin(k * Math.PI) * e.side * 0.9;
++      sc = e.nori ? 1 + Math.sin(k * Math.PI) * 0.35 - q * 0.45 : 1 - q * 0.45; rot = Math.sin(k * Math.PI) * e.side * 0.9;
+       if (Math.random() < dt * 34 && particles.length < 240) particles.push({ kind: 'spark', x, y, vx: 0, vy: 0, life: 0, max: 0.4, rot: 0, vr: 4, size: cs * 0.07, col: null });
+       if (k >= 1 && !e.done) {
+-        e.done = true; goalShown[e.t] = (goalShown[e.t] || 0) + 1; pendingGoal[e.t]--; updateHud();
++        e.done = true; if (e.nori) noriShown++; if (!e.nori || e.rider) { goalShown[e.t] = (goalShown[e.t] || 0) + 1; pendingGoal[e.t]--; } updateHud();
+         burst(e.target.x, e.target.y, 'spark', 4);
+         e.target.el.classList.add('bump'); setTimeout(() => e.target.el.classList.remove('bump'), 140);
+         return true;
+@@ -930,6 +1001,10 @@
+     if (tt > 0 && (running || e.style === 2) && !e.target) { ctx.fillStyle = 'rgba(50,25,10,0.22)'; ctx.beginPath(); ctx.ellipse(x, e.y0 + r * 1.1, r * 0.5, r * 0.13, 0, 0, Math.PI * 2); ctx.fill(); }
+     ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc * sx, sc * sy);
+     if (running) legs(r, tt * 24, TYPE_COL[e.t] || '#c98b55');
++    if (e.nori) { // off on the blanket, like a flying carpet
++      ctx.rotate(-rot * 0.7); Art.noriSheet(ctx, r * 2.6, r * 0.6, reduced ? 0.4 : clock * 1.6 + e.seed); if (!e.rider) { ctx.restore(); return false; }
++      ctx.translate(0, -r * 0.95);
++    }
+     if (floating) { ctx.strokeStyle = 'rgba(60,90,40,0.8)'; ctx.lineWidth = r * 0.05; [-0.5, 0, 0.5].forEach(k => { ctx.beginPath(); ctx.moveTo(k * r * 0.5, -r * 0.75); ctx.lineTo(k * r * 2, -r * 1.75); ctx.stroke(); }); ctx.fillStyle = '#7fc254'; ctx.strokeStyle = '#3f7a2c'; ctx.lineWidth = r * 0.07; ctx.beginPath(); ctx.moveTo(-r * 1.25, -r * 1.6); ctx.quadraticCurveTo(0, -r * 2.9, r * 1.25, -r * 1.6); ctx.quadraticCurveTo(0, -r * 1.95, -r * 1.25, -r * 1.6); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-r * 1.1, -r * 1.65); ctx.quadraticCurveTo(0, -r * 2.5, r * 1.1, -r * 1.65); ctx.globalAlpha = a * 0.5; ctx.stroke(); ctx.globalAlpha = a; }
+     Art.pieceFast(ctx, e.t < 0 ? 0 : e.t, e.t < 0 ? SP.FISH : 0, r, { mood: 'happy', t: clock + e.seed }, dpr);
+     ctx.restore();
+@@ -996,6 +1071,7 @@
+       else if (p.kind === 'dust') { ctx.globalAlpha = a * 0.5; ctx.fillStyle = '#f3dcb8'; ctx.beginPath(); ctx.arc(0, 0, p.size * (1.6 - a * 0.6), 0, Math.PI * 2); ctx.fill(); }
+       else if (p.kind === 'ice') { ctx.fillStyle = 'rgba(235,248,255,0.95)'; ctx.beginPath(); ctx.moveTo(0, -p.size * 1.4); ctx.lineTo(p.size * 0.7, 0); ctx.lineTo(0, p.size * 1.2); ctx.lineTo(-p.size * 0.6, 0); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#8fc7ef'; ctx.lineWidth = 1; ctx.stroke(); }
+       else if (p.kind === 'wasabi') { ctx.fillStyle = '#9ccf4a'; ctx.beginPath(); ctx.arc(0, 0, p.size * 1.2, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(-p.size * 0.4, -p.size * 0.4, p.size * 0.4, 0, Math.PI * 2); ctx.fill(); }
++      else if (p.kind === 'nori') { ctx.fillStyle = p.col; ctx.fillRect(-p.size, -p.size * 0.6, p.size * 2, p.size * 1.2); ctx.strokeStyle = 'rgba(165,210,145,0.6)'; ctx.lineWidth = 1; ctx.strokeRect(-p.size, -p.size * 0.6, p.size * 2, p.size * 1.2); }
+       else if (p.kind === 'heart') { ctx.rotate(-p.rot); ctx.fillStyle = '#ff7a9a'; const s = p.size; ctx.beginPath(); ctx.moveTo(0, s * 0.9); ctx.bezierCurveTo(-s * 1.4, -s * 0.1, -s * 0.6, -s * 1.1, 0, -s * 0.35); ctx.bezierCurveTo(s * 0.6, -s * 1.1, s * 1.4, -s * 0.1, 0, s * 0.9); ctx.fill(); }
+       ctx.restore();
+     }
+diff --git a/src/logic.js b/src/logic.js
+index c0a87c6..722a627 100644
+--- a/src/logic.js
++++ b/src/logic.js
+@@ -15,6 +15,8 @@ const Logic = (() => {
+   // (swap it with a piece and every piece of that kind escapes).
+   const SP = { NONE: 0, ROW: 1, COL: 2, PUFF: 3, FISH: 4 };
+ 
++  const HOLD = 2; // moves someone can hold their nori blanket up before ducking back under
++
+   function mulberry(seed) {
+     let a = seed >>> 0;
+     return function () {
+@@ -46,6 +48,13 @@ const Logic = (() => {
+       this.score = 0;
+       this.collected = new Array(TYPES.length).fill(0);
+       this.frostStart = this.frost.reduce((a, b) => a + (b > 0 ? 1 : 0), 0);
++      // nori blankets: a piece's `hide` is how many matches beside it until it comes out (2 covered, 1 peeking),
++      // or -1 while it stands there holding the blanket up. Only the player's own match brings one out: a cascade
++      // gets no further than peeking, so nobody's time runs down by luck. `out` is the move it came out on; its arms last HOLD moves more.
++      this.nori = new Array(N).fill(0);
++      if (level.nori) level.nori.forEach((row, y) => [...row].forEach((ch, x) => { const d = +ch; if (d > 0 && this.active[y * this.W + x]) this.nori[y * this.W + x] = d; }));
++      this.noriStart = this.nori.reduce((a, b) => a + (b > 0 ? 1 : 0), 0);
++      this.flown = 0;
+       this.c = new Array(N).fill(null);
+       this.chain = 0;
+       this.pending = null; // planned clear
+@@ -59,6 +68,10 @@ const Logic = (() => {
+     newPiece(t, s = 0) { return { id: this.nextId++, t, s }; }
+     randType() { return this.types[(this.rand() * this.n) | 0]; }
+ 
++    // what a cell counts as in a line: nobody can tell who's under a blanket until they come out
++    kind(i) { const p = this.c[i]; return p && !(p.hide > 0) ? p.t : -9; }
++    hidden(i) { return !!this.c[i] && this.c[i].hide > 0; }
++
+     fillFresh() {
+       for (let tries = 0; tries < 200; tries++) {
+         for (let i = 0; i < this.c.length; i++) this.c[i] = null;
+@@ -68,12 +81,13 @@ const Logic = (() => {
+           let t, guard = 0;
+           do { t = this.randType(); guard++; } while (guard < 30 && this.wouldMatchAt(x, y, t));
+           this.c[i] = this.newPiece(t);
++          if (this.nori[i]) this.c[i].hide = this.nori[i];
+         }
+         if (!this.findRuns().length && this.findMoves().length >= 3) return;
+       }
+     }
+     wouldMatchAt(x, y, t) {
+-      const g = (xx, yy) => (this.inside(xx, yy) && this.c[this.idx(xx, yy)] ? this.c[this.idx(xx, yy)].t : -9);
++      const g = (xx, yy) => (this.inside(xx, yy) ? this.kind(this.idx(xx, yy)) : -9);
+       return (g(x - 1, y) === t && g(x - 2, y) === t) || (g(x, y - 1) === t && g(x, y - 2) === t);
+     }
+ 
+@@ -85,8 +99,8 @@ const Logic = (() => {
+           let start = 0;
+           for (let k = 1; k <= len; k++) {
+             const a = at(o, start), b = k < len ? at(o, k) : -1;
+-            const ta = a >= 0 && this.c[a] ? this.c[a].t : -9;
+-            const tb = b >= 0 && this.c[b] ? this.c[b].t : -9;
++            const ta = a >= 0 ? this.kind(a) : -9;
++            const tb = b >= 0 ? this.kind(b) : -9;
+             if (k < len && tb === ta && ta >= 0) continue;
+             if (k - start >= 3 && ta >= 0) {
+               const cells = []; for (let j = start; j < k; j++) cells.push(at(o, j));
+@@ -156,6 +170,7 @@ const Logic = (() => {
+       const [ax, ay] = this.xy(a), [bx, by] = this.xy(b);
+       if (Math.abs(ax - bx) + Math.abs(ay - by) !== 1) return false;
+       if (!this.c[a] || !this.c[b] || this.movesLeft <= 0) return false;
++      if (this.hidden(a) || this.hidden(b)) return false; // nobody under a blanket will budge
+       const A = this.c[a], B = this.c[b];
+       // special combos
+       if (A.s === SP.FISH || B.s === SP.FISH || (A.s && B.s)) {
+@@ -249,7 +264,7 @@ const Logic = (() => {
+           else if (s === SP.FISH) {
+             // hit by something else: picks the most common kind
+             const cnt = new Array(TYPES.length).fill(0);
+-            this.c.forEach(p => { if (p && p.t >= 0 && !p.s) cnt[p.t]++; });
++            this.c.forEach(p => { if (p && p.t >= 0 && !p.s && !(p.hide > 0)) cnt[p.t]++; });
+             const T = cnt.indexOf(Math.max(...cnt));
+             act = { kind: 'fish', i: q.i, t: T, targets: [] };
+           }
+@@ -292,6 +307,7 @@ const Logic = (() => {
+         if (m) this.pending = m;
+         return ph;
+       }
++      if (this.noriStart && !this.won()) { const ph = this.doDuck(); if (ph) return ph; }
+       if (!this.won() && this.movesLeft > 0 && !this.findMoves(1).length) return this.doShuffle();
+       return null;
+     }
+@@ -300,13 +316,20 @@ const Logic = (() => {
+       const { clear, effects } = this.expand(plan);
+       const cells = [];
+       const mult = 1 + this.chain * 0.5;
++      // a blanket keeps off rollers and wasabi, but whoever's under it answers when the soy fish calls their kind
++      const own = this.chain === 0, called = p => own && effects.some(e => e.kind === 'fishall' || (e.kind === 'fish' && e.t === p.t));
++      const nudged = new Map(), near = [];
++      const nudge = (i, d) => { if (this.hidden(i) && (own || this.c[i].hide > 1)) nudged.set(i, Math.min(nudged.get(i) ?? 9, d)); };
+       for (const [i, delay] of clear) {
+         const p = this.c[i];
+         if (!p) continue;
++        if (p.hide > 0 && !called(p)) { nudge(i, delay); continue; }
++        if (p.hide) this.flown++;
++        near.push([i, delay]);
+         const f0 = this.frost[i];
+         if (f0 > 0) this.frost[i] = f0 - 1;
+         if (p.t >= 0) this.collected[p.t]++;
+-        cells.push({ i, id: p.id, t: p.t, s: p.s, delay, frostBefore: f0, frostAfter: this.frost[i] });
++        cells.push({ i, id: p.id, t: p.t, s: p.s, delay, frostBefore: f0, frostAfter: this.frost[i], nori: !!p.hide });
+         this.c[i] = null;
+       }
+       // the cell where a special is made also melts frost under it
+@@ -315,10 +338,39 @@ const Logic = (() => {
+         if (!p) return;
+         if (this.frost[m.i] > 0) { cells.push({ i: m.i, id: -1, t: -9, s: 0, delay: 0, frostBefore: this.frost[m.i], frostAfter: this.frost[m.i] - 1 }); this.frost[m.i]--; }
+         p.s = m.s; if (m.s === SP.FISH) p.t = -1;
++        if (p.hide) { p.hide = 0; this.flown++; m.nori = true; } // too excited to need a blanket
++        near.push([m.i, 0]);
++      });
++      // anyone hiding next to an escape gets one step braver
++      near.forEach(([i, d]) => { const [x, y] = this.xy(i); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { if (this.inside(x + dx, y + dy)) nudge(this.idx(x + dx, y + dy), d); }); });
++      const braver = [...nudged].map(([i, delay]) => {
++        const p = this.c[i];
++        if (p.hide > 1) p.hide--; else { p.hide = -1; p.out = this.movesUsed; }
++        return { i, id: p.id, hide: p.hide, delay };
+       });
+       const gain = Math.round(cells.filter(c => c.id > 0).length * 60 * mult + plan.made.length * 120 + effects.length * 80);
+       this.score += gain;
+-      return { type: 'clear', cells, made: plan.made.map(m => ({ ...m })), effects, converts: plan.converts, gain, chain: this.chain };
++      return { type: 'clear', cells, made: plan.made.map(m => ({ ...m })), effects, converts: plan.converts, braver, gain, chain: this.chain };
++    }
++
++    holdLeft(p) { return p.out + HOLD - this.movesUsed; }
++    // Anyone who still hasn't got away when their arms give out ducks back under, peeking.
++    doDuck() {
++      const ids = [];
++      this.c.forEach(p => { if (p && p.hide < 0 && this.holdLeft(p) <= 0) { p.hide = 1; ids.push(p.id); } });
++      return ids.length ? { type: 'duck', ids } : null;
++    }
++    // A move that gets someone who is out of their blanket into a line, or null.
++    rescue() {
++      if (!this.noriStart || !this.c.some(p => p && p.hide < 0)) return null;
++      return this.findMoves().find(([a, b]) => {
++        const A = this.c[a], B = this.c[b];
++        if (A.s === SP.FISH || B.s === SP.FISH || (A.s && B.s)) return (A.s === SP.FISH && B.hide < 0) || (B.s === SP.FISH && A.hide < 0);
++        this.c[a] = B; this.c[b] = A;
++        const ok = this.findRuns().some(r => r.cells.some(i => this.c[i].hide < 0));
++        this.c[a] = A; this.c[b] = B;
++        return ok;
++      }) || null;
+     }
+ 
+     doFall() {
+@@ -344,7 +396,7 @@ const Logic = (() => {
+ 
+     doShuffle() {
+       const cells = [];
+-      for (let i = 0; i < this.c.length; i++) if (this.c[i]) cells.push(i);
++      for (let i = 0; i < this.c.length; i++) if (this.c[i] && !this.hidden(i)) cells.push(i);
+       for (let tries = 0; tries < 100; tries++) {
+         const ps = cells.map(i => this.c[i]);
+         for (let k = ps.length - 1; k > 0; k--) { const j = (this.rand() * (k + 1)) | 0; [ps[k], ps[j]] = [ps[j], ps[k]]; }
+@@ -360,11 +412,11 @@ const Logic = (() => {
+       const out = [];
+       for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
+         const a = this.idx(x, y);
+-        if (!this.c[a]) continue;
++        if (!this.c[a] || this.hidden(a)) continue;
+         for (const [dx, dy] of [[1, 0], [0, 1]]) {
+           if (!this.inside(x + dx, y + dy)) continue;
+           const b = this.idx(x + dx, y + dy);
+-          if (!this.c[b]) continue;
++          if (!this.c[b] || this.hidden(b)) continue;
+           const A = this.c[a], B = this.c[b];
+           let ok = A.s === SP.FISH || B.s === SP.FISH || (A.s && B.s);
+           if (!ok) {
+@@ -381,7 +433,7 @@ const Logic = (() => {
+       const p = this.c[i]; if (!p || p.t < 0) return false;
+       const [x, y] = this.xy(i);
+       const t = p.t;
+-      const g = (xx, yy) => (this.inside(xx, yy) && this.c[this.idx(xx, yy)] ? this.c[this.idx(xx, yy)].t : -9);
++      const g = (xx, yy) => (this.inside(xx, yy) ? this.kind(this.idx(xx, yy)) : -9);
+       let h = 1; for (let k = 1; g(x - k, y) === t; k++) h++; for (let k = 1; g(x + k, y) === t; k++) h++;
+       if (h >= 3) return true;
+       let v = 1; for (let k = 1; g(x, y - k) === t; k++) v++; for (let k = 1; g(x, y + k) === t; k++) v++;
+@@ -393,6 +445,7 @@ const Logic = (() => {
+       const g = this.level.goal, out = [];
+       if (g.collect) for (const k in g.collect) out.push({ kind: 'collect', t: +k, need: g.collect[k], have: Math.min(this.collected[+k], g.collect[k]) });
+       if (g.frost) { const left = this.frost.reduce((a, b) => a + (b > 0 ? 1 : 0), 0); out.push({ kind: 'frost', need: this.frostStart, have: this.frostStart - left }); }
++      if (g.nori) out.push({ kind: 'nori', need: this.noriStart, have: this.flown });
+       if (g.score) out.push({ kind: 'score', need: g.score, have: Math.min(this.score, g.score) });
+       return out;
+     }
+@@ -402,7 +455,7 @@ const Logic = (() => {
+     // Finale after a win: each move left wakes a random piece as a roller.
+     bonusPick() {
+       const cand = [];
+-      this.c.forEach((p, i) => { if (p && !p.s) cand.push(i); });
++      this.c.forEach((p, i) => { if (p && !p.s && !(p.hide > 0)) cand.push(i); });
+       if (!cand.length || this.movesLeft <= 0) return -1;
+       const i = cand[(this.rand() * cand.length) | 0];
+       this.movesLeft--;
+@@ -435,16 +488,21 @@ const Logic = (() => {
+       }
+       const after = g.goalList();
+       let goal = 0;
+-      after.forEach((gl, k) => { const b0 = before[k]; const left0 = b0.need - b0.have, left1 = gl.need - gl.have; goal += (left0 - left1) * (gl.kind === 'score' ? 0.02 : gl.kind === 'frost' ? 3 : 2); });
++      after.forEach((gl, k) => { const b0 = before[k]; const left0 = b0.need - b0.have, left1 = gl.need - gl.have; goal += (left0 - left1) * (gl.kind === 'score' ? 0.02 : gl.kind === 'frost' ? 3 : gl.kind === 'nori' ? 8 : 2); });
++      if (this.noriStart) goal += (this.nerves() - g.nerves()) * 1.5 + (g.rescue() ? 4 : 0);
+       const A = this.c[a], B = this.c[b];
+       const usesSpecial = (A.s ? 1 : 0) + (B.s ? 1 : 0);
+       return goal * 3 + cleared + specials * 6 + (g.won() ? 500 : 0) - usesSpecial * (g.won() ? 0 : 2) + made0;
+     }
++    // how much coaxing is still needed, over everyone in a blanket
++    nerves() { return this.c.reduce((n, p) => n + (p && p.hide > 0 ? p.hide : 0), 0); }
++    // The move to point out: with blankets about, the very one bestMove would play.
++    hint() { return this.noriStart ? this.bestMove() : this.findMoves(1)[0] || null; }
+     bestMove() {
+       const ms = this.findMoves();
+-      let best = null, bs = -1;
++      let best = null, bs = -Infinity;
+       for (const [a, b] of ms) {
+-        const s = this.rate(a, b) + this.rand() * 0.5;
++        const s = this.rate(a, b) + (this.noriStart ? 0 : this.rand() * 0.5);
+         if (s > bs) { bs = s; best = [a, b]; }
+       }
+       return best;
+@@ -475,6 +533,18 @@ const Logic = (() => {
+       mask: ['.. .. ..', '........', '........', ' ...... ', ' ...... ', '........', '........', '.. .. ..'] },
+   ];
+ 
+-  return { TYPES, SP, Game, LEVELS, mulberry };
++  // Nori blankets. nori: 2 covered, 1 already peeking. The kinds are picked so that some tips look alike (carrot and radish leaves).
++  const TRY_LEVELS = [
++    { types: [0, 1, 2, 3, 5], moves: 34, goal: { nori: true }, tip: 'nori',
++      nori: ['........', '........', '........', '..1..2..', '........', '........', '........', '........'] },
++    { types: [0, 1, 3, 4, 5, 6], moves: 31, goal: { nori: true },
++      nori: ['........', '........', '........', '...11...', '...11...', '........', '........', '........'] },
++    { types: [0, 1, 2, 3, 6], moves: 35, goal: { nori: true, frost: true },
++      mask: [' ...... ', '........', '........', '...  ...', '...  ...', '........', '........', ' ...... '],
++      frost: ['        ', '........', '........', '.11  11.', '.11  11.', '........', '........', '        '],
++      nori: ['        ', '...2....', '........', '2..  ..2', '...  ...', '........', '..2..2..', '        '] },
++  ];
++
++  return { TYPES, SP, Game, LEVELS, TRY_LEVELS, mulberry };
+ })();
+ if (typeof module !== 'undefined') module.exports = Logic;
