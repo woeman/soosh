@@ -57,7 +57,7 @@ Swapping two specials together makes a bigger effect.
 
 On some levels the sleeping chef's hand has flopped onto the board. The veg under it are stuck. A match beside it tickles him, and he rolls one column away, melting a layer of frost where his warm palm lands. A match at his fingertips makes him pull back a row, until he's gone. Only the match you make yourself moves him; cascades just make his fingers twitch. A faint outline shows where he'll land.
 
-In a level, `hand: { x, reach }` sets the left column of his hand (it's two wide) and how many rows it covers from the top. `goal: { hand: true }` makes getting rid of him a goal. `tests/hand-levels.json` has three examples. No level in the game uses him yet.
+In a level, `hand: { x, reach }` sets the left column of his hand (it's two wide) and how many rows it covers from the top. `goal: { hand: true }` makes getting rid of him a goal. `tests/hand-levels.json` has three examples. Twelve levels use him, from level 21 on.
 
 ## Music
 
@@ -88,14 +88,17 @@ src/lifehand.js   the chef's sleepy hand, painted to match
 src/lantern.css   the warm look of the menus and HUD, on top of style.css
 art/              pictures of the veg (without faces), the specials, the knife and the board
 src/cast/         who the veg are: one file each for their faces, habits, reactions, escape and voice (see STYLE.md)
-src/game.js       play, animation, sound effects, music slots, watch mode, keys
+src/game.js       play, animation, music slots, watch mode, keys
+src/sfx.js        sound effects made in code: the instruments and the small everyday sounds
+src/sfx-match.js  what matching, cascades and specials sound like
+src/sfx-escape.js each veg's getaway, timed to its animation in src/cast/
 src/kitchen.js    the 3D chef and kitchen: models, lights, steam, snow, poses
 src/scenes.js     the chef scenes, and the live kitchen behind the board
 src/beds.js       who lives in the garden: one bed per cleared level, kept in the save
 src/garden.js     the back garden: the 3D place, arrivals, visits, and a painted version for when 3D can't start
 models/           chef, kitchen props and textures
 vendor/           three.js 0.170 and its loaders (MIT licence)
-music/            tracks from Cadence
+music/            tracks from Cadence (see Music below)
 manifest.webmanifest, icons/   what a phone needs to install the game
 tests/bot.mjs     plays every level, and the sleepy hand examples, with the bot and checks the rules hold
 tests/beds.mjs    checks garden beds, old saves and long level lists
@@ -105,6 +108,8 @@ tests/play.mjs    opens the page (give it the address) in a headless browser and
 tests/cast.mjs    draws every face, act and escape of one veg on a sheet: node tests/cast.mjs 4 /tmp/shiitake
 tests/crowd/     a table for AI playtesters: opens the game with a clock they control, so they can look, touch and wait
 tests/life.cjs    the same for the lifelike veg: node tests/life.cjs 4 /tmp/shiitake.png, or moods for every face
+tests/crowd/marathon.mjs  a robot that plays every level in the real page and checks picture, counters and rules after each move
+tests/sounds.mjs  renders the sound effects to WAV files and measures how loud and long they are
 tests/icons.mjs   draws the app icons from src/art.js
 tests/shrink.mjs  makes a 3D model smaller for the web (see the note at its top)
 docs/             screenshots
@@ -114,6 +119,14 @@ BRIEF.md          design brief
 To change the game, edit the files in `src/` and run `node build.mjs`. To check the rules and level balance: `node tests/bot.mjs 40` and `node tests/levels.mjs`. To make or reorder levels, see `levels/README.md`.
 
 The veg, specials, knife and board are pictures made for this game with Meshy's image tools (`art/`), put on screen by `src/produce.js`. The pictures have no faces: the faces, arms, tears and steam are drawn in code by `src/lifekit.js`, so each veg can act the part written for it in `src/cast/`. If the pictures can't load, the game plays with veg drawn wholly in code (`src/art.js`). The chef and the kitchen props are 3D models made for this game with Meshy, then shrunk for phones (meshopt and WebP). The chef's face is one picture with four expressions, `models/chef-face.webp`, which `src/kitchen.js` projects onto his head. The characters, names and setting are original.
+
+## Music
+
+Each chapter has its own tune, and so does the garden. To add one, put the file in `music/` under the name below and run `node build.mjs`. Until it is there, chapters play `board.mp3` and the garden plays `sleep.mp3`. Only the tune that is playing is downloaded.
+
+`ch1-early-morning.mp3`, `ch2-mid-morning.mp3`, `ch3-lunch-lull.mp3`, `ch4-tea-time.mp3`, `ch5-closing-up.mp3`, `ch6-midnight.mp3`, `garden.mp3`
+
+They loop, so the end should run straight into the start. Aim for about -16.5 LUFS, like the others, and under 1 MB each.
 
 ## After Hours
 

@@ -93,8 +93,8 @@ const pct = (s, q) => movesFor(s, q) || 99;
 const lines = [], report = [];
 order.forEach((k, s) => {
   const a = all[k], { name, idea, ...lv } = a.l, moves = a.moves[s];
-  // stars by moves left: three for playing like the puzzler, two for beating a casual player's usual game
-  const three = Math.max(2, moves - pct(a.sim.puzzler, 0.55)), two = Math.max(1, Math.min(three - 1, moves - pct(a.sim.casual, 0.5)));
+  // stars by moves left: three for playing like the puzzler, two for beating a casual player's usual game (and never just one move apart)
+  const three = Math.max(2, moves - pct(a.sim.puzzler, 0.55)), two = Math.max(1, Math.min(three - 2, moves - pct(a.sim.casual, 0.5)));
   const out = { id: lv.id, name: pins.names[lv.id] || name, ...lv, moves, stars: [two, three] };
   if (s === 0) out.scene = 'intro'; else if (s === 3) out.scene = 'restock'; else if (s % PER === 0) out.scene = 'sleep';
   if (s === COUNT - 1) out.end = true;
