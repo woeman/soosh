@@ -35,6 +35,7 @@ function slotCost(k, s) { // how badly level k suits slot s
   if (s === 1 && (a.kind !== 'collect' || a.gaps)) c += 40;
   if (s === 2 && a.l.frost) c += 40;                 // the specials tip comes here
   if (s === 3 && (a.kind !== 'frost' || a.two || a.gaps || a.odd)) c += 60; // first frost, after the chef's trip to the cool room
+  if (s < 20 && a.l.hand) c += 200;                   // the chef's hand waits for the third chapter
   if (s < 5 && a.gaps) c += 25;
   if (s < 8 && a.two) c += 20;
   if (s < 8 && a.kind.includes('+')) c += 25;
@@ -44,11 +45,12 @@ function slotCost(k, s) { // how badly level k suits slot s
 }
 const base = all.map((_, k) => Array.from({ length: COUNT }, (_, s) => slotCost(k, s)));
 function total(order) {
-  let c = 0, icy = 0; const used = {}, kinds = {}; let shaped = 0;
+  let c = 0, icy = 0, hands = 0, lastHand = -9; const used = {}, kinds = {}; let shaped = 0;
   for (let s = 0; s < COUNT; s++) {
     const k = order[s], a = all[k]; c += base[k][s];
     kinds[a.kind] = (kinds[a.kind] || 0) + 1; if (a.gaps || a.odd) shaped++;
     icy = a.l.frost ? icy + 1 : 0; if (icy > 3) c += 8; // a break from frost
+    if (a.l.hand) { if (s - lastHand < 2) c += 25; else if (s - lastHand > 6 && hands) c += 8; hands++; lastHand = s; } // spread his naps out
     const g = group.get(a.l.id); if (g != null) { if (used[g]) c += 40; used[g] = 1; }
     for (let d = 1; d <= 3 && s >= d; d++) {
       const b = all[order[s - d]]; let same = 0;
@@ -59,6 +61,7 @@ function total(order) {
     }
     for (let t = 0; t < s; t++) { const x = near[k][order[t]]; if (x > 0.8 && !(all[order[t]].kind === 'collect' && s < 12)) c += (x - 0.8) * 12; }
   }
+  c += Math.max(0, 12 - hands) * 12 + Math.max(0, hands - 14) * 12;
   const frosty = order.filter(k => all[k].l.frost).length;
   c += Math.max(0, 24 - shaped) * 3 + Math.max(0, frosty - 40) * 6 + Math.max(0, (kinds.score || 0) - 2) * 6;
   for (const k in kinds) c += Math.max(0, kinds[k] - 26) * 3;
@@ -96,7 +99,7 @@ order.forEach((k, s) => {
   if (s === 0) out.scene = 'intro'; else if (s === 3) out.scene = 'restock'; else if (s % PER === 0) out.scene = 'sleep';
   if (s === 2) out.tip = 'specials'; if (s === COUNT - 1) out.end = true;
   lines.push(out);
-  report.push({ n: s + 1, id: lv.id, moves, casual: passAt(a.sim.casual, moves), newcomer: passAt(a.sim.newcomer, moves), puzzler: passAt(a.sim.puzzler, moves), stars: out.stars, judges: a.avg, games: a.games, kind: a.kind, gaps: a.gaps || a.odd, tested: a.sim.casual.games });
+  report.push({ n: s + 1, id: lv.id, moves, casual: passAt(a.sim.casual, moves), newcomer: passAt(a.sim.newcomer, moves), puzzler: passAt(a.sim.puzzler, moves), stars: out.stars, judges: a.avg, games: a.games, kind: a.kind, hand: !!a.l.hand, gaps: a.gaps || a.odd, tested: a.sim.casual.games });
 });
 for (let c = 1; c < COUNT / PER; c++) for (let s = c * PER + 4; s < c * PER + 9; s++) if (lines[s].goal.frost) { lines[s].scene = 'restock'; break; } // he fetches frosty veg in the middle of each chapter
 writeFileSync(new URL('../src/levels.js', import.meta.url), `/* ===== Levels, written by levels/pick.mjs. Change levels/pins.json or the candidates and run it again, rather than editing here. =====
@@ -111,4 +114,4 @@ if (typeof module !== 'undefined') module.exports = SOOSH_LEVELS;
 `);
 writeFileSync(new URL('report.json', import.meta.url), JSON.stringify(report.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(3) : v]))), null, 1));
 console.log('cost', tries.map(t => t.top.toFixed(0)).join(' '), 'from', all.length);
-report.forEach(r => console.log(String(r.n).padStart(2), r.id.padEnd(28), String(r.moves).padStart(2), 'moves  casual', (r.casual * 100).toFixed(0).padStart(3) + '%  newcomer', (r.newcomer * 100).toFixed(0).padStart(3) + '%  puzzler', (r.puzzler * 100).toFixed(0).padStart(3) + '%  stars', r.stars.join('/').padEnd(6), 'judges', r.judges.toFixed(1), 'games', r.games, r.kind, r.gaps ? 'shaped' : ''));
+report.forEach(r => console.log(String(r.n).padStart(2), r.id.padEnd(28), String(r.moves).padStart(2), 'moves  casual', (r.casual * 100).toFixed(0).padStart(3) + '%  newcomer', (r.newcomer * 100).toFixed(0).padStart(3) + '%  puzzler', (r.puzzler * 100).toFixed(0).padStart(3) + '%  stars', r.stars.join('/').padEnd(6), 'judges', r.judges.toFixed(1), 'games', r.games, r.kind, r.gaps ? 'shaped' : '', r.hand ? 'HAND' : ''));

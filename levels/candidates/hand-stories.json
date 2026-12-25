@@ -1,0 +1,537 @@
+[
+ {
+  "id": "hand-stories-teacup",
+  "name": "Reaching for the teacup",
+  "idea": "He is dreaming of tea and his fingers stop just short of a frosty cup. Clear the cup from the handle inwards and leave him be, or let him doze off sideways for more room.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   3,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "hand": {
+   "x": 3,
+   "reach": 3
+  },
+  "frost": [
+   "........",
+   "........",
+   "........",
+   "........",
+   ".11111..",
+   ".1222111",
+   ".1222111",
+   "..111..."
+  ]
+ },
+ {
+  "id": "hand-stories-shelf",
+  "name": "The top shelf",
+  "idea": "Two shelves of veg with a plank between them, and his arm is draped over the good end of the top one. Work the free shelf ends while he sleeps.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   3,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "1": 20,
+    "4": 20
+   }
+  },
+  "hand": {
+   "x": 5,
+   "reach": 3
+  },
+  "mask": [
+   "........",
+   "........",
+   "........",
+   "..    ..",
+   "........",
+   "........",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "hand-stories-pond",
+  "name": "Fingers in the pond",
+  "idea": "His arm dangles over the bank at the left edge, so he can only ever roll one way: along the frozen pond.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   5
+  ],
+  "goal": {
+   "frost": true,
+   "collect": {
+    "0": 42
+   }
+  },
+  "hand": {
+   "x": 0,
+   "reach": 5
+  },
+  "frost": [
+   "........",
+   "........",
+   "........",
+   "...11111",
+   "..111111",
+   "..111111",
+   "...1111.",
+   "........"
+  ]
+ },
+ {
+  "id": "hand-stories-curtain",
+  "name": "Drawing the curtain",
+  "idea": "The right half of the window is iced to the very top. Tickle his left side again and again and he draws the curtain across, melting it as he goes.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "hand": {
+   "x": 2,
+   "reach": 4
+  },
+  "frost": [
+   "....1112",
+   "....1112",
+   "....1112",
+   "....1112",
+   "....1111",
+   "........",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "hand-stories-snooze",
+  "name": "Five more minutes",
+  "idea": "A round alarm clock with his hand flopped on the bell. Send the hand away and gather lemons to let the morning in.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   2,
+   4,
+   5
+  ],
+  "goal": {
+   "hand": true,
+   "collect": {
+    "5": 36
+   }
+  },
+  "hand": {
+   "x": 3,
+   "reach": 3
+  },
+  "mask": [
+   " ..  .. ",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   " ...... ",
+   "  ....  "
+  ]
+ },
+ {
+  "id": "hand-stories-pillow",
+  "name": "Hand on the pillow",
+  "idea": "A plump pillow with the thickest frost right under his palm. You cannot reach it until he turns over, so choose which way to roll him.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   4,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "hand": {
+   "x": 3,
+   "reach": 4
+  },
+  "frost": [
+   "........",
+   "........",
+   ".111111.",
+   ".112211.",
+   ".112211.",
+   ".111111.",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "hand-stories-blanket",
+  "name": "Tucked in",
+  "idea": "A blanket of frost lies over his wrist from edge to edge. Unpick both sides of the blanket, then wake the fingers so the bit underneath comes free.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "hand": true,
+   "frost": true
+  },
+  "hand": {
+   "x": 3,
+   "reach": 4
+  },
+  "frost": [
+   "........",
+   "........",
+   "11111111",
+   "11111111",
+   "........",
+   "........",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "hand-stories-cat",
+  "name": "Petting the cat",
+  "idea": "A frosty cat sits under his hand, ears either side of his fingers. Nudge him one way and he strokes an ear and thaws it; the wide face below is yours to free.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   2,
+   3,
+   4,
+   6
+  ],
+  "goal": {
+   "frost": true,
+   "collect": {
+    "1": 22
+   }
+  },
+  "hand": {
+   "x": 3,
+   "reach": 3
+  },
+  "frost": [
+   "........",
+   "........",
+   ".1....1.",
+   ".11..11.",
+   ".111111.",
+   ".1.11.1.",
+   ".111111.",
+   "..1111.."
+  ]
+ },
+ {
+  "id": "hand-stories-doorway",
+  "name": "Hand in the doorway",
+  "idea": "Two rooms with a wall between them, and his arm fills the doorway at the top. Each room keeps its own veg moving, and only the low passage joins them.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "3": 36,
+    "6": 36
+   }
+  },
+  "hand": {
+   "x": 3,
+   "reach": 3
+  },
+  "mask": [
+   "........",
+   "........",
+   "........",
+   "...  ...",
+   "...  ...",
+   "........",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "hand-stories-piano",
+  "name": "Midnight piano",
+  "idea": "Frozen black keys stand in the top rows. You can thaw a key with an upright match beside him, or roll him onto it so that he plays it for you.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "hand": true,
+   "frost": true
+  },
+  "hand": {
+   "x": 3,
+   "reach": 4
+  },
+  "frost": [
+   "........",
+   "........",
+   "1.1..1.1",
+   "1.1..1.1",
+   "1.1..1.1",
+   "........",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "hand-stories-moon",
+  "name": "Hanging the moon",
+  "idea": "He nodded off while hanging up a crescent moon. Its horns curl past his fingertips, so the fat side is easy and the horns take planning.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   2,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true,
+   "collect": {
+    "5": 30
+   }
+  },
+  "hand": {
+   "x": 4,
+   "reach": 2
+  },
+  "frost": [
+   "........",
+   "..11....",
+   ".112....",
+   ".122....",
+   ".122....",
+   ".1222.11",
+   "..112211",
+   "...1111."
+  ]
+ },
+ {
+  "id": "hand-stories-tin",
+  "name": "Guarding the biscuit tin",
+  "idea": "A tin with a tight neck, and his whole arm is down it. Tickle his fingers from the wide bottom to pull him out, and only then is the neck yours.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   4,
+   6
+  ],
+  "goal": {
+   "hand": true,
+   "collect": {
+    "1": 30,
+    "4": 30
+   }
+  },
+  "hand": {
+   "x": 3,
+   "reach": 5
+  },
+  "mask": [
+   " ...... ",
+   " ...... ",
+   " ...... ",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "hand-stories-lantern",
+  "name": "A hand over the lantern",
+  "idea": "His palm hides the lantern light. The bright heart is frozen twice over, in a board that tapers like a paper lantern.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "hand": true,
+   "frost": true,
+   "collect": {
+    "5": 22
+   }
+  },
+  "hand": {
+   "x": 3,
+   "reach": 4
+  },
+  "mask": [
+   "  ....  ",
+   " ...... ",
+   "........",
+   "........",
+   "........",
+   "........",
+   " ...... ",
+   "  ....  "
+  ],
+  "frost": [
+   "........",
+   "........",
+   "..1111..",
+   "..1221..",
+   "..1221..",
+   "..1111..",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "hand-stories-jar",
+  "name": "Down the honey jar",
+  "idea": "A small, narrow jar with his arm in up to the elbow and the honey low down. There is only a sliver either side of him, so fingertip tickles matter most.",
+  "w": 6,
+  "h": 8,
+  "types": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "goal": {
+   "hand": true,
+   "collect": {
+    "5": 34
+   }
+  },
+  "hand": {
+   "x": 2,
+   "reach": 5
+  }
+ },
+ {
+  "id": "hand-stories-globe",
+  "name": "Snow globe",
+  "idea": "His hand rests on top of a round snow globe and snow has settled at the bottom. Dig the drift, gather radishes and lift the hand, in whatever order suits.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "hand": true,
+   "frost": true,
+   "collect": {
+    "3": 20
+   }
+  },
+  "hand": {
+   "x": 3,
+   "reach": 3
+  },
+  "mask": [
+   "  ....  ",
+   " ...... ",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   " ...... "
+  ],
+  "frost": [
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "...11...",
+   ".111111.",
+   "..1111.."
+  ]
+ },
+ {
+  "id": "hand-stories-mitten",
+  "name": "The lost mitten",
+  "idea": "He sleeps bare-handed beside his frosty mitten. He can only roll towards it, and once he gets there his hand warms the top of the mitten for you.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "goal": {
+   "frost": true,
+   "hand": true
+  },
+  "hand": {
+   "x": 0,
+   "reach": 3
+  },
+  "frost": [
+   "........",
+   "........",
+   "...1111.",
+   "...1221.",
+   "11.1221.",
+   "1112221.",
+   ".112221.",
+   "...1111."
+  ]
+ }
+]

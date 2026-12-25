@@ -695,6 +695,210 @@
   "s": 5,
   "why": "Two halves are clear, though a harbour is hard to see"
  },
+ "hand-contest-1": {
+  "s": 6,
+  "why": "One goal, clear target, though empty board says little"
+ },
+ "hand-contest-2": {
+  "s": 7,
+  "why": "Frost both sides makes his melting palm easy to discover"
+ },
+ "hand-contest-3": {
+  "s": 2,
+  "why": "Hidden middle, many gaps and frost everywhere feel confusing"
+ },
+ "hand-stories-teacup": {
+  "s": 9,
+  "why": "A big frosty cup he is reaching for; lovely"
+ },
+ "hand-stories-shelf": {
+  "s": 5,
+  "why": "Two counts and an unexplained hand; shelf is half clear"
+ },
+ "hand-stories-pond": {
+  "s": 7,
+  "why": "Fingers dipping in a pond read nicely; forty-two sounds big"
+ },
+ "hand-stories-curtain": {
+  "s": 6,
+  "why": "Nice to see him pull frost away, but much ice"
+ },
+ "hand-stories-snooze": {
+  "s": 8,
+  "why": "Hand on an alarm clock is funny and quick"
+ },
+ "hand-stories-pillow": {
+  "s": 7,
+  "why": "Cosy pillow under his palm; easy to understand"
+ },
+ "hand-stories-blanket": {
+  "s": 6,
+  "why": "Tucked-in hand is sweet; two jobs are manageable"
+ },
+ "hand-stories-cat": {
+  "s": 7,
+  "why": "Petting a cat is adorable, though its face is blurry"
+ },
+ "hand-stories-doorway": {
+  "s": 5,
+  "why": "Easy matches, but thirty-six twice feels a lot"
+ },
+ "hand-stories-piano": {
+  "s": 8,
+  "why": "Playing frosty piano keys with him is a delight"
+ },
+ "hand-stories-moon": {
+  "s": 8,
+  "why": "Big moon hanging from his hand; pretty and quick"
+ },
+ "hand-stories-tin": {
+  "s": 4,
+  "why": "Three jobs and a hidden tin; much at once"
+ },
+ "hand-stories-lantern": {
+  "s": 4,
+  "why": "Three jobs, gaps and hidden thick frost overwhelm"
+ },
+ "hand-stories-jar": {
+  "s": 5,
+  "why": "Arm stuck in a honey jar is funny, but long"
+ },
+ "hand-stories-globe": {
+  "s": 7,
+  "why": "Snow globe is recognisable, though three jobs"
+ },
+ "hand-stories-mitten": {
+  "s": 6,
+  "why": "Lost mitten is sweet, shape needs a second look"
+ },
+ "hand-tickle-fingertips": {
+  "s": 9,
+  "why": "Two tickles and he is gone; perfect introduction"
+ },
+ "hand-tickle-roll-over": {
+  "s": 8,
+  "why": "He rolls over the frost beside him; rule shows itself"
+ },
+ "hand-tickle-wall-nap": {
+  "s": 7,
+  "why": "Any tickle works, so nobody can get it wrong"
+ },
+ "hand-tickle-one-knuckle": {
+  "s": 7,
+  "why": "Tiny board and peeping fingers are cute"
+ },
+ "hand-tickle-warm-bowl": {
+  "s": 8,
+  "why": "Little frosty bowl under his fingers; quick rewards"
+ },
+ "hand-tickle-keyhole": {
+  "s": 3,
+  "why": "Gaps look messy and the goal feels fiddly"
+ },
+ "hand-tickle-chimney": {
+  "s": 5,
+  "why": "Fingertips only is clear, but seventy-two veg is lots"
+ },
+ "hand-tickle-doughnut": {
+  "s": 3,
+  "why": "Why fingertips do not work will puzzle beginners"
+ },
+ "hand-tickle-lighthouse": {
+  "s": 6,
+  "why": "Tall tower and long arm are fun, slightly intimidating"
+ },
+ "hand-tickle-bunk": {
+  "s": 8,
+  "why": "Tiny board, everything near him, finished quickly"
+ },
+ "hand-tickle-low-loft": {
+  "s": 4,
+  "why": "Cramped low space and a long arm look hard"
+ },
+ "hand-tickle-warm-spot": {
+  "s": 7,
+  "why": "Frost peeps from under him; curious and clear"
+ },
+ "hand-tickle-see-saw": {
+  "s": 5,
+  "why": "Two ponds are fun, but three goals crowd it"
+ },
+ "hand-tickle-long-walk": {
+  "s": 5,
+  "why": "Far frost gives direction, three jobs less so"
+ },
+ "hand-tickle-empty-pillow": {
+  "s": 3,
+  "why": "Gaps and tumbling rule need too much explaining"
+ },
+ "hand-tickle-stairs": {
+  "s": 5,
+  "why": "Stairs are visible, but many gaps look busy"
+ },
+ "hand-wiper-wiper": {
+  "s": 9,
+  "why": "He wipes a frosty window; instantly funny and clear"
+ },
+ "hand-wiper-cold-pillow": {
+  "s": 9,
+  "why": "Two nudges to a cool patch; everyone understands"
+ },
+ "hand-wiper-budge-up": {
+  "s": 6,
+  "why": "Hogging hand is funny, two small counts are fine"
+ },
+ "hand-wiper-wash-dry": {
+  "s": 7,
+  "why": "Sharing the washing up is easy to grasp"
+ },
+ "hand-wiper-dusty-shelf": {
+  "s": 7,
+  "why": "Short hand sweeping a shelf is quick and clear"
+ },
+ "hand-wiper-parking-bay": {
+  "s": 4,
+  "why": "Parking him on gaps is not obvious"
+ },
+ "hand-wiper-ironing": {
+  "s": 3,
+  "why": "Thirty-three moves of repeated rolling is tiring"
+ },
+ "hand-wiper-under-him": {
+  "s": 6,
+  "why": "Hidden frost makes a good question; long answer"
+ },
+ "hand-wiper-tiptoe-line": {
+  "s": 5,
+  "why": "Avoiding his fingertips is subtle for a beginner"
+ },
+ "hand-wiper-snow-angel": {
+  "s": 8,
+  "why": "Hand in snow angel wings is adorable"
+ },
+ "hand-wiper-long-way": {
+  "s": 4,
+  "why": "Long arm and distant frost can feel slow"
+ },
+ "hand-wiper-one-finger": {
+  "s": 9,
+  "why": "Tiny fingers sliding along ice; adorable and clear"
+ },
+ "hand-wiper-last-wall": {
+  "s": 4,
+  "why": "Final wall rule is not visible to newcomers"
+ },
+ "hand-wiper-four-panes": {
+  "s": 5,
+  "why": "Window is visible, though many edges look laborious"
+ },
+ "hand-wiper-patchwork": {
+  "s": 7,
+  "why": "Pretty blanket and friendly lemons, slightly busy"
+ },
+ "hand-wiper-wipe-wave": {
+  "s": 6,
+  "why": "Wipe then goodbye is easy, though frost is thick"
+ },
  "_notes": [
   "One goal plus one frosty picture welcomes newcomers best; big double counts with frost feel daunting.",
   "Use only one from each pair: gentle-frost-smile or animals-smile, frost-snowman or garden-snowman, gentle-frost-duck or water-duckling, gentle-frost-mushroom or stories-rare-mushroom.",

@@ -12,6 +12,7 @@ function look(g, [a, b], goalWeight) {
   const c = g.clone(1), before = left(c);
   if (!c.swap(a, b)) return -1;
   const ph = c.next();
+  if (c.tickle) { c.next(); c.next(); } // the game shows where the chef's hand will land, so count that too
   const freed = ph.cells.filter(x => x.id > 0).length;
   const total = g.goalList().reduce((n, x) => n + x.need / (x.kind === 'score' ? 250 : 1), 0);
   return freed + ph.made.length * 4 + (before - left(c)) * total * goalWeight;

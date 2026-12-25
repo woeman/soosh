@@ -1,17 +1,111 @@
 {
-  "_help": "slot: level number to id. never: ids to leave out. oneOf: look-alikes, at most one of each group is used. names: better names.",
-  "slot": {},
-  "never": ["split-snail", "stories-conga-line"],
-  "oneOf": [
-    ["gentle-frost-smile", "animals-smile"],
-    ["frost-snowman", "garden-snowman"],
-    ["gentle-frost-duck", "water-duckling"],
-    ["gentle-frost-mushroom", "stories-rare-mushroom"],
-    ["frost-icicles", "garden-icicles", "sizes-icicle"],
-    ["frost-snail", "expert-snail-shell", "animals-snail"],
-    ["expert-stepping-stones", "frost-river-stones", "water-stepping-stones", "garden-stepping-stones"],
-    ["expert-hourglass", "garden-narrow-gate", "split-hourglass", "water-two-ponds"],
-    ["frost-lantern", "kitchen-lantern"]
+ "_help": "slot: level number to id. never: ids to leave out. oneOf: look-alikes, at most one of each group is used. names: better names.",
+ "slot": {
+  "21": "hand-tickle-fingertips",
+  "23": "hand-wiper-wiper"
+ },
+ "never": [
+  "split-snail",
+  "stories-conga-line",
+  "hand-contest-3",
+  "hand-wiper-ironing",
+  "hand-tickle-doughnut",
+  "hand-tickle-empty-pillow",
+  "hand-wiper-long-way"
+ ],
+ "oneOf": [
+  [
+   "gentle-frost-smile",
+   "animals-smile"
   ],
-  "names": { "garden-first-frost": "Frosty frame" }
+  [
+   "frost-snowman",
+   "garden-snowman"
+  ],
+  [
+   "gentle-frost-duck",
+   "water-duckling"
+  ],
+  [
+   "gentle-frost-mushroom",
+   "stories-rare-mushroom"
+  ],
+  [
+   "frost-icicles",
+   "garden-icicles",
+   "sizes-icicle"
+  ],
+  [
+   "frost-snail",
+   "expert-snail-shell",
+   "animals-snail"
+  ],
+  [
+   "expert-stepping-stones",
+   "frost-river-stones",
+   "water-stepping-stones",
+   "garden-stepping-stones"
+  ],
+  [
+   "expert-hourglass",
+   "garden-narrow-gate",
+   "split-hourglass",
+   "water-two-ponds"
+  ],
+  [
+   "frost-lantern",
+   "kitchen-lantern"
+  ],
+  [
+   "hand-wiper-wiper",
+   "hand-wiper-cold-pillow",
+   "hand-stories-curtain",
+   "hand-wiper-wipe-wave"
+  ],
+  [
+   "hand-wiper-one-finger",
+   "hand-wiper-dusty-shelf",
+   "hand-tickle-roll-over"
+  ],
+  [
+   "hand-contest-2",
+   "hand-wiper-last-wall"
+  ],
+  [
+   "hand-tickle-warm-spot",
+   "hand-stories-pillow",
+   "hand-stories-lantern",
+   "hand-wiper-under-him"
+  ],
+  [
+   "hand-wiper-tiptoe-line",
+   "hand-stories-blanket"
+  ],
+  [
+   "hand-stories-pond",
+   "hand-stories-mitten"
+  ],
+  [
+   "hand-tickle-fingertips",
+   "hand-tickle-one-knuckle",
+   "hand-tickle-wall-nap",
+   "hand-contest-1"
+  ],
+  [
+   "hand-tickle-lighthouse",
+   "hand-stories-jar",
+   "hand-stories-tin"
+  ],
+  [
+   "hand-tickle-bunk",
+   "hand-wiper-budge-up"
+  ],
+  [
+   "hand-tickle-see-saw",
+   "hand-stories-doorway"
+  ]
+ ],
+ "names": {
+  "garden-first-frost": "Frosty frame"
+ }
 }

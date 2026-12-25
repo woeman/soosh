@@ -695,6 +695,210 @@
   "s": 4,
   "why": "Either harbour serves; gates seldom affect the plan"
  },
+ "hand-contest-1": {
+  "s": 3,
+  "why": "Match by the hand; nothing competes for your turn"
+ },
+ "hand-contest-2": {
+  "s": 7,
+  "why": "Choosing sides matters, and leaving too early costs you"
+ },
+ "hand-contest-3": {
+  "s": 5,
+  "why": "Good steering idea, choked by a cramped lower board"
+ },
+ "hand-stories-teacup": {
+  "s": 3,
+  "why": "Hand can be ignored; the cup clears itself"
+ },
+ "hand-stories-shelf": {
+  "s": 5,
+  "why": "Free end or blocked end, but any match counts"
+ },
+ "hand-stories-pond": {
+  "s": 4,
+  "why": "Hand is optional and the pond nearly clears itself"
+ },
+ "hand-stories-curtain": {
+  "s": 7,
+  "why": "Repeated left tickles compete with quicker direct matches"
+ },
+ "hand-stories-snooze": {
+  "s": 3,
+  "why": "Lemons and tickles both happen without much planning"
+ },
+ "hand-stories-pillow": {
+  "s": 7,
+  "why": "Which way to roll him decides the thick middle"
+ },
+ "hand-stories-blanket": {
+  "s": 6,
+  "why": "Unpick sides, then release the middle; order matters"
+ },
+ "hand-stories-cat": {
+  "s": 6,
+  "why": "Ears invite rolling; the big face is ordinary work"
+ },
+ "hand-stories-doorway": {
+  "s": 4,
+  "why": "Rooms are barely separate, so just take useful matches"
+ },
+ "hand-stories-piano": {
+  "s": 8,
+  "why": "Upright match or roll: two real ways per key"
+ },
+ "hand-stories-moon": {
+  "s": 5,
+  "why": "Horn needs aim; the hand itself seldom matters"
+ },
+ "hand-stories-tin": {
+  "s": 7,
+  "why": "Working up from below before using the neck is clear"
+ },
+ "hand-stories-lantern": {
+  "s": 7,
+  "why": "Freeing the covered heart creates a proper sequence"
+ },
+ "hand-stories-jar": {
+  "s": 6,
+  "why": "Slim sides make fingertip matches genuinely valuable"
+ },
+ "hand-stories-globe": {
+  "s": 5,
+  "why": "Dig, lift or gather; order rarely changes much"
+ },
+ "hand-stories-mitten": {
+  "s": 5,
+  "why": "One-way roll helps, then frost is routine"
+ },
+ "hand-tickle-fingertips": {
+  "s": 3,
+  "why": "Teaches fingertips, but asks for little planning"
+ },
+ "hand-tickle-roll-over": {
+  "s": 6,
+  "why": "Left tickles beat plain matches, a simple useful choice"
+ },
+ "hand-tickle-wall-nap": {
+  "s": 3,
+  "why": "Nowhere to roll removes the only hand decision"
+ },
+ "hand-tickle-one-knuckle": {
+  "s": 3,
+  "why": "One tickle ends it; the rest is collecting"
+ },
+ "hand-tickle-warm-bowl": {
+  "s": 6,
+  "why": "Aim beneath him to earn frost and tickle together"
+ },
+ "hand-tickle-keyhole": {
+  "s": 7,
+  "why": "Rooms roll him while the neck lifts him; proper choice"
+ },
+ "hand-tickle-chimney": {
+  "s": 4,
+  "why": "Sideways tickles vanish; bottom matches become the only answer"
+ },
+ "hand-tickle-doughnut": {
+  "s": 7,
+  "why": "Roll first, tickle second: a rare true sequence"
+ },
+ "hand-tickle-lighthouse": {
+  "s": 6,
+  "why": "Slim side strips or open floor gives a fair choice"
+ },
+ "hand-tickle-bunk": {
+  "s": 4,
+  "why": "Side choice is there, but almost anything works"
+ },
+ "hand-tickle-low-loft": {
+  "s": 6,
+  "why": "Two rows below make flat matches worth planning"
+ },
+ "hand-tickle-warm-spot": {
+  "s": 8,
+  "why": "Move him first, then work the uncovered column"
+ },
+ "hand-tickle-see-saw": {
+  "s": 6,
+  "why": "Matching one pond tips him onto the other; neat link"
+ },
+ "hand-tickle-long-walk": {
+  "s": 7,
+  "why": "Roll fully across before lifting him; order truly matters"
+ },
+ "hand-tickle-empty-pillow": {
+  "s": 6,
+  "why": "Gap jump changes direction choices, then collecting takes over"
+ },
+ "hand-tickle-stairs": {
+  "s": 4,
+  "why": "Wall removes direction; any adjoining match will do"
+ },
+ "hand-wiper-wiper": {
+  "s": 7,
+  "why": "Left nudges versus direct matches stays readable and useful"
+ },
+ "hand-wiper-cold-pillow": {
+  "s": 5,
+  "why": "Short roll plan, but direct clearing is just as easy"
+ },
+ "hand-wiper-budge-up": {
+  "s": 4,
+  "why": "Can move him for space, yet need not bother"
+ },
+ "hand-wiper-wash-dry": {
+  "s": 7,
+  "why": "Split work between rolling above and matching below"
+ },
+ "hand-wiper-dusty-shelf": {
+  "s": 6,
+  "why": "Both sides tempt you, while lemons pull lower down"
+ },
+ "hand-wiper-parking-bay": {
+  "s": 6,
+  "why": "Bay makes direction matter, though orders are too light"
+ },
+ "hand-wiper-ironing": {
+  "s": 6,
+  "why": "Back and forth plan is distinct but repetitive"
+ },
+ "hand-wiper-under-him": {
+  "s": 7,
+  "why": "Roll away, then choose matching or rolling back"
+ },
+ "hand-wiper-tiptoe-line": {
+  "s": 8,
+  "why": "A wrong tip shortens his sweep; excellent restraint"
+ },
+ "hand-wiper-snow-angel": {
+  "s": 8,
+  "why": "One wing first, then turn back; lovely two-sided plan"
+ },
+ "hand-wiper-long-way": {
+  "s": 7,
+  "why": "Keep rolling without retreating; a clear but familiar plan"
+ },
+ "hand-wiper-one-finger": {
+  "s": 8,
+  "why": "One wrong tip loses him, so each nearby match matters"
+ },
+ "hand-wiper-last-wall": {
+  "s": 9,
+  "why": "First wall commits him, making direction a serious choice"
+ },
+ "hand-wiper-four-panes": {
+  "s": 7,
+  "why": "Wipe above, match below; edge panes demand planning"
+ },
+ "hand-wiper-patchwork": {
+  "s": 8,
+  "why": "Each roll catches alternate patches; matches fill the gaps"
+ },
+ "hand-wiper-wipe-wave": {
+  "s": 7,
+  "why": "Keep him useful, then dismiss him; good sequence"
+ },
  "_notes": [
   "The best levels use narrow or split boards, or frost laid out for one special; many animal pictures are decoration only.",
   "Use one each of: frost-snail / expert-snail-shell; frost-icicles / garden-icicles; frost-snowman / garden-snowman; frost-lantern / kitchen-lantern; the smiles; the crescent moons.",

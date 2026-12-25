@@ -695,6 +695,210 @@
   "s": 8,
   "why": "Both sides stay lively; quick, open and smooth."
  },
+ "hand-contest-1": {
+  "s": 6,
+  "why": "Short with one aim, though the last tickles must be hunted"
+ },
+ "hand-contest-2": {
+  "s": 6,
+  "why": "Bouncy with chunky frost; seventeen moves is about right"
+ },
+ "hand-contest-3": {
+  "s": 1,
+  "why": "Thirty-two sticky moves and hardly any flow"
+ },
+ "hand-stories-teacup": {
+  "s": 8,
+  "why": "Chunky cup, twelve moves, bouncy to the end"
+ },
+ "hand-stories-shelf": {
+  "s": 7,
+  "why": "Matches always about, orders reasonable, hand mostly ignored"
+ },
+ "hand-stories-pond": {
+  "s": 9,
+  "why": "Solid pond, smooth flow and done in twelve"
+ },
+ "hand-stories-curtain": {
+  "s": 3,
+  "why": "Thick top corner drips along slowly at the end"
+ },
+ "hand-stories-snooze": {
+  "s": 9,
+  "why": "Twelve moves, constant matches, no frost to chase"
+ },
+ "hand-stories-pillow": {
+  "s": 4,
+  "why": "Thick frost under him makes a sluggish second half"
+ },
+ "hand-stories-blanket": {
+  "s": 3,
+  "why": "Edge-to-edge frost leaves wall corners for last"
+ },
+ "hand-stories-cat": {
+  "s": 3,
+  "why": "Large frosty outline and carrots; slow last corners"
+ },
+ "hand-stories-doorway": {
+  "s": 9,
+  "why": "Best flow here; matches always waiting on either side"
+ },
+ "hand-stories-piano": {
+  "s": 4,
+  "why": "Separate thick keys mean twenty moves of picking"
+ },
+ "hand-stories-moon": {
+  "s": 7,
+  "why": "Quick and bouncy; the last horn may snag"
+ },
+ "hand-stories-tin": {
+  "s": 5,
+  "why": "Good flow, but sixty veg and five rows drag"
+ },
+ "hand-stories-lantern": {
+  "s": 5,
+  "why": "Decent pace, but three jobs around a thick centre"
+ },
+ "hand-stories-jar": {
+  "s": 4,
+  "why": "Twenty-six moves in a tight jar; lemons run late"
+ },
+ "hand-stories-globe": {
+  "s": 5,
+  "why": "Pleasant start, then bottom drift takes patience"
+ },
+ "hand-stories-mitten": {
+  "s": 5,
+  "why": "Big mitten goes quickly, bottom edge lingers"
+ },
+ "hand-tickle-fingertips": {
+  "s": 9,
+  "why": "Two tickles, some carrots, thirteen smooth moves"
+ },
+ "hand-tickle-roll-over": {
+  "s": 7,
+  "why": "Short shelf melts in satisfying steps, then easy collecting"
+ },
+ "hand-tickle-wall-nap": {
+  "s": 8,
+  "why": "Any nearby match helps, with easy flow throughout"
+ },
+ "hand-tickle-one-knuckle": {
+  "s": 7,
+  "why": "Hand goes at once, then a light small-board order"
+ },
+ "hand-tickle-warm-bowl": {
+  "s": 9,
+  "why": "One match does two jobs; quick and smooth"
+ },
+ "hand-tickle-keyhole": {
+  "s": 5,
+  "why": "Fair flow, but the neck slows both jobs"
+ },
+ "hand-tickle-chimney": {
+  "s": 8,
+  "why": "Very smooth despite big orders; just keep matching"
+ },
+ "hand-tickle-doughnut": {
+  "s": 2,
+  "why": "Twenty-seven moves; hole keeps blocking the useful match"
+ },
+ "hand-tickle-lighthouse": {
+  "s": 6,
+  "why": "Good flow for a long arm, eighteen tidy moves"
+ },
+ "hand-tickle-bunk": {
+  "s": 10,
+  "why": "Eleven moves, near perfect flow, pocket-sized fun"
+ },
+ "hand-tickle-low-loft": {
+  "s": 5,
+  "why": "Fine flow, but reaching under him takes too long"
+ },
+ "hand-tickle-warm-spot": {
+  "s": 6,
+  "why": "Clear progress in stages, slight wait at the middle"
+ },
+ "hand-tickle-see-saw": {
+  "s": 8,
+  "why": "Lively double progress and flow stays high"
+ },
+ "hand-tickle-long-walk": {
+  "s": 6,
+  "why": "Good pace, though repeated nudges take twenty moves"
+ },
+ "hand-tickle-empty-pillow": {
+  "s": 4,
+  "why": "Twenty-three moves with an order that outstays the joke"
+ },
+ "hand-tickle-stairs": {
+  "s": 5,
+  "why": "Always useful tickles, but five rows get repetitive"
+ },
+ "hand-wiper-wiper": {
+  "s": 8,
+  "why": "Every nudge wipes a chunk; thirteen satisfying moves"
+ },
+ "hand-wiper-cold-pillow": {
+  "s": 9,
+  "why": "Twelve moves, chunky patch and a small order"
+ },
+ "hand-wiper-budge-up": {
+  "s": 7,
+  "why": "Light orders and good flow; space opens nicely"
+ },
+ "hand-wiper-wash-dry": {
+  "s": 4,
+  "why": "Lower corner lags after his top part is finished"
+ },
+ "hand-wiper-dusty-shelf": {
+  "s": 8,
+  "why": "Short board, light lemons and steady sweeping"
+ },
+ "hand-wiper-parking-bay": {
+  "s": 7,
+  "why": "Light orders and strong flow, parked or not"
+ },
+ "hand-wiper-ironing": {
+  "s": 1,
+  "why": "Thirty-three moves over the same few cells"
+ },
+ "hand-wiper-under-him": {
+  "s": 4,
+  "why": "Twenty-five moves, with thick upper cells delaying everything"
+ },
+ "hand-wiper-tiptoe-line": {
+  "s": 6,
+  "why": "Fifteen moves, two clean rows, small wall delay"
+ },
+ "hand-wiper-snow-angel": {
+  "s": 7,
+  "why": "Two lively sweeps, only wing tips slow it"
+ },
+ "hand-wiper-long-way": {
+  "s": 3,
+  "why": "Far wall corners bring repeated nudges and little flow"
+ },
+ "hand-wiper-one-finger": {
+  "s": 8,
+  "why": "Light ledge, smooth collecting, no heavy arm to shift"
+ },
+ "hand-wiper-last-wall": {
+  "s": 3,
+  "why": "Both walls slow; the second becomes tidying up"
+ },
+ "hand-wiper-four-panes": {
+  "s": 1,
+  "why": "Fiddly panes at both walls, almost no late flow"
+ },
+ "hand-wiper-patchwork": {
+  "s": 8,
+  "why": "Something always melts; excellent pace despite scattered patches"
+ },
+ "hand-wiper-wipe-wave": {
+  "s": 4,
+  "why": "Thick top corner, then another job; it lingers"
+ },
  "_notes": [
   "The best commuter levels are short with chunky frost or light orders, and they flow to the end.",
   "Thin outlines and frosted corners make the long last-piece hunts; low flow nearly always meant a sigh.",

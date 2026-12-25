@@ -13,6 +13,7 @@
   "judges": 4.75,
   "games": 89,
   "kind": "collect",
+  "hand": false,
   "gaps": false,
   "tested": 1000
  },
@@ -30,6 +31,7 @@
   "judges": 5.5,
   "games": 80,
   "kind": "collect",
+  "hand": false,
   "gaps": true,
   "tested": 1000
  },
@@ -47,6 +49,7 @@
   "judges": 6.5,
   "games": 80,
   "kind": "collect",
+  "hand": false,
   "gaps": true,
   "tested": 1000
  },
@@ -64,6 +67,7 @@
   "judges": 6.25,
   "games": 73,
   "kind": "frost",
+  "hand": false,
   "gaps": false,
   "tested": 1000
  },
@@ -81,6 +85,7 @@
   "judges": 7,
   "games": 75,
   "kind": "frost",
+  "hand": false,
   "gaps": true,
   "tested": 1000
  },
@@ -98,28 +103,12 @@
   "judges": 5.75,
   "games": 76,
   "kind": "collect",
+  "hand": false,
   "gaps": true,
   "tested": 1000
  },
  {
   "n": 7,
-  "id": "gentle-frost-duck",
-  "moves": 15,
-  "casual": 0.94,
-  "newcomer": 0.846,
-  "puzzler": 1,
-  "stars": [
-   7,
-   10
-  ],
-  "judges": 6.75,
-  "games": 80,
-  "kind": "frost",
-  "gaps": false,
-  "tested": 1000
- },
- {
-  "n": 8,
   "id": "water-harbour-gates",
   "moves": 18,
   "casual": 0.951,
@@ -132,7 +121,26 @@
   "judges": 5.5,
   "games": 83,
   "kind": "collect",
+  "hand": false,
   "gaps": true,
+  "tested": 1000
+ },
+ {
+  "n": 8,
+  "id": "gentle-frost-duck",
+  "moves": 15,
+  "casual": 0.94,
+  "newcomer": 0.846,
+  "puzzler": 1,
+  "stars": [
+   7,
+   10
+  ],
+  "judges": 6.75,
+  "games": 80,
+  "kind": "frost",
+  "hand": false,
+  "gaps": false,
   "tested": 1000
  },
  {
@@ -149,6 +157,7 @@
   "judges": 9,
   "games": 76,
   "kind": "collect+frost",
+  "hand": false,
   "gaps": true,
   "tested": 1000
  },
@@ -166,74 +175,79 @@
   "judges": 5.25,
   "games": 81,
   "kind": "collect",
+  "hand": false,
   "gaps": true,
   "tested": 1000
  },
  {
   "n": 11,
-  "id": "water-anchor",
+  "id": "animals-yawn",
   "moves": 20,
-  "casual": 0.953,
-  "newcomer": 0.862,
-  "puzzler": 0.999,
+  "casual": 0.96,
+  "newcomer": 0.812,
+  "puzzler": 0.991,
   "stars": [
-   11,
-   14
+   9,
+   11
   ],
-  "judges": 6.5,
-  "games": 73,
-  "kind": "frost",
-  "gaps": false,
-  "tested": 1000
- },
- {
-  "n": 12,
-  "id": "gentle-doorstep",
-  "moves": 14,
-  "casual": 0.934,
-  "newcomer": 0.848,
-  "puzzler": 0.995,
-  "stars": [
-   5,
-   7
-  ],
-  "judges": 5.75,
-  "games": 79,
-  "kind": "collect",
+  "judges": 8.5,
+  "games": 86,
+  "kind": "collect+frost",
+  "hand": false,
   "gaps": true,
   "tested": 1000
  },
  {
-  "n": 13,
-  "id": "stories-cat-flap",
-  "moves": 14,
-  "casual": 0.926,
-  "newcomer": 0.73,
-  "puzzler": 0.998,
+  "n": 12,
+  "id": "water-anchor",
+  "moves": 17,
+  "casual": 0.911,
+  "newcomer": 0.776,
+  "puzzler": 0.997,
   "stars": [
-   5,
-   7
+   8,
+   11
   ],
-  "judges": 7.75,
-  "games": 84,
+  "judges": 6.5,
+  "games": 73,
+  "kind": "frost",
+  "hand": false,
+  "gaps": false,
+  "tested": 1000
+ },
+ {
+  "n": 13,
+  "id": "split-butterfly",
+  "moves": 18,
+  "casual": 0.897,
+  "newcomer": 0.661,
+  "puzzler": 0.975,
+  "stars": [
+   6,
+   8
+  ],
+  "judges": 7,
+  "games": 76,
   "kind": "collect+frost",
+  "hand": false,
   "gaps": true,
   "tested": 1000
  },
  {
   "n": 14,
-  "id": "animals-yawn",
-  "moves": 16,
+  "id": "stories-three-little-rooms",
+  "moves": 15,
   "casual": 0.894,
-  "newcomer": 0.641,
-  "puzzler": 0.965,
+  "newcomer": 0.766,
+  "puzzler": 0.992,
   "stars": [
-   5,
+   4,
    7
   ],
-  "judges": 8.5,
-  "games": 86,
-  "kind": "collect+frost",
+  "judges": 6.25,
+  "games": 80,
+  "kind": "collect",
+  "hand": false,
   "gaps": true,
   "tested": 1000
  },
@@ -251,45 +265,12 @@
   "judges": 5.75,
   "games": 73,
   "kind": "frost",
+  "hand": false,
   "gaps": false,
   "tested": 1000
  },
  {
   "n": 16,
-  "id": "stories-eggplant-reunion",
-  "moves": 18,
-  "casual": 0.873,
-  "newcomer": 0.69,
-  "puzzler": 0.977,
-  "stars": [
-   5,
-   6
-  ],
-  "judges": 5.75,
-  "games": 79,
-  "kind": "collect",
-  "gaps": true,
-  "tested": 1000
- },
- {
-  "n": 17,
-  "id": "split-rope-bridge",
-  "moves": 15,
-  "casual": 0.847,
-  "newcomer": 0.714,
-  "puzzler": 0.995,
-  "stars": [
-   6,
-   9
-  ],
-  "judges": 7,
-  "games": 75,
-  "kind": "frost",
-  "gaps": true,
-  "tested": 1000
- },
- {
-  "n": 18,
   "id": "sizes-round-trip",
   "moves": 19,
   "casual": 0.85,
@@ -302,79 +283,138 @@
   "judges": 6.25,
   "games": 80,
   "kind": "collect+frost",
+  "hand": false,
+  "gaps": true,
+  "tested": 1000
+ },
+ {
+  "n": 17,
+  "id": "frost-chequers",
+  "moves": 21,
+  "casual": 0.853,
+  "newcomer": 0.551,
+  "puzzler": 0.993,
+  "stars": [
+   7,
+   12
+  ],
+  "judges": 6,
+  "games": 76,
+  "kind": "frost",
+  "hand": false,
+  "gaps": false,
+  "tested": 1000
+ },
+ {
+  "n": 18,
+  "id": "stories-eggplant-reunion",
+  "moves": 17,
+  "casual": 0.82,
+  "newcomer": 0.617,
+  "puzzler": 0.958,
+  "stars": [
+   4,
+   5
+  ],
+  "judges": 5.75,
+  "games": 79,
+  "kind": "collect",
+  "hand": false,
   "gaps": true,
   "tested": 1000
  },
  {
   "n": 19,
-  "id": "frost-chequers",
-  "moves": 20,
-  "casual": 0.825,
-  "newcomer": 0.503,
-  "puzzler": 0.99,
+  "id": "water-jellyfish",
+  "moves": 22,
+  "casual": 0.824,
+  "newcomer": 0.495,
+  "puzzler": 0.983,
   "stars": [
    6,
    11
   ],
-  "judges": 6,
-  "games": 76,
+  "judges": 6.5,
+  "games": 74,
   "kind": "frost",
+  "hand": false,
   "gaps": false,
   "tested": 1000
  },
  {
   "n": 20,
-  "id": "kitchen-ladle",
-  "moves": 17,
-  "casual": 0.764,
-  "newcomer": 0.586,
-  "puzzler": 0.95,
+  "id": "animals-pig",
+  "moves": 16,
+  "casual": 0.749,
+  "newcomer": 0.469,
+  "puzzler": 0.932,
   "stars": [
-   3,
-   5
+   4,
+   7
   ],
-  "judges": 4.75,
-  "games": 80,
-  "kind": "collect",
+  "judges": 6.75,
+  "games": 75,
+  "kind": "collect+frost",
+  "hand": false,
   "gaps": true,
   "tested": 1000
  },
  {
   "n": 21,
-  "id": "split-butterfly",
-  "moves": 18,
-  "casual": 0.897,
-  "newcomer": 0.661,
-  "puzzler": 0.975,
+  "id": "hand-tickle-fingertips",
+  "moves": 16,
+  "casual": 0.921,
+  "newcomer": 0.693,
+  "puzzler": 0.966,
   "stars": [
-   6,
-   8
+   5,
+   7
   ],
-  "judges": 7,
-  "games": 76,
-  "kind": "collect+frost",
-  "gaps": true,
+  "judges": 6,
+  "games": 80,
+  "kind": "collect+hand",
+  "hand": true,
+  "gaps": false,
   "tested": 1000
  },
  {
   "n": 22,
-  "id": "garden-first-frost",
-  "moves": 18,
-  "casual": 0.846,
-  "newcomer": 0.65,
-  "puzzler": 0.981,
+  "id": "stories-cat-flap",
+  "moves": 13,
+  "casual": 0.885,
+  "newcomer": 0.676,
+  "puzzler": 0.992,
   "stars": [
-   6,
-   9
+   4,
+   6
   ],
-  "judges": 6.25,
-  "games": 74,
-  "kind": "frost",
+  "judges": 7.75,
+  "games": 84,
+  "kind": "collect+frost",
+  "hand": false,
   "gaps": true,
   "tested": 1000
  },
  {
   "n": 23,
+  "id": "hand-wiper-wiper",
+  "moves": 15,
+  "casual": 0.851,
+  "newcomer": 0.524,
+  "puzzler": 0.973,
+  "stars": [
+   5,
+   7
+  ],
+  "judges": 8,
+  "games": 80,
+  "kind": "frost",
+  "hand": true,
+  "gaps": false,
+  "tested": 1000
+ },
+ {
+  "n": 24,
   "id": "animals-moon-star",
   "moves": 19,
   "casual": 0.843,
@@ -387,334 +427,318 @@
   "judges": 6.25,
   "games": 81,
   "kind": "collect+frost",
+  "hand": false,
   "gaps": false,
-  "tested": 1000
- },
- {
-  "n": 24,
-  "id": "stories-island-hop",
-  "moves": 18,
-  "casual": 0.83,
-  "newcomer": 0.708,
-  "puzzler": 0.968,
-  "stars": [
-   4,
-   8
-  ],
-  "judges": 5.75,
-  "games": 83,
-  "kind": "collect",
-  "gaps": true,
   "tested": 1000
  },
  {
   "n": 25,
-  "id": "frost-staircase",
-  "moves": 22,
-  "casual": 0.831,
-  "newcomer": 0.567,
-  "puzzler": 0.983,
+  "id": "kitchen-chopsticks",
+  "moves": 16,
+  "casual": 0.828,
+  "newcomer": 0.689,
+  "puzzler": 0.977,
   "stars": [
-   7,
-   12
-  ],
-  "judges": 5.5,
-  "games": 71,
-  "kind": "frost",
-  "gaps": false,
-  "tested": 1000
- },
- {
-  "n": 26,
-  "id": "garden-topiary",
-  "moves": 19,
-  "casual": 0.821,
-  "newcomer": 0.645,
-  "puzzler": 0.988,
-  "stars": [
-   4,
+   3,
    7
   ],
-  "judges": 5,
-  "games": 78,
+  "judges": 6,
+  "games": 82,
   "kind": "collect",
+  "hand": false,
   "gaps": true,
   "tested": 1000
  },
  {
-  "n": 27,
-  "id": "animals-pig",
-  "moves": 17,
-  "casual": 0.786,
-  "newcomer": 0.523,
-  "puzzler": 0.954,
+  "n": 26,
+  "id": "hand-tickle-warm-bowl",
+  "moves": 14,
+  "casual": 0.841,
+  "newcomer": 0.49,
+  "puzzler": 0.946,
   "stars": [
-   5,
-   8
+   3,
+   5
   ],
-  "judges": 6.75,
+  "judges": 7.5,
+  "games": 82,
+  "kind": "collect+frost+hand",
+  "hand": true,
+  "gaps": false,
+  "tested": 1000
+ },
+ {
+  "n": 27,
+  "id": "split-rope-bridge",
+  "moves": 13,
+  "casual": 0.776,
+  "newcomer": 0.6,
+  "puzzler": 0.992,
+  "stars": [
+   4,
+   7
+  ],
+  "judges": 7,
   "games": 75,
-  "kind": "collect+frost",
+  "kind": "frost",
+  "hand": false,
   "gaps": true,
   "tested": 1000
  },
  {
   "n": 28,
-  "id": "water-jellyfish",
-  "moves": 21,
-  "casual": 0.78,
-  "newcomer": 0.449,
-  "puzzler": 0.977,
+  "id": "hand-wiper-snow-angel",
+  "moves": 19,
+  "casual": 0.793,
+  "newcomer": 0.489,
+  "puzzler": 0.973,
   "stars": [
-   5,
-   10
+   4,
+   7
   ],
-  "judges": 6.5,
-  "games": 74,
-  "kind": "frost",
+  "judges": 7.75,
+  "games": 83,
+  "kind": "collect+frost",
+  "hand": true,
   "gaps": false,
   "tested": 1000
  },
  {
   "n": 29,
-  "id": "frost-teacup",
-  "moves": 23,
-  "casual": 0.757,
-  "newcomer": 0.441,
-  "puzzler": 0.965,
+  "id": "garden-topiary",
+  "moves": 18,
+  "casual": 0.768,
+  "newcomer": 0.563,
+  "puzzler": 0.977,
   "stars": [
-   6,
-   11
+   3,
+   6
   ],
-  "judges": 5.75,
-  "games": 68,
-  "kind": "collect+frost",
-  "gaps": false,
+  "judges": 5,
+  "games": 78,
+  "kind": "collect",
+  "hand": false,
+  "gaps": true,
   "tested": 1000
  },
  {
   "n": 30,
-  "id": "stories-three-little-rooms",
-  "moves": 13,
-  "casual": 0.771,
-  "newcomer": 0.631,
-  "puzzler": 0.969,
-  "stars": [
-   2,
-   5
-  ],
-  "judges": 6.25,
-  "games": 80,
-  "kind": "collect",
-  "gaps": true,
-  "tested": 1000
- },
- {
-  "n": 31,
-  "id": "kitchen-window-herbs",
-  "moves": 18,
-  "casual": 0.848,
-  "newcomer": 0.621,
-  "puzzler": 0.973,
-  "stars": [
-   5,
-   8
-  ],
-  "judges": 5.75,
-  "games": 81,
-  "kind": "collect+frost",
-  "gaps": true,
-  "tested": 1000
- },
- {
-  "n": 32,
-  "id": "garden-soft-rain",
-  "moves": 22,
-  "casual": 0.812,
-  "newcomer": 0.513,
-  "puzzler": 0.981,
-  "stars": [
-   6,
-   12
-  ],
-  "judges": 5.5,
-  "games": 72,
-  "kind": "frost",
-  "gaps": false,
-  "tested": 1000
- },
- {
-  "n": 33,
-  "id": "frost-snow-hare",
-  "moves": 20,
-  "casual": 0.786,
-  "newcomer": 0.505,
-  "puzzler": 0.983,
-  "stars": [
-   4,
-   9
-  ],
-  "judges": 7,
-  "games": 79,
-  "kind": "collect+frost",
-  "gaps": true,
-  "tested": 1000
- },
- {
-  "n": 34,
-  "id": "split-market-stalls",
-  "moves": 18,
-  "casual": 0.805,
-  "newcomer": 0.677,
-  "puzzler": 0.975,
-  "stars": [
-   3,
-   7
-  ],
-  "judges": 4.25,
-  "games": 86,
-  "kind": "collect",
-  "gaps": true,
-  "tested": 1000
- },
- {
-  "n": 35,
-  "id": "stories-rare-mushroom",
-  "moves": 18,
-  "casual": 0.759,
-  "newcomer": 0.429,
-  "puzzler": 0.979,
-  "stars": [
-   4,
-   9
-  ],
-  "judges": 6.5,
-  "games": 72,
-  "kind": "collect+frost",
-  "gaps": false,
-  "tested": 1000
- },
- {
-  "n": 36,
-  "id": "frost-snowy-roof",
-  "moves": 23,
-  "casual": 0.755,
-  "newcomer": 0.459,
-  "puzzler": 0.944,
-  "stars": [
-   6,
-   10
-  ],
-  "judges": 5.75,
-  "games": 71,
-  "kind": "frost",
-  "gaps": true,
-  "tested": 1000
- },
- {
-  "n": 37,
-  "id": "expert-chequered-cloth",
-  "moves": 22,
-  "casual": 0.748,
-  "newcomer": 0.52,
-  "puzzler": 0.969,
-  "stars": [
-   3,
-   9
-  ],
-  "judges": 8,
-  "games": 85,
-  "kind": "collect+frost",
-  "gaps": false,
-  "tested": 1000
- },
- {
-  "n": 38,
-  "id": "kitchen-chopsticks",
-  "moves": 15,
-  "casual": 0.759,
-  "newcomer": 0.615,
-  "puzzler": 0.963,
-  "stars": [
-   2,
-   6
-  ],
-  "judges": 6,
-  "games": 82,
-  "kind": "collect",
-  "gaps": true,
-  "tested": 1000
- },
- {
-  "n": 39,
-  "id": "expert-snail-shell",
-  "moves": 22,
-  "casual": 0.703,
-  "newcomer": 0.524,
-  "puzzler": 0.984,
-  "stars": [
-   2,
-   8
-  ],
-  "judges": 6,
-  "games": 87,
-  "kind": "collect+frost",
-  "gaps": false,
-  "tested": 1000
- },
- {
-  "n": 40,
-  "id": "water-whale",
+  "id": "frost-snail",
   "moves": 21,
-  "casual": 0.641,
-  "newcomer": 0.315,
-  "puzzler": 0.949,
+  "casual": 0.704,
+  "newcomer": 0.389,
+  "puzzler": 0.94,
   "stars": [
-   2,
+   4,
    9
   ],
   "judges": 6,
   "games": 70,
   "kind": "frost",
+  "hand": false,
+  "gaps": false,
+  "tested": 1000
+ },
+ {
+  "n": 31,
+  "id": "stories-chimney-climb",
+  "moves": 19,
+  "casual": 0.837,
+  "newcomer": 0.55,
+  "puzzler": 0.975,
+  "stars": [
+   5,
+   9
+  ],
+  "judges": 7,
+  "games": 79,
+  "kind": "collect+frost",
+  "hand": false,
+  "gaps": true,
+  "tested": 1000
+ },
+ {
+  "n": 32,
+  "id": "hand-stories-piano",
+  "moves": 23,
+  "casual": 0.802,
+  "newcomer": 0.323,
+  "puzzler": 0.915,
+  "stars": [
+   6,
+   7
+  ],
+  "judges": 7,
+  "games": 73,
+  "kind": "frost+hand",
+  "hand": true,
+  "gaps": false,
+  "tested": 1000
+ },
+ {
+  "n": 33,
+  "id": "kitchen-ladle",
+  "moves": 18,
+  "casual": 0.828,
+  "newcomer": 0.665,
+  "puzzler": 0.97,
+  "stars": [
+   4,
+   6
+  ],
+  "judges": 4.75,
+  "games": 80,
+  "kind": "collect",
+  "hand": false,
+  "gaps": true,
+  "tested": 1000
+ },
+ {
+  "n": 34,
+  "id": "hand-stories-teacup",
+  "moves": 13,
+  "casual": 0.799,
+  "newcomer": 0.595,
+  "puzzler": 0.99,
+  "stars": [
+   4,
+   7
+  ],
+  "judges": 7.25,
+  "games": 75,
+  "kind": "frost",
+  "hand": true,
+  "gaps": false,
+  "tested": 1000
+ },
+ {
+  "n": 35,
+  "id": "stories-night-boat-crossing",
+  "moves": 16,
+  "casual": 0.798,
+  "newcomer": 0.624,
+  "puzzler": 0.97,
+  "stars": [
+   3,
+   6
+  ],
+  "judges": 6.25,
+  "games": 84,
+  "kind": "collect",
+  "hand": false,
+  "gaps": true,
+  "tested": 1000
+ },
+ {
+  "n": 36,
+  "id": "hand-wiper-patchwork",
+  "moves": 16,
+  "casual": 0.788,
+  "newcomer": 0.41,
+  "puzzler": 0.944,
+  "stars": [
+   3,
+   5
+  ],
+  "judges": 7.75,
+  "games": 82,
+  "kind": "collect+frost",
+  "hand": true,
+  "gaps": false,
+  "tested": 1000
+ },
+ {
+  "n": 37,
+  "id": "garden-snowman",
+  "moves": 24,
+  "casual": 0.746,
+  "newcomer": 0.393,
+  "puzzler": 0.982,
+  "stars": [
+   5,
+   12
+  ],
+  "judges": 6,
+  "games": 70,
+  "kind": "frost",
+  "hand": false,
+  "gaps": true,
+  "tested": 1000
+ },
+ {
+  "n": 38,
+  "id": "hand-stories-pond",
+  "moves": 11,
+  "casual": 0.768,
+  "newcomer": 0.578,
+  "puzzler": 0.971,
+  "stars": [
+   2,
+   4
+  ],
+  "judges": 6.75,
+  "games": 84,
+  "kind": "collect+frost",
+  "hand": true,
+  "gaps": false,
+  "tested": 1000
+ },
+ {
+  "n": 39,
+  "id": "kitchen-bamboo-mat",
+  "moves": 20,
+  "casual": 0.71,
+  "newcomer": 0.535,
+  "puzzler": 0.97,
+  "stars": [
+   2,
+   7
+  ],
+  "judges": 4.75,
+  "games": 79,
+  "kind": "collect",
+  "hand": false,
+  "gaps": true,
+  "tested": 1000
+ },
+ {
+  "n": 40,
+  "id": "expert-garden-wall",
+  "moves": 20,
+  "casual": 0.636,
+  "newcomer": 0.423,
+  "puzzler": 0.96,
+  "stars": [
+   1,
+   7
+  ],
+  "judges": 6.75,
+  "games": 84,
+  "kind": "collect+frost",
+  "hand": false,
   "gaps": false,
   "tested": 1000
  },
  {
   "n": 41,
-  "id": "stories-chimney-climb",
-  "moves": 18,
-  "casual": 0.796,
-  "newcomer": 0.5,
-  "puzzler": 0.967,
+  "id": "hand-stories-globe",
+  "moves": 22,
+  "casual": 0.807,
+  "newcomer": 0.493,
+  "puzzler": 0.911,
   "stars": [
-   4,
+   6,
    8
   ],
-  "judges": 7,
-  "games": 79,
-  "kind": "collect+frost",
+  "judges": 6.25,
+  "games": 70,
+  "kind": "collect+frost+hand",
+  "hand": true,
   "gaps": true,
   "tested": 1000
  },
  {
   "n": 42,
-  "id": "garden-autumn-basket",
-  "moves": 20,
-  "casual": 0.759,
-  "newcomer": 0.575,
-  "puzzler": 0.992,
-  "stars": [
-   3,
-   7
-  ],
-  "judges": 5,
-  "games": 84,
-  "kind": "collect",
-  "gaps": true,
-  "tested": 1000
- },
- {
-  "n": 43,
   "id": "frost-tramlines",
   "moves": 23,
   "casual": 0.75,
@@ -727,40 +751,61 @@
   "judges": 6,
   "games": 74,
   "kind": "frost",
+  "hand": false,
   "gaps": false,
   "tested": 1000
  },
  {
+  "n": 43,
+  "id": "stories-island-hop",
+  "moves": 17,
+  "casual": 0.782,
+  "newcomer": 0.64,
+  "puzzler": 0.953,
+  "stars": [
+   3,
+   7
+  ],
+  "judges": 5.75,
+  "games": 83,
+  "kind": "collect",
+  "hand": false,
+  "gaps": true,
+  "tested": 1000
+ },
+ {
   "n": 44,
-  "id": "expert-garden-wall",
+  "id": "expert-chequered-cloth",
   "moves": 22,
-  "casual": 0.739,
-  "newcomer": 0.543,
-  "puzzler": 0.979,
+  "casual": 0.748,
+  "newcomer": 0.52,
+  "puzzler": 0.969,
   "stars": [
    3,
    9
   ],
-  "judges": 6.75,
-  "games": 84,
+  "judges": 8,
+  "games": 85,
   "kind": "collect+frost",
+  "hand": false,
   "gaps": false,
   "tested": 1000
  },
  {
   "n": 45,
-  "id": "stories-night-boat-crossing",
-  "moves": 15,
-  "casual": 0.726,
-  "newcomer": 0.543,
-  "puzzler": 0.95,
+  "id": "frost-snow-hare",
+  "moves": 19,
+  "casual": 0.741,
+  "newcomer": 0.455,
+  "puzzler": 0.98,
   "stars": [
-   2,
-   5
+   3,
+   8
   ],
-  "judges": 6.25,
-  "games": 84,
-  "kind": "collect",
+  "judges": 7,
+  "games": 79,
+  "kind": "collect+frost",
+  "hand": false,
   "gaps": true,
   "tested": 1000
  },
@@ -778,96 +823,30 @@
   "judges": 6,
   "games": 70,
   "kind": "frost",
+  "hand": false,
   "gaps": false,
   "tested": 1000
  },
  {
   "n": 47,
-  "id": "garden-snowman",
-  "moves": 22,
-  "casual": 0.673,
-  "newcomer": 0.328,
-  "puzzler": 0.966,
+  "id": "hand-tickle-bunk",
+  "moves": 11,
+  "casual": 0.765,
+  "newcomer": 0.473,
+  "puzzler": 0.877,
   "stars": [
-   3,
-   10
+   1,
+   2
   ],
-  "judges": 6,
-  "games": 70,
-  "kind": "frost",
+  "judges": 6.5,
+  "games": 80,
+  "kind": "collect+hand",
+  "hand": true,
   "gaps": true,
   "tested": 1000
  },
  {
   "n": 48,
-  "id": "expert-tea-table",
-  "moves": 22,
-  "casual": 0.655,
-  "newcomer": 0.4,
-  "puzzler": 0.953,
-  "stars": [
-   2,
-   8
-  ],
-  "judges": 6.75,
-  "games": 82,
-  "kind": "collect+frost",
-  "gaps": false,
-  "tested": 1000
- },
- {
-  "n": 49,
-  "id": "kitchen-bamboo-mat",
-  "moves": 20,
-  "casual": 0.71,
-  "newcomer": 0.535,
-  "puzzler": 0.97,
-  "stars": [
-   2,
-   7
-  ],
-  "judges": 4.75,
-  "games": 79,
-  "kind": "collect",
-  "gaps": true,
-  "tested": 1000
- },
- {
-  "n": 50,
-  "id": "expert-sleepy-tortoise",
-  "moves": 23,
-  "casual": 0.611,
-  "newcomer": 0.415,
-  "puzzler": 0.979,
-  "stars": [
-   1,
-   8
-  ],
-  "judges": 6.5,
-  "games": 87,
-  "kind": "collect+frost",
-  "gaps": false,
-  "tested": 1000
- },
- {
-  "n": 51,
-  "id": "animals-smile",
-  "moves": 27,
-  "casual": 0.737,
-  "newcomer": 0.498,
-  "puzzler": 0.974,
-  "stars": [
-   6,
-   14
-  ],
-  "judges": 5.75,
-  "games": 74,
-  "kind": "frost",
-  "gaps": true,
-  "tested": 1000
- },
- {
-  "n": 52,
   "id": "expert-snowy-cat",
   "moves": 22,
   "casual": 0.694,
@@ -880,79 +859,12 @@
   "judges": 7.75,
   "games": 84,
   "kind": "collect+frost",
+  "hand": false,
   "gaps": false,
   "tested": 1000
  },
  {
-  "n": 53,
-  "id": "stories-open-door",
-  "moves": 14,
-  "casual": 0.669,
-  "newcomer": 0.488,
-  "puzzler": 0.949,
-  "stars": [
-   1,
-   5
-  ],
-  "judges": 4.75,
-  "games": 88,
-  "kind": "collect",
-  "gaps": true,
-  "tested": 1000
- },
- {
-  "n": 54,
-  "id": "expert-pagoda",
-  "moves": 25,
-  "casual": 0.687,
-  "newcomer": 0.496,
-  "puzzler": 0.978,
-  "stars": [
-   2,
-   9
-  ],
-  "judges": 7.25,
-  "games": 88,
-  "kind": "collect+frost",
-  "gaps": false,
-  "tested": 1000
- },
- {
-  "n": 55,
-  "id": "frost-river-stones",
-  "moves": 25,
-  "casual": 0.665,
-  "newcomer": 0.405,
-  "puzzler": 0.963,
-  "stars": [
-   4,
-   11
-  ],
-  "judges": 6.5,
-  "games": 76,
-  "kind": "frost",
-  "gaps": false,
-  "tested": 1000
- },
- {
-  "n": 56,
-  "id": "expert-moth-window",
-  "moves": 24,
-  "casual": 0.64,
-  "newcomer": 0.472,
-  "puzzler": 0.976,
-  "stars": [
-   1,
-   8
-  ],
-  "judges": 5.5,
-  "games": 88,
-  "kind": "collect+frost",
-  "gaps": true,
-  "tested": 1000
- },
- {
-  "n": 57,
+  "n": 49,
   "id": "kitchen-teapot",
   "moves": 20,
   "casual": 0.642,
@@ -965,23 +877,169 @@
   "judges": 5.25,
   "games": 75,
   "kind": "collect",
+  "hand": false,
+  "gaps": true,
+  "tested": 1000
+ },
+ {
+  "n": 50,
+  "id": "frost-river-stones",
+  "moves": 23,
+  "casual": 0.588,
+  "newcomer": 0.315,
+  "puzzler": 0.945,
+  "stars": [
+   2,
+   9
+  ],
+  "judges": 6.5,
+  "games": 76,
+  "kind": "frost",
+  "hand": false,
+  "gaps": false,
+  "tested": 1000
+ },
+ {
+  "n": 51,
+  "id": "hand-wiper-one-finger",
+  "moves": 16,
+  "casual": 0.751,
+  "newcomer": 0.518,
+  "puzzler": 0.946,
+  "stars": [
+   3,
+   5
+  ],
+  "judges": 8.25,
+  "games": 77,
+  "kind": "collect+frost",
+  "hand": true,
+  "gaps": true,
+  "tested": 1000
+ },
+ {
+  "n": 52,
+  "id": "expert-tea-table",
+  "moves": 23,
+  "casual": 0.705,
+  "newcomer": 0.474,
+  "puzzler": 0.967,
+  "stars": [
+   3,
+   9
+  ],
+  "judges": 6.75,
+  "games": 82,
+  "kind": "collect+frost",
+  "hand": false,
+  "gaps": false,
+  "tested": 1000
+ },
+ {
+  "n": 53,
+  "id": "garden-autumn-basket",
+  "moves": 19,
+  "casual": 0.679,
+  "newcomer": 0.5,
+  "puzzler": 0.982,
+  "stars": [
+   2,
+   6
+  ],
+  "judges": 5,
+  "games": 84,
+  "kind": "collect",
+  "hand": false,
+  "gaps": true,
+  "tested": 1000
+ },
+ {
+  "n": 54,
+  "id": "expert-sleepy-tortoise",
+  "moves": 24,
+  "casual": 0.675,
+  "newcomer": 0.472,
+  "puzzler": 0.99,
+  "stars": [
+   2,
+   9
+  ],
+  "judges": 6.5,
+  "games": 87,
+  "kind": "collect+frost",
+  "hand": false,
+  "gaps": false,
+  "tested": 1000
+ },
+ {
+  "n": 55,
+  "id": "animals-smile",
+  "moves": 24,
+  "casual": 0.645,
+  "newcomer": 0.389,
+  "puzzler": 0.955,
+  "stars": [
+   3,
+   11
+  ],
+  "judges": 5.75,
+  "games": 74,
+  "kind": "frost",
+  "hand": false,
+  "gaps": true,
+  "tested": 1000
+ },
+ {
+  "n": 56,
+  "id": "hand-stories-moon",
+  "moves": 12,
+  "casual": 0.668,
+  "newcomer": 0.48,
+  "puzzler": 0.961,
+  "stars": [
+   1,
+   5
+  ],
+  "judges": 7.25,
+  "games": 78,
+  "kind": "collect+frost",
+  "hand": true,
+  "gaps": false,
+  "tested": 1000
+ },
+ {
+  "n": 57,
+  "id": "stories-open-door",
+  "moves": 14,
+  "casual": 0.669,
+  "newcomer": 0.488,
+  "puzzler": 0.949,
+  "stars": [
+   1,
+   5
+  ],
+  "judges": 4.75,
+  "games": 88,
+  "kind": "collect",
+  "hand": false,
   "gaps": true,
   "tested": 1000
  },
  {
   "n": 58,
-  "id": "expert-folding-fan",
-  "moves": 26,
-  "casual": 0.597,
-  "newcomer": 0.402,
-  "puzzler": 0.966,
+  "id": "expert-pagoda",
+  "moves": 24,
+  "casual": 0.628,
+  "newcomer": 0.429,
+  "puzzler": 0.973,
   "stars": [
    1,
-   9
+   8
   ],
-  "judges": 6.25,
-  "games": 83,
+  "judges": 7.25,
+  "games": 88,
   "kind": "collect+frost",
+  "hand": false,
   "gaps": false,
   "tested": 1000
  },
@@ -999,6 +1057,7 @@
   "judges": 5.75,
   "games": 72,
   "kind": "frost",
+  "hand": false,
   "gaps": false,
   "tested": 1000
  },
@@ -1016,6 +1075,7 @@
   "judges": 7,
   "games": 81,
   "kind": "collect+frost",
+  "hand": false,
   "gaps": true,
   "tested": 1000
  }

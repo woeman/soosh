@@ -695,6 +695,210 @@
   "s": 5,
   "why": "Symmetrical and tidy, but more a window than a harbour."
  },
+ "hand-contest-1": {
+  "s": 3,
+  "why": "Only a hand on a plain board; name fits"
+ },
+ "hand-contest-2": {
+  "s": 5,
+  "why": "Two tidy frosty banks, no real picture"
+ },
+ "hand-contest-3": {
+  "s": 3,
+  "why": "Garnish and frost jumble; armrest does not show"
+ },
+ "hand-stories-teacup": {
+  "s": 9,
+  "why": "Cup, handle and reaching hand tell one sweet story"
+ },
+ "hand-stories-shelf": {
+  "s": 4,
+  "why": "Garnish line suggests a plank, only just"
+ },
+ "hand-stories-pond": {
+  "s": 7,
+  "why": "Arm over the bank, ragged pond below; charming"
+ },
+ "hand-stories-curtain": {
+  "s": 6,
+  "why": "Solid icy half suggests a curtain; tidy and simple"
+ },
+ "hand-stories-snooze": {
+  "s": 7,
+  "why": "Rounded clock under a sleepy hand; excellent name"
+ },
+ "hand-stories-pillow": {
+  "s": 6,
+  "why": "Plump square pillow, simple but well suited"
+ },
+ "hand-stories-blanket": {
+  "s": 6,
+  "why": "Blanket band across the wrist reads once named"
+ },
+ "hand-stories-cat": {
+  "s": 6,
+  "why": "Ears and head show faintly; lovely name helps"
+ },
+ "hand-stories-doorway": {
+  "s": 4,
+  "why": "Small gap cluster is no wall; doorway is weak"
+ },
+ "hand-stories-piano": {
+  "s": 8,
+  "why": "Evenly spaced keys under a playing hand; delightful"
+ },
+ "hand-stories-moon": {
+  "s": 9,
+  "why": "Bold crescent hangs from his fingers; handsome picture"
+ },
+ "hand-stories-tin": {
+  "s": 5,
+  "why": "Narrow neck half reads; arm inside is funny"
+ },
+ "hand-stories-lantern": {
+  "s": 6,
+  "why": "Tapered lantern with bright heart, somewhat cluttered"
+ },
+ "hand-stories-jar": {
+  "s": 6,
+  "why": "Tall narrow board and deep arm sell the jar"
+ },
+ "hand-stories-globe": {
+  "s": 8,
+  "why": "Round globe with snow drift; clear and pretty"
+ },
+ "hand-stories-mitten": {
+  "s": 7,
+  "why": "Thumb and mitten emerge beside a bare hand; sweet"
+ },
+ "hand-tickle-fingertips": {
+  "s": 3,
+  "why": "Plain board; short hand and honest name"
+ },
+ "hand-tickle-roll-over": {
+  "s": 5,
+  "why": "Neat frosty shelf beside him, nothing more"
+ },
+ "hand-tickle-wall-nap": {
+  "s": 4,
+  "why": "Snug against the wall; cute name, plain board"
+ },
+ "hand-tickle-one-knuckle": {
+  "s": 6,
+  "why": "Peeping fingers on a small board are quietly funny"
+ },
+ "hand-tickle-warm-bowl": {
+  "s": 7,
+  "why": "Rounded bowl beneath dipping fingers reads clearly"
+ },
+ "hand-tickle-keyhole": {
+  "s": 4,
+  "why": "Narrow waist hides among garnish; not quite a keyhole"
+ },
+ "hand-tickle-chimney": {
+  "s": 5,
+  "why": "Flue gaps frame the arm, garnish muddies it"
+ },
+ "hand-tickle-doughnut": {
+  "s": 3,
+  "why": "Two-cell hole makes no doughnut; name overpromises"
+ },
+ "hand-tickle-lighthouse": {
+  "s": 5,
+  "why": "Tall board suggests a tower, but no light"
+ },
+ "hand-tickle-bunk": {
+  "s": 4,
+  "why": "Small square and dangling hand; bunk is only implied"
+ },
+ "hand-tickle-low-loft": {
+  "s": 4,
+  "why": "Low wide attic suits the name, otherwise plain"
+ },
+ "hand-tickle-warm-spot": {
+  "s": 5,
+  "why": "Hidden frosty column is witty more than pretty"
+ },
+ "hand-tickle-see-saw": {
+  "s": 4,
+  "why": "Two small patches and stray gaps; no see-saw"
+ },
+ "hand-tickle-long-walk": {
+  "s": 4,
+  "why": "Small far patch, amusing journey, no picture"
+ },
+ "hand-tickle-empty-pillow": {
+  "s": 3,
+  "why": "Garnish corner looks cluttered, not like a pillow"
+ },
+ "hand-tickle-stairs": {
+  "s": 5,
+  "why": "Staircase is real, though garnish competes with it"
+ },
+ "hand-wiper-wiper": {
+  "s": 8,
+  "why": "Clean pane beside him; joke and name match perfectly"
+ },
+ "hand-wiper-cold-pillow": {
+  "s": 6,
+  "why": "One neat cold patch; the joke is relatable"
+ },
+ "hand-wiper-budge-up": {
+  "s": 4,
+  "why": "Small board, big arm; amusing but bare"
+ },
+ "hand-wiper-wash-dry": {
+  "s": 5,
+  "why": "Two opposite patches explain the chore, not a picture"
+ },
+ "hand-wiper-dusty-shelf": {
+  "s": 6,
+  "why": "Low shelf and frosty top row suit the name"
+ },
+ "hand-wiper-parking-bay": {
+  "s": 3,
+  "why": "Loose garnish, no visible parking bay"
+ },
+ "hand-wiper-ironing": {
+  "s": 4,
+  "why": "Four creases look like stray little blocks"
+ },
+ "hand-wiper-under-him": {
+  "s": 5,
+  "why": "Funny question, but the frost is mostly concealed"
+ },
+ "hand-wiper-tiptoe-line": {
+  "s": 5,
+  "why": "Neat band level with his fingers, but plain"
+ },
+ "hand-wiper-snow-angel": {
+  "s": 8,
+  "why": "Balanced wings around him; pretty, slightly abstract"
+ },
+ "hand-wiper-long-way": {
+  "s": 3,
+  "why": "Far block of frost; no cupboard to see"
+ },
+ "hand-wiper-one-finger": {
+  "s": 8,
+  "why": "Little fingers on an icy ledge; elegant and funny"
+ },
+ "hand-wiper-last-wall": {
+  "s": 5,
+  "why": "Two frosty walls look balanced but plain"
+ },
+ "hand-wiper-four-panes": {
+  "s": 6,
+  "why": "Four panes nearly read; missing cross weakens it"
+ },
+ "hand-wiper-patchwork": {
+  "s": 8,
+  "why": "Chequered blanket is handsome and rightly named"
+ },
+ "hand-wiper-wipe-wave": {
+  "s": 4,
+  "why": "Same plain corner block, though the name charms"
+ },
  "_notes": [
   "Single bold silhouettes on a clean board read best; mask pictures often drown in garnish.",
   "Pick one each: Good morning over Little smile, Bath duck over Duckling, tall garden Snowman over frost Snowman, Snowy cat over other round faces.",

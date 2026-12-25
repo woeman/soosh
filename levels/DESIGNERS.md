@@ -14,7 +14,11 @@ A level is JSON:
 - Veg: 0 cucumber, 1 carrot, 2 avocado, 3 radish, 4 shiitake, 5 lemon, 6 eggplant. `types` picks 4 to 7 of them. Four is very cascade-happy, five is lively, six is slow and tight, seven is a slog. Vary which veg appear, not only the first five.
 - `mask`: `.` is a cell, space is a gap (drawn as a small garnish on the wood). At least 34 cells. Pieces fall straight down and pass through gaps.
 - `frost`: `1` or `2` layers. Freeing a piece on a frosted cell takes off one layer. Frost does not move.
-- `goal`: `collect` (up to 3 kinds), `frost`, `score`, or a mix. At most 3 goals in all. Score is the dullest goal, so use it rarely.
+- `hand`: `{ "x": 3, "reach": 4 }`, at most one. The sleeping chef's hand, always two columns wide, lies on the board from the top edge. `x` is its left column (0 to w-2), `reach` the rows it covers (1 to h-2; 2 to 5 is best). Veg under it can't be swapped or matched, and specials pass over them. Any match touching it tickles him, but only the first clear after a swap counts, and he moves one step at most:
+  - More cleared cells beside one side of the hand than the other: he rolls one column away from the tickle.
+  - Fingertips (the two cells just below), both sides equally, or no room to roll: he pulls back one row. At reach 0 he is gone.
+  - Each cell he newly rolls onto loses one layer of frost. Pulling back melts nothing.
+- `goal`: `collect` (up to 3 kinds), `frost`, `hand` (send the hand away: `"hand": true`), `score`, or a mix. At most 3 goals in all. Score is the dullest goal, so use it rarely.
 - No move counts. The pipeline measures those.
 
 What makes a level great here:
