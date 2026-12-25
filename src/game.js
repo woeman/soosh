@@ -1,6 +1,6 @@
 /* ===== The game: screens, play, animation, sound, music slots, watch-me-play ===== */
 (() => {
-  const { Game, LEVELS, TYPES, SP } = Logic;
+  const { Game, LEVELS, CHAPTERS, TYPES, SP } = Logic;
   const $ = s => document.querySelector(s);
   const cv = $('#cv'), ctx = cv.getContext('2d');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -12,6 +12,16 @@
   const SAVE_KEY = 'soosh-v1';
   let save = { stars: [], sfx: true, mus: true, live: true, last: 0 };
   try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) {}
+  // Stars follow each level's id, so they survive when levels are added or put in a new order.
+  // Saves from before ids existed belong to the first 12 levels.
+  (() => {
+    const ids = LEVELS.map(l => l.id), had = save.ids || [...Array(12)].map((_, i) => 'original-' + (i + 1));
+    if (had.join() === ids.join()) return;
+    const kept = save.kept || {}; // stars from levels that are not in the game just now
+    had.forEach((id, i) => { if (save.stars[i]) kept[id] = Math.max(kept[id] || 0, save.stars[i]); });
+    save.last = Math.max(0, ids.indexOf(had[save.last]));
+    save.stars = ids.map(id => kept[id] || 0); save.kept = kept; save.ids = ids;
+  })();
   const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 
   // ---------- sound (made in code) ----------
@@ -297,7 +307,7 @@
   // ---------- level flow ----------
   function startLevel(i, opts = {}) {
     levelIdx = clamp(i, 0, LEVELS.length - 1);
-    save.last = levelIdx; persist();
+    if (!demo) { save.last = levelIdx; persist(); } // the title's own demo doesn't move your place
     game = new Game(LEVELS[levelIdx]);
     goalShown = new Array(TYPES.length).fill(0); pendingGoal = new Array(TYPES.length).fill(0);
     shownScore = 0; scoreTween = null; sel = -1; hintCells = null; busy = false;
@@ -391,7 +401,7 @@
       const s = document.createElement('span'); s.textContent = gl.kind === 'score' ? shortNum(gl.need) : gl.need; d.append(s); g.append(d);
     });
     wrap.append(g);
-    const m = document.createElement('p'); m.className = 'note'; m.textContent = game.movesLeft + ' moves'; wrap.append(m);
+    const m = document.createElement('p'); m.className = 'note'; m.textContent = LEVELS[levelIdx].name + ' · ' + game.movesLeft + ' moves'; wrap.append(m);
     return card(wrap, [{ label: 'Go', v: 1 }], { auto: watching ? 1400 : 0, tapClose: true });
   }
   function tipCard() {
@@ -554,9 +564,7 @@
   }
   async function winFlow() {
     busy = true;
-    const movesAtWin = game.movesLeft, total = LEVELS[levelIdx].moves;
-    const frac = movesAtWin / total;
-    const stars = frac >= 0.35 ? 3 : frac >= 0.15 ? 2 : 1;
+    const [two, three] = LEVELS[levelIdx].stars, stars = game.movesLeft >= three ? 3 : game.movesLeft >= two ? 2 : 1;
     Sfx.win(); Music.sting('win');
     popups.push({ x: W / 2, y: by0 + bh / 2, text: 'All free!', life: 0, big: true, banner: true });
     await wait(1.0);
@@ -709,17 +717,21 @@
   function firstUnfinished() { for (let i = 0; i < LEVELS.length; i++) if (!save.stars[i]) return i; return save.last || 0; }
   function openLevels() {
     const g = $('#levelGrid'); g.innerHTML = '';
+    const per = Math.ceil(LEVELS.length / CHAPTERS.length), next = firstUnfinished();
     LEVELS.forEach((lv, i) => {
-      const b = document.createElement('button'); b.className = 'lvl';
+      if (i % per === 0) { const h = document.createElement('h3'); h.textContent = CHAPTERS[i / per]; g.append(h); }
+      const b = document.createElement('button'); b.className = 'lvl' + (i === next ? ' next' : '');
       const st = save.stars[i] || 0;
       b.innerHTML = `${i + 1}<small>${'★'.repeat(st)}</small>`;
+      b.setAttribute('aria-label', `Level ${i + 1}, ${lv.name}, ${st} of 3 stars`);
       const goal = lv.goal.collect ? +Object.keys(lv.goal.collect)[0] : null;
-      if (goal != null) b.append(icon(goal, 'scared', 52));
+      if (goal != null) b.append(icon(goal, 'scared', 52)); else if (lv.goal.frost) { const c = frostIcon(52); c.className = 'ice'; b.append(c); }
       b.onclick = () => { demo = false; setWatching(false); enterLevel(i); };
       g.append(b);
     });
     mode = mode === 'pause' ? 'pause' : 'title';
     showScreen('levels');
+    g.querySelector('.next').scrollIntoView({ block: 'center' });
   }
   function openSettings() {
     $('#liveOn').checked = save.live; $('#sfxOn').checked = save.sfx; $('#musOn').checked = save.mus;

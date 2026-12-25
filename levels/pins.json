@@ -1,0 +1,17 @@
+{
+  "_help": "slot: level number to id. never: ids to leave out. oneOf: look-alikes, at most one of each group is used. names: better names.",
+  "slot": {},
+  "never": ["split-snail", "stories-conga-line"],
+  "oneOf": [
+    ["gentle-frost-smile", "animals-smile"],
+    ["frost-snowman", "garden-snowman"],
+    ["gentle-frost-duck", "water-duckling"],
+    ["gentle-frost-mushroom", "stories-rare-mushroom"],
+    ["frost-icicles", "garden-icicles", "sizes-icicle"],
+    ["frost-snail", "expert-snail-shell", "animals-snail"],
+    ["expert-stepping-stones", "frost-river-stones", "water-stepping-stones", "garden-stepping-stones"],
+    ["expert-hourglass", "garden-narrow-gate", "split-hourglass", "water-two-ponds"],
+    ["frost-lantern", "kitchen-lantern"]
+  ],
+  "names": { "garden-first-frost": "Frosty frame" }
+}

@@ -56,7 +56,8 @@ index.html        the whole game in one page (built from src/)
 build.mjs         puts src/ together into index.html: node build.mjs
 src/shell.html    the page: screens, buttons, HUD
 src/style.css     the look of the menus and HUD
-src/logic.js      board rules and levels (no drawing)
+src/logic.js      board rules (no drawing)
+src/levels.js     the 60 levels, written by levels/pick.mjs
 src/art.js        every picture, drawn in code: veg, faces, board, knife, frost
 src/game.js       play, animation, sound effects, music slots, watch mode, keys
 src/kitchen.js    the 3D chef and kitchen: models, lights, steam, snow, poses
@@ -65,14 +66,16 @@ models/           chef, kitchen props and textures
 vendor/           three.js 0.170 and its loaders (MIT licence)
 music/            tracks from Cadence
 manifest.webmanifest, icons/   what a phone needs to install the game
-tests/bot.mjs     plays all 12 levels with the bot and checks the rules hold
+tests/bot.mjs     plays every level with the bot and checks the rules hold
+tests/levels.mjs  checks the levels are well formed, winnable and fair
+levels/           the level factory: candidates, pretend players, judges' scores (see levels/README.md)
 tests/play.mjs    opens the page (give it the address) in a headless browser and takes screenshots
 tests/icons.mjs   draws the app icons from src/art.js
 docs/             screenshots
 BRIEF.md          design brief
 ```
 
-To change the game, edit the files in `src/` and run `node build.mjs`. To check the rules and level balance: `node tests/bot.mjs 40`.
+To change the game, edit the files in `src/` and run `node build.mjs`. To check the rules and level balance: `node tests/bot.mjs 40` and `node tests/levels.mjs`. To make or reorder levels, see `levels/README.md`.
 
 The veg, board and menus are drawn in code. The chef and the kitchen props are 3D models made for this game with Meshy, then shrunk for phones (meshopt and WebP). The chef's face is one picture with four expressions, `models/chef-face.webp`, which `src/kitchen.js` projects onto his head. The characters, names and setting are original.
 

@@ -1,0 +1,705 @@
+{
+ "animals-eyes-shut": {
+  "s": 2,
+  "why": "Thirty-two moves chasing thin eyelids; sleepy in the wrong way."
+ },
+ "animals-fox": {
+  "s": 7,
+  "why": "Chunky frost patch, carrots flow, ends without a hunt."
+ },
+ "animals-ladybird": {
+  "s": 7,
+  "why": "Four fat spots and quick radishes; brisk and cheerful."
+ },
+ "animals-moon-star": {
+  "s": 6,
+  "why": "Two clear targets, though the crescent edge drags a little."
+ },
+ "animals-octopus": {
+  "s": 5,
+  "why": "Quick enough, but arms in bottom corners get fiddly."
+ },
+ "animals-panda": {
+  "s": 4,
+  "why": "Frosted top corners and scattered patches slow the end."
+ },
+ "animals-penguin": {
+  "s": 7,
+  "why": "Compact tummy, one clear target, good for puffs."
+ },
+ "animals-pig": {
+  "s": 5,
+  "why": "Cute snout, but frost around the nostril gaps gets sticky."
+ },
+ "animals-smile": {
+  "s": 3,
+  "why": "Thick thin-lined smile; long hunt for a small grin."
+ },
+ "animals-snail": {
+  "s": 3,
+  "why": "Double-frozen curl plus a foot; too many leftovers."
+ },
+ "animals-snake": {
+  "s": 4,
+  "why": "Snake everywhere, momentum nowhere; the last cells drag."
+ },
+ "animals-turtle": {
+  "s": 3,
+  "why": "Thick shell, then four fiddly feet. Sigh."
+ },
+ "animals-wink": {
+  "s": 2,
+  "why": "Scattered thin frost, long hunt, weakest flow for the effort."
+ },
+ "animals-yawn": {
+  "s": 9,
+  "why": "Pieces tumble through the yawn; lemons and frost finish together."
+ },
+ "expert-chequered-cloth": {
+  "s": 9,
+  "why": "Chunky patches, two-at-once clears and steady momentum throughout."
+ },
+ "expert-folding-fan": {
+  "s": 6,
+  "why": "Handsome fan, but the thick handle and big orders run long."
+ },
+ "expert-garden-wall": {
+  "s": 9,
+  "why": "One roller down the wall feels wonderful; clean finish."
+ },
+ "expert-harbour": {
+  "s": 7,
+  "why": "Good flow, though ninety-two veg is a big order."
+ },
+ "expert-high-low": {
+  "s": 9,
+  "why": "Two broad bands made for rollers; best-behaved long level."
+ },
+ "expert-hourglass": {
+  "s": 6,
+  "why": "Good neck idea, slightly cramped and long for my stop."
+ },
+ "expert-moth-window": {
+  "s": 7,
+  "why": "Pretty wings, smooth pace, longish shopping list."
+ },
+ "expert-mountain-path": {
+  "s": 7,
+  "why": "Chunky zigzag keeps moving; a bit long."
+ },
+ "expert-pagoda": {
+  "s": 8,
+  "why": "Wide roofs reward flat rollers; progress on every floor."
+ },
+ "expert-pillow-fort": {
+  "s": 6,
+  "why": "Flows well, but ninety-two veg after the fort is plenty."
+ },
+ "expert-puddle-jump": {
+  "s": 6,
+  "why": "Clear puddles, smooth going, but ninety-six veg feels grindy."
+ },
+ "expert-sleepy-tortoise": {
+  "s": 8,
+  "why": "Solid shell for puffs; the tortoise that actually flows."
+ },
+ "expert-snail-shell": {
+  "s": 7,
+  "why": "Best snail: smooth pace and fair collecting alongside."
+ },
+ "expert-snowy-cat": {
+  "s": 7,
+  "why": "Lovely chunky cat face; ears slow it slightly."
+ },
+ "expert-split-bamboo": {
+  "s": 5,
+  "why": "Rollers leap nicely, but a hundred veg is a chore."
+ },
+ "expert-stepping-stones": {
+  "s": 9,
+  "why": "Choose your stone, catch several, never stuck for progress."
+ },
+ "expert-tea-table": {
+  "s": 6,
+  "why": "Rollers for top and legs; legs can linger."
+ },
+ "expert-teacups": {
+  "s": 7,
+  "why": "Cute cups, saucer clears in one satisfying sweep."
+ },
+ "expert-terraces": {
+  "s": 5,
+  "why": "Thirty-one moves and ninety-six veg; my stop has passed."
+ },
+ "expert-three-streams": {
+  "s": 7,
+  "why": "Upright rollers feel great; three streams is a bit repetitive."
+ },
+ "frost-chequers": {
+  "s": 4,
+  "why": "Isolated squares all over mean a dull last-piece hunt."
+ },
+ "frost-icicles": {
+  "s": 2,
+  "why": "Thick icicles with single tips; long, slow drip of progress."
+ },
+ "frost-lantern": {
+  "s": 1,
+  "why": "Narrow, thick-sided and nearly no flow. Straight back to email."
+ },
+ "frost-river-stones": {
+  "s": 5,
+  "why": "Puffs on fat stones are fun, but twenty-nine moves drags."
+ },
+ "frost-snail": {
+  "s": 4,
+  "why": "Top corner frost and a long thin spiral; seen better."
+ },
+ "frost-snow-hare": {
+  "s": 4,
+  "why": "Sweet hare, but skinny ears stall the finish."
+ },
+ "frost-snowfall": {
+  "s": 7,
+  "why": "Flakes vanish during big shiitake clears; pleasantly quick."
+ },
+ "frost-snowman": {
+  "s": 4,
+  "why": "Double-frozen tummy suits puffs, but leftovers take ages."
+ },
+ "frost-snowy-roof": {
+  "s": 4,
+  "why": "Thick frost on the narrow top row; awkward from the start."
+ },
+ "frost-staircase": {
+  "s": 4,
+  "why": "Neat stairs, plodding finish with stray steps."
+ },
+ "frost-teacup": {
+  "s": 3,
+  "why": "Thin cup outline and handle leave too many stragglers."
+ },
+ "frost-tramlines": {
+  "s": 5,
+  "why": "Rail sweeps satisfy; hunting the leftover rail bits does not."
+ },
+ "garden-autumn-basket": {
+  "s": 9,
+  "why": "Three kinds, almost any match helps. Proper tired-brain comfort."
+ },
+ "garden-bridge": {
+  "s": 2,
+  "why": "Frost in all four corners plus gaps; a proper sigh."
+ },
+ "garden-first-frost": {
+  "s": 4,
+  "why": "Border rollers are fun until corners need individual attention."
+ },
+ "garden-hedge-maze": {
+  "s": 5,
+  "why": "Short and different, but nooks can turn fiddly."
+ },
+ "garden-icicles": {
+  "s": 5,
+  "why": "Quick icicles, pleasant enough, one or two stubborn tips."
+ },
+ "garden-kite": {
+  "s": 2,
+  "why": "Kite goes quickly, then the tail hunt goes on forever."
+ },
+ "garden-narrow-gate": {
+  "s": 4,
+  "why": "Gate idea is fine; lower frost far from the action."
+ },
+ "garden-puddles": {
+  "s": 3,
+  "why": "Puddles everywhere and edge scraps; endless mopping up."
+ },
+ "garden-snow-drift": {
+  "s": 4,
+  "why": "Deepest frost in the bottom corner. No thank you."
+ },
+ "garden-snowman": {
+  "s": 4,
+  "why": "Tall, thick and slow; another snowman with leftovers."
+ },
+ "garden-soft-rain": {
+  "s": 4,
+  "why": "Streak rollers please, scattered streaks make a slow finish."
+ },
+ "garden-sunrise": {
+  "s": 1,
+  "why": "Thirty moves, stray rays, almost no flow. Go back down."
+ },
+ "garden-topiary": {
+  "s": 6,
+  "why": "Good flow once in the branches; top is cramped."
+ },
+ "garden-two-lawns": {
+  "s": 9,
+  "why": "Short, flowing, open both sides; ends right on time."
+ },
+ "garden-two-tulips": {
+  "s": 1,
+  "why": "Top corners, thin stems and virtually no flow. Wilted."
+ },
+ "gentle-big-diamond": {
+  "s": 7,
+  "why": "Pure flow and quick, though not much to think about."
+ },
+ "gentle-frost-cloud": {
+  "s": 7,
+  "why": "One solid cloud, ten moves, done with a smile."
+ },
+ "gentle-frost-duck": {
+  "s": 6,
+  "why": "Cute quick duck; beak and tail need a nudge."
+ },
+ "gentle-frost-fish": {
+  "s": 8,
+  "why": "Fat tummy, quick clears, charming little win."
+ },
+ "gentle-frost-moon": {
+  "s": 7,
+  "why": "Nine easy moves; crescent clears without much fuss."
+ },
+ "gentle-frost-mushroom": {
+  "s": 7,
+  "why": "Chunky cap and stalk melt quickly; friendly."
+ },
+ "gentle-frost-smile": {
+  "s": 3,
+  "why": "Thin smile, twenty moves, low flow. Not a good morning."
+ },
+ "gentle-frost-wheel": {
+  "s": 6,
+  "why": "Quick hub-and-spokes clear, pleasant but slight."
+ },
+ "gentle-one-lane": {
+  "s": 8,
+  "why": "One roller sweeps the lane; instant satisfaction."
+ },
+ "gentle-three-shelves": {
+  "s": 10,
+  "why": "Three easy sweeps, superb flow, over before it tires."
+ },
+ "kitchen-cake-stand": {
+  "s": 3,
+  "why": "Cramped little top tier makes the finish miserable."
+ },
+ "kitchen-chopsticks": {
+  "s": 8,
+  "why": "Unusual split, excellent flow, matches keep tumbling down."
+ },
+ "kitchen-egg-pan": {
+  "s": 2,
+  "why": "Thin rim in a cramped pan; far too much scraping."
+ },
+ "kitchen-ladle": {
+  "s": 7,
+  "why": "Flows freely with a roomy scoop; choices barely matter."
+ },
+ "kitchen-lantern": {
+  "s": 5,
+  "why": "Ribs suit rollers, but the board feels tight."
+ },
+ "kitchen-mortar": {
+  "s": 5,
+  "why": "Quick, though the high tips can hold things up."
+ },
+ "kitchen-noren": {
+  "s": 2,
+  "why": "Eight thick frosted cells take twenty-five moves. Stingy."
+ },
+ "kitchen-rice-paddle": {
+  "s": 5,
+  "why": "Compact rice clears well; long handle is dead space."
+ },
+ "kitchen-rice-tub": {
+  "s": 6,
+  "why": "Hoops go in satisfying sweeps; handles do little."
+ },
+ "kitchen-serving-tray": {
+  "s": 2,
+  "why": "Twenty-seven moves scraping scattered rim corners. Sigh."
+ },
+ "kitchen-sink": {
+  "s": 5,
+  "why": "Compact water clears nicely, but the thick patch lingers."
+ },
+ "kitchen-soy-bottle": {
+  "s": 6,
+  "why": "Big label block falls fast; neck stays out of trouble."
+ },
+ "kitchen-steam-basket": {
+  "s": 7,
+  "why": "Two short rows, one roller, quick lunch."
+ },
+ "kitchen-teapot": {
+  "s": 5,
+  "why": "Good flow in the belly, but choked around the edges."
+ },
+ "kitchen-window-herbs": {
+  "s": 8,
+  "why": "Tidy pots, light cucumber order, everything finishes together."
+ },
+ "original-2": {
+  "s": 9,
+  "why": "Plain but supremely smooth; two colours and constant progress."
+ },
+ "original-3": {
+  "s": 6,
+  "why": "Free-flowing cascades, but points give me nothing to finish."
+ },
+ "original-4": {
+  "s": 4,
+  "why": "Forgettable frost blob with a sluggish final few."
+ },
+ "original-9": {
+  "s": 4,
+  "why": "Twenty-nine moves for points and lemons on a sluggish board."
+ },
+ "sizes-coat-button": {
+  "s": 8,
+  "why": "One good puff hits all four holes. Lovely."
+ },
+ "sizes-egg-timer": {
+  "s": 1,
+  "why": "Bottom corners below a cramped waist; time really does stop."
+ },
+ "sizes-front-steps": {
+  "s": 3,
+  "why": "Thick steps in corners, twenty-five moves, uneven progress."
+ },
+ "sizes-giraffe": {
+  "s": 2,
+  "why": "Single spots up a cramped neck; pure last-piece hunt."
+ },
+ "sizes-ladder": {
+  "s": 7,
+  "why": "Clean rungs, easy sweeps, brisk finish."
+ },
+ "sizes-love-letter": {
+  "s": 8,
+  "why": "Quick radishes and a neat flap; small, smooth, satisfying."
+ },
+ "sizes-low-bridge": {
+  "s": 1,
+  "why": "Thirty-two moves for eight cells in two tiny corners."
+ },
+ "sizes-pinwheel": {
+  "s": 4,
+  "why": "Twelve edge cells beside gaps; pretty but fiddly."
+ },
+ "sizes-postage-stamp": {
+  "s": 5,
+  "why": "Compact diagonal, but its corners snag at the end."
+ },
+ "sizes-round-trip": {
+  "s": 7,
+  "why": "Track and carrots progress together on a roomy board."
+ },
+ "sizes-side-pocket": {
+  "s": 2,
+  "why": "Tiny pocket, two doors, lots of waiting. Claustrophobic."
+ },
+ "sizes-slide": {
+  "s": 1,
+  "why": "Frost hidden at both far corners; steep climb, no fun."
+ },
+ "sizes-two-lifts": {
+  "s": 2,
+  "why": "Opposite corners full of frost; two jobs, both slow."
+ },
+ "sizes-under-the-stairs": {
+  "s": 4,
+  "why": "Frosted ledges in narrow stops become tedious."
+ },
+ "sizes-zigzag": {
+  "s": 4,
+  "why": "Cramped tower with nooks; every nook wants the wrong veg."
+ },
+ "split-bow-tie": {
+  "s": 5,
+  "why": "Big sweeps across both ends, slow tidying afterwards."
+ },
+ "split-butterfly": {
+  "s": 6,
+  "why": "Chunky wings and radishes; decent pace, pretty enough."
+ },
+ "split-corner-to-corner": {
+  "s": 4,
+  "why": "Two far corners again, though the slant is fresh."
+ },
+ "split-four-rooms": {
+  "s": 7,
+  "why": "Central ice melts fast from every side; quick finish."
+ },
+ "split-hourglass": {
+  "s": 6,
+  "why": "Fat bands at both ends, short and rewarding."
+ },
+ "split-lantern-string": {
+  "s": 4,
+  "why": "Three narrow lanterns, too much stop-start."
+ },
+ "split-little-table": {
+  "s": 2,
+  "why": "All the ice in a cramped side room; hard sigh."
+ },
+ "split-market-stalls": {
+  "s": 8,
+  "why": "Any stall helps, matches everywhere, very smooth trip."
+ },
+ "split-overlap": {
+  "s": 6,
+  "why": "Short with good flow, if a little boxed in."
+ },
+ "split-rope-bridge": {
+  "s": 7,
+  "why": "Compact centre, one tall roller does satisfying damage."
+ },
+ "split-skylight": {
+  "s": 7,
+  "why": "Central cross goes quickly; gaps never get in the way."
+ },
+ "split-snail": {
+  "s": 2,
+  "why": "Few cells, opposite corners, nineteen moves. Stingy."
+ },
+ "split-tower-and-pond": {
+  "s": 4,
+  "why": "Thin pond ring in a side room; cramped and awkward."
+ },
+ "split-two-banks": {
+  "s": 4,
+  "why": "Hopping rollers are nice; thick banks take too long."
+ },
+ "stories-cat-flap": {
+  "s": 9,
+  "why": "Solid central flap plus avocados; quick, bouncy, tidy finish."
+ },
+ "stories-chef-snores": {
+  "s": 1,
+  "why": "Thin Zs into the corner, thirty moves. I snored too."
+ },
+ "stories-chimney-climb": {
+  "s": 7,
+  "why": "Tall roller up the flue is a proper treat."
+ },
+ "stories-conga-line": {
+  "s": 9,
+  "why": "Three light orders and great flow; keeps dancing along."
+ },
+ "stories-drawbridge": {
+  "s": 7,
+  "why": "One broad bridge, radishes alongside, quick roller payoff."
+ },
+ "stories-fork-in-road": {
+  "s": 2,
+  "why": "Thirty-one moves, top corners, thick lane. Wrong road."
+ },
+ "stories-moonlit-path": {
+  "s": 6,
+  "why": "Quick moon with a light lemon order; slightly samey."
+ },
+ "stories-open-door": {
+  "s": 9,
+  "why": "Nearly perfect flow, light orders, finishes in good time."
+ },
+ "stories-rare-mushroom": {
+  "s": 5,
+  "why": "Tiny order, big thick cap; charming but slow to finish."
+ },
+ "stories-tent-for-two": {
+  "s": 5,
+  "why": "Quick enough, but tent feet reach awkward edges."
+ },
+ "stories-three-little-rooms": {
+  "s": 9,
+  "why": "Falls ripple through three rooms; short, lively, clean ending."
+ },
+ "stories-tiptoe-past-chef": {
+  "s": 5,
+  "why": "Funny footprints, scattered little leftovers."
+ },
+ "stories-welcome-mat": {
+  "s": 3,
+  "why": "Two thick full rows, right into the corners. Unwelcoming."
+ },
+ "stories-winding-tunnel": {
+  "s": 6,
+  "why": "Long straights sweep well; both corner ends can snag."
+ },
+ "water-anchor": {
+  "s": 5,
+  "why": "Fine middle sweep, then fiddly arms."
+ },
+ "water-bottle-note": {
+  "s": 7,
+  "why": "Solid note melts cleanly; roomy bottle, decent pace."
+ },
+ "water-bubbles": {
+  "s": 5,
+  "why": "Small bubbles pop quickly, though the corner one nags."
+ },
+ "water-deep-dive": {
+  "s": 6,
+  "why": "Frosty floor goes in big bites; roomy above."
+ },
+ "water-duckling": {
+  "s": 5,
+  "why": "Big quick duck, but edge scraps and too many ducks."
+ },
+ "water-jellyfish": {
+  "s": 4,
+  "why": "Three thin tentacles, one long last-piece hunt."
+ },
+ "water-little-raft": {
+  "s": 9,
+  "why": "Small board, chunky planks, every match shakes something loose."
+ },
+ "water-porthole": {
+  "s": 6,
+  "why": "Wide horizon sweeps fast; rim ends slow slightly."
+ },
+ "water-ripples": {
+  "s": 1,
+  "why": "Thirty-two moves, corners and ring scraps. Pond life drags."
+ },
+ "water-rowing-boat": {
+  "s": 4,
+  "why": "Boat rails sit on the edge and need babysitting."
+ },
+ "water-sailboat": {
+  "s": 6,
+  "why": "Big shapes, quick melting, two satisfying roller directions."
+ },
+ "water-scallop": {
+  "s": 8,
+  "why": "Large solid shell cracks open in big satisfying clears."
+ },
+ "water-stepping-stones": {
+  "s": 7,
+  "why": "Three chunky stones, short trip, aubergines keep you company."
+ },
+ "water-tide-in": {
+  "s": 4,
+  "why": "Big drift feels good, then bottom corners bite."
+ },
+ "water-two-koi": {
+  "s": 4,
+  "why": "Fish split top and bottom, with awkward tails."
+ },
+ "water-two-ponds": {
+  "s": 4,
+  "why": "Thin split ponds, middling reward for twenty-one moves."
+ },
+ "water-whale": {
+  "s": 3,
+  "why": "Body goes nicely, then spout and tail hunt forever."
+ },
+ "expert-market-aisles": {
+  "s": 3,
+  "why": "Twenty-four moves, sluggish board, seventy-eight veg. Long shopping trip."
+ },
+ "garden-four-leaf-clover": {
+  "s": 4,
+  "why": "Pretty, but eighteen moves with lulls for forty veg."
+ },
+ "garden-mole-hills": {
+  "s": 4,
+  "why": "Twenty-one moves around potholes; steady but rather slow."
+ },
+ "gentle-hello-carrot": {
+  "s": 9,
+  "why": "Nine moves, perfect flow, constant cascades. Lovely between stops."
+ },
+ "gentle-avocado-first": {
+  "s": 7,
+  "why": "Small order, small board, quick; slightly less bouncy."
+ },
+ "gentle-two-by-two": {
+  "s": 8,
+  "why": "Light pair of orders, smooth all the way through."
+ },
+ "gentle-lemon-and-eggplant": {
+  "s": 8,
+  "why": "Easy colours to spot when tired; flows nicely."
+ },
+ "gentle-three-queues": {
+  "s": 8,
+  "why": "Nearly every hop counts; ten moves, but a big order."
+ },
+ "gentle-doughnut": {
+  "s": 8,
+  "why": "Quick, bouncy, and the hole never gets in the way."
+ },
+ "gentle-round-table": {
+  "s": 8,
+  "why": "Twelve smooth moves; corners gone, so no corner chores."
+ },
+ "gentle-doorstep": {
+  "s": 8,
+  "why": "Fast, tumbling and short; the legs cause no trouble."
+ },
+ "gentle-window-sill": {
+  "s": 9,
+  "why": "Tiny board, one kind, perfect flow, eleven moves. Done."
+ },
+ "gentle-tall-party": {
+  "s": 9,
+  "why": "Whole columns come tumbling; eleven moves of pure momentum."
+ },
+ "kitchen-three-panels": {
+  "s": 8,
+  "why": "Twelve quick moves; the rail keeps everything flowing."
+ },
+ "kitchen-bamboo-mat": {
+  "s": 4,
+  "why": "Twenty-two moves on a sluggish board; too long standing up."
+ },
+ "original-1": {
+  "s": 8,
+  "why": "Small carrot order, generous moves, no sighs."
+ },
+ "sizes-bento-for-one": {
+  "s": 9,
+  "why": "Tiny tray, big sweeps, perfect flow. Exactly lunch-sized."
+ },
+ "sizes-little-gathering": {
+  "s": 6,
+  "why": "Short and light, though the tight board sometimes stalls."
+ },
+ "sizes-long-lunch": {
+  "s": 6,
+  "why": "Light orders and decent flow, slightly long for lunch."
+ },
+ "stories-eggplant-reunion": {
+  "s": 7,
+  "why": "One kind only and good flow, though seventeen moves lingers."
+ },
+ "stories-night-boat-crossing": {
+  "s": 8,
+  "why": "Small orders, lively lower bank, very little waiting."
+ },
+ "stories-island-hop": {
+  "s": 7,
+  "why": "Beach keeps moving; fifty-two veg is fair for sixteen."
+ },
+ "stories-all-aboard-raft": {
+  "s": 4,
+  "why": "Nineteen moves balancing three kinds with noticeable lulls."
+ },
+ "water-harbour-gates": {
+  "s": 8,
+  "why": "Both sides stay lively; quick, open and smooth."
+ },
+ "_notes": [
+  "The best commuter levels are short with chunky frost or light orders, and they flow to the end.",
+  "Thin outlines and frosted corners make the long last-piece hunts; low flow nearly always meant a sigh.",
+  "Several expert levels play well but ask for 88 to 100 veg, so space them out or trim the orders.",
+  "Pick one from each: snails (expert-snail-shell), snowmen, smiles, hourglasses, stepping stones, icicles, tortoises, lanterns, moons, ducks.",
+  "Too many are plain 8x8 boards with a frost picture; mix in split boards and small boards."
+ ]
+}

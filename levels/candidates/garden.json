@@ -1,0 +1,1065 @@
+[
+ {
+  "id": "garden-stepping-stones",
+  "name": "Stepping stones",
+  "idea": "Five frosty stones bend across the lawn from one corner to the other. Hop along them, or make a roller that crosses two at once.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   3,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "11......",
+   "11.11...",
+   "...11...",
+   ".....11.",
+   ".....11.",
+   "...11...",
+   "...11.11",
+   "......11"
+  ]
+ },
+ {
+  "id": "garden-soft-rain",
+  "name": "Soft rain",
+  "idea": "Frosty raindrops fall in upright streaks. A standing roller wipes away a whole streak at once.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   ".1....1.",
+   ".1..1.1.",
+   ".1..1.1.",
+   "....1...",
+   ".1..1.1.",
+   ".1.1..1.",
+   ".1.1..1.",
+   "...1...."
+  ]
+ },
+ {
+  "id": "garden-snow-drift",
+  "name": "Snow drift",
+  "idea": "Snow has blown up against the right fence, deepest in the corner. Start on the thin edge or dig in at the deep end.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   4,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "........",
+   "........",
+   "........",
+   ".......1",
+   ".....111",
+   "....1112",
+   "..111122",
+   "11111122"
+  ]
+ },
+ {
+  "id": "garden-sunrise",
+  "name": "Sunrise",
+  "idea": "A frosty sun peeps over the bottom of the board with its rays spread wide. The rays are thin, so clear them as you warm the middle.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   2,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "...11...",
+   ".1.11.1.",
+   ".1....1.",
+   "...11...",
+   "1.1111.1",
+   ".111111.",
+   ".112211.",
+   ".112211."
+  ]
+ },
+ {
+  "id": "garden-maple-leaf",
+  "name": "Maple leaf",
+  "idea": "One big autumn leaf in frost, with a thin stem below. The points need care, the middle melts by itself.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   3,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "...11...",
+   ".1.11.1.",
+   "11111111",
+   ".111111.",
+   "11111111",
+   "..1111..",
+   "...11...",
+   "...11..."
+  ]
+ },
+ {
+  "id": "garden-moon-gate",
+  "name": "Moon gate",
+  "idea": "A round doorway stands in the garden wall. Veg stream down both sides while you gather greens around the hole.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   4,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "0": 22,
+    "2": 22
+   }
+  },
+  "mask": [
+   "........",
+   "........",
+   "...  ...",
+   "..    ..",
+   "...  ...",
+   "........",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "garden-narrow-gate",
+  "name": "The narrow gate",
+  "idea": "Two lawns joined by a little gate in the hedge. The frost is all on the lower lawn, so upright rollers through the gate help.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   3,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "........",
+   "........",
+   "........",
+   "  ....  ",
+   "  ....  ",
+   "........",
+   "........",
+   "........"
+  ],
+  "frost": [
+   "........",
+   "........",
+   "........",
+   "  ....  ",
+   "  1111  ",
+   ".111111.",
+   ".111111.",
+   "........"
+  ]
+ },
+ {
+  "id": "garden-hedge-maze",
+  "name": "Hedge maze",
+  "idea": "Hedges poke in from both sides, so the way down zigzags. Frost waits in the nooks behind them.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "........",
+   "........",
+   "  ......",
+   "........",
+   "........",
+   "......  ",
+   "........",
+   "........"
+  ],
+  "frost": [
+   ".....11.",
+   ".....11.",
+   "  ......",
+   ".11.....",
+   ".11.....",
+   "......  ",
+   ".....11.",
+   ".....11."
+  ]
+ },
+ {
+  "id": "garden-two-tulips",
+  "name": "Two tulips",
+  "idea": "Two frosty tulips stand side by side. Flat lines melt the cups and upright rollers melt the stems.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   2,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "1.1..1.1",
+   "111..111",
+   "111..111",
+   ".1....1.",
+   ".11..11.",
+   ".1....1.",
+   ".1....1.",
+   "........"
+  ]
+ },
+ {
+  "id": "garden-butterfly",
+  "name": "Butterfly visitor",
+  "idea": "A butterfly has landed with frost on its wings. Four soft wings, so finish one before you flit to the next.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "11....11",
+   "111..111",
+   ".111111.",
+   "...11...",
+   ".111111.",
+   ".11..11.",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "garden-umbrella",
+  "name": "Under the umbrella",
+  "idea": "A big frosty umbrella with a little hooked handle. The dome melts easily, the handle wants an upright roller.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   3,
+   4,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "...11...",
+   ".111111.",
+   "11111111",
+   "1..11..1",
+   "...1....",
+   "...1....",
+   "...1.1..",
+   "...111.."
+  ]
+ },
+ {
+  "id": "garden-rainbow",
+  "name": "Little rainbow",
+  "idea": "A frosty rainbow arches over the carrots. Clear the top in passing, but save a roller for each foot.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   2,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "1": 22
+   },
+   "frost": true
+  },
+  "frost": [
+   "........",
+   "..1111..",
+   ".111111.",
+   "111..111",
+   "11....11",
+   "11....11",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "garden-four-leaf-clover",
+  "name": "Four-leaf clover",
+  "idea": "The whole board is a lucky clover. Its four leaves only meet in the middle, so choose which leaf to play in.",
+  "w": 7,
+  "h": 7,
+  "types": [
+   0,
+   1,
+   2,
+   3,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "0": 20,
+    "2": 20
+   }
+  },
+  "mask": [
+   "... ...",
+   ".......",
+   ".......",
+   " ..... ",
+   ".......",
+   ".......",
+   "... ..."
+  ]
+ },
+ {
+  "id": "garden-snowflake",
+  "name": "Snowflake",
+  "idea": "One lacy snowflake covers the lawn. Rollers along its middle lines melt the long arms in one go.",
+  "w": 7,
+  "h": 7,
+  "types": [
+   0,
+   2,
+   3,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "1..2..1",
+   ".1.2.1.",
+   "..111..",
+   "2212122",
+   "..111..",
+   ".1.2.1.",
+   "1..2..1"
+  ]
+ },
+ {
+  "id": "garden-snowman",
+  "name": "Snowman",
+  "idea": "A plump snowman in thick and thin snow. Start at his head or his tummy, but his tummy takes two goes.",
+  "w": 8,
+  "h": 9,
+  "types": [
+   0,
+   1,
+   3,
+   4,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "..1111..",
+   "..1111..",
+   "...11...",
+   "..1111..",
+   "..1111..",
+   ".111111.",
+   ".112211.",
+   ".112211.",
+   "..1111.."
+  ]
+ },
+ {
+  "id": "garden-icicles",
+  "name": "Icicles",
+  "idea": "Icicles hang from the shed roof, some long, some short. Upright rollers snap up a whole one.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   2,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "11111111",
+   "1.11.1.1",
+   "1.1..1.1",
+   "1....1.1",
+   "1....1..",
+   ".....1..",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "garden-lily-pond",
+  "name": "Lily pond",
+  "idea": "Four little ponds sit in the lawn, with frost on the paths between them. A roller down a path does the most good.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   3,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "........",
+   ".  ..  .",
+   "........",
+   "........",
+   "........",
+   "........",
+   ".  ..  .",
+   "........"
+  ],
+  "frost": [
+   "...11...",
+   ".  11  .",
+   "...11...",
+   ".111111.",
+   ".111111.",
+   "...11...",
+   ".  11  .",
+   "...11..."
+  ]
+ },
+ {
+  "id": "garden-winding-path",
+  "name": "Winding path",
+  "idea": "A frosty path winds down the garden in long bends. Flat rollers sweep the straights, but the bends are up to you.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "111111..",
+   ".....1..",
+   ".....1..",
+   ".111111.",
+   ".1......",
+   ".1......",
+   ".1111111",
+   "........"
+  ]
+ },
+ {
+  "id": "garden-picket-fence",
+  "name": "Picket fence",
+  "idea": "The pickets at the top are one veg wide, so only upright lines work there. The frost lies just beneath, with a little on the fence.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   ". .. . .",
+   ". .. . .",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........"
+  ],
+  "frost": [
+   ". .. . .",
+   "1 11 1 1",
+   "11111111",
+   "11111111",
+   "11111111",
+   "........",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "garden-topiary",
+  "name": "Topiary tree",
+  "idea": "The board is a neatly clipped tree, wide at the bottom and tiny at the top. Big moves need the wide branches.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "goal": {
+   "collect": {
+    "0": 20,
+    "2": 20
+   }
+  },
+  "mask": [
+   "   ..   ",
+   "   ..   ",
+   "  ....  ",
+   " ...... ",
+   " ...... ",
+   "........",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "garden-windy-day",
+  "name": "Windy day",
+  "idea": "A gust curls round the board in a long frosty swirl. Follow it in from the edge or melt out from the middle.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   4,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "1111111.",
+   "......1.",
+   ".1111.1.",
+   ".1..1.1.",
+   ".1.11.1.",
+   ".1....1.",
+   ".111111.",
+   "........"
+  ]
+ },
+ {
+  "id": "garden-lightning",
+  "name": "Summer storm",
+  "idea": "A bolt of lightning zigzags from top to bottom, and lemons light the sky. Gather lemons along the bolt to do both at once.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "5": 20
+   },
+   "frost": true
+  },
+  "frost": [
+   "....111.",
+   "...111..",
+   "..111...",
+   ".111111.",
+   "...111..",
+   "..111...",
+   ".111....",
+   ".11....."
+  ]
+ },
+ {
+  "id": "garden-seed-beds",
+  "name": "Seed beds",
+  "idea": "Four raised beds are tucked up in frost, two of them deeper. Pick a bed, or share a roller between neighbours.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "........",
+   ".22..11.",
+   ".22..11.",
+   ".22..11.",
+   "........",
+   ".111222.",
+   ".111222.",
+   "........"
+  ]
+ },
+ {
+  "id": "garden-bridge",
+  "name": "Garden bridge",
+  "idea": "A stream splits the garden and one small bridge crosses it. Each bank holds its own patch, so use both sides.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "...  ...",
+   "...  ...",
+   "...  ...",
+   "........",
+   "........",
+   "........",
+   "...  ...",
+   "...  ..."
+  ],
+  "frost": [
+   "11.  .11",
+   "11.  .11",
+   "...  ...",
+   "...11...",
+   "...11...",
+   "........",
+   "11.  .11",
+   "11.  .11"
+  ]
+ },
+ {
+  "id": "garden-first-frost",
+  "name": "First frost",
+  "idea": "The first cold night has only touched the edge of the lawn. Rollers along the border are worth waiting for.",
+  "w": 7,
+  "h": 7,
+  "types": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "1111111",
+   "1.....1",
+   "1.....1",
+   "1.....1",
+   "1.....1",
+   "1.....1",
+   "1111111"
+  ]
+ },
+ {
+  "id": "garden-autumn-basket",
+  "name": "Autumn basket",
+  "idea": "Fill a basket with carrots, mushrooms and eggplants. Three kinds at once, so any orange, brown or purple line is a good one.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "1": 24,
+    "4": 24,
+    "6": 24
+   }
+  },
+  "mask": [
+   " ...... ",
+   " .    . ",
+   "........",
+   "........",
+   "........",
+   "........",
+   " ...... ",
+   " ...... "
+  ]
+ },
+ {
+  "id": "garden-puddles",
+  "name": "Puddle jumping",
+  "idea": "Round puddles have frozen overnight, big ones and small ones. Jump in the big ones first or tidy up the small.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   ".11.....",
+   "1111..11",
+   "1111..11",
+   ".11.....",
+   ".....11.",
+   ".11.1111",
+   ".11.1111",
+   ".....11."
+  ]
+ },
+ {
+  "id": "garden-last-snow",
+  "name": "Last snow of spring",
+  "idea": "One thick heap of snow is left in the middle, with radishes popping up around it. Matches on the heap count twice over.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   3,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "3": 20
+   },
+   "frost": true
+  },
+  "frost": [
+   "........",
+   "...11...",
+   "..1221..",
+   ".122221.",
+   ".122221.",
+   "..1221..",
+   "...11...",
+   "........"
+  ]
+ },
+ {
+  "id": "garden-beanstalk",
+  "name": "Beanstalk",
+  "idea": "A frosty stalk climbs right up the middle with a leaf on each side. One upright roller in the right place climbs it all.",
+  "w": 8,
+  "h": 9,
+  "types": [
+   0,
+   1,
+   2,
+   4,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "...11...",
+   "...1111.",
+   "...1111.",
+   "...11...",
+   ".1111...",
+   ".1111...",
+   "...1111.",
+   "...1111.",
+   "...11..."
+  ]
+ },
+ {
+  "id": "garden-ladybird",
+  "name": "Ladybird",
+  "idea": "A round ladybird with frosty spots, each side a mirror of the other. Clear the line down its back to reach both wings.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "  ....  ",
+   " ...... ",
+   "........",
+   "........",
+   "........",
+   "........",
+   " ...... ",
+   "  ....  "
+  ],
+  "frost": [
+   "  ....  ",
+   " ..11.. ",
+   ".11..11.",
+   ".11..11.",
+   "...11...",
+   ".11..11.",
+   " 11..11 ",
+   "  ....  "
+  ]
+ },
+ {
+  "id": "garden-sunflower",
+  "name": "Sunflower",
+  "idea": "Lemon petals ring a big frosty flower face. Collect lemons as you warm it up.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   4,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "5": 20
+   },
+   "frost": true
+  },
+  "frost": [
+   "........",
+   "..1111..",
+   ".111111.",
+   ".112211.",
+   ".112211.",
+   ".111111.",
+   "..1111..",
+   "........"
+  ]
+ },
+ {
+  "id": "garden-two-lawns",
+  "name": "Two lawns",
+  "idea": "A long hedge keeps two lawns quite apart. Every veg on the list can come from either side, so look at both before you move.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "goal": {
+   "collect": {
+    "1": 28,
+    "3": 28
+   }
+  },
+  "mask": [
+   "... ....",
+   "... ....",
+   "... ....",
+   "... ....",
+   "... ....",
+   "... ....",
+   "... ....",
+   "... ...."
+  ]
+ },
+ {
+  "id": "garden-terraces",
+  "name": "Garden terraces",
+  "idea": "The garden goes down in steps, with frost along each edge. Lines at the top send veg tumbling to the steps below.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   3,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "...     ",
+   "...     ",
+   ".....   ",
+   ".....   ",
+   "....... ",
+   "....... ",
+   "........",
+   "........"
+  ],
+  "frost": [
+   "...     ",
+   "...     ",
+   "111..   ",
+   ".....   ",
+   "..111.. ",
+   "....... ",
+   "....1111",
+   "........"
+  ]
+ },
+ {
+  "id": "garden-kite",
+  "name": "Kite weather",
+  "idea": "A frosty kite flies in the corner and its tail trails away below. The kite is quick, the tail is the puzzle.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "....111.",
+   "...11111",
+   "...11111",
+   "....111.",
+   "...11...",
+   "..11....",
+   ".11.....",
+   ".11....."
+  ]
+ },
+ {
+  "id": "garden-bird-bath",
+  "name": "Bird bath",
+  "idea": "A wide frosty bowl sits on a slim stand. Flat rollers fill the bowl and an upright one does the stand.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   3,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "........",
+   "11111111",
+   ".122221.",
+   "..1111..",
+   "...11...",
+   "...11...",
+   "...11...",
+   "..1111.."
+  ]
+ },
+ {
+  "id": "garden-mole-hills",
+  "name": "Mole hills",
+  "idea": "A mole has been busy, leaving gaps in the lawn. The mushrooms and lemons slip past, so watch where things land.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "4": 24,
+    "5": 24
+   }
+  },
+  "mask": [
+   "........",
+   ".. .....",
+   "........",
+   "..... ..",
+   "........",
+   ". ......",
+   ".... ...",
+   "........"
+  ]
+ }
+]
