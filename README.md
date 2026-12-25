@@ -63,7 +63,7 @@ Swapping two specials together makes a bigger effect.
 
 On some levels the sleeping chef's hand has flopped onto the board. The veg under it are stuck. A match beside it tickles him, and he rolls one column away, melting a layer of frost where his warm palm lands. A match at his fingertips makes him pull back a row, until he's gone. Only the match you make yourself moves him; cascades just make his fingers twitch. A faint outline shows where he'll land.
 
-In a level, `hand: { x, reach }` sets the left column of his hand (it's two wide) and how many rows it covers from the top. `goal: { hand: true }` makes getting rid of him a goal. `tests/hand-levels.json` has three examples. No level in the game uses him yet.
+In a level, `hand: { x, reach }` sets the left column of his hand (it's two wide) and how many rows it covers from the top. `goal: { hand: true }` makes getting rid of him a goal. `tests/hand-levels.json` has three examples. Twelve levels use him, from level 21 on.
 
 ## Music
 
@@ -111,6 +111,7 @@ levels/           the level factory: candidates, pretend players, judges' scores
 tests/play.mjs    opens the page (give it the address) in a headless browser and takes screenshots
 tests/cast.mjs    draws every face, act and escape of one veg on a sheet: node tests/cast.mjs 4 /tmp/shiitake
 tests/crowd/     a table for AI playtesters: opens the game with a clock they control, so they can look, touch and wait
+tests/crowd/marathon.mjs  a robot that plays every level in the real page and checks picture, counters and rules after each move
 tests/icons.mjs   draws the app icons from src/art.js
 tests/shrink.mjs  makes a 3D model smaller for the web (see the note at its top)
 docs/             screenshots
