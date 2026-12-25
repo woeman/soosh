@@ -11,15 +11,18 @@
   // ---------- save ----------
   const SAVE_KEY = 'soosh-v1';
   let save = { stars: [], sfx: true, mus: true, live: true, last: 0 };
-  try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) {}
-  const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
+  const readSave = () => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && typeof s === 'object' ? s : {}; } catch (e) { return {}; } };
+  const goodStars = a => (Array.isArray(a) ? Array.from(a, v => clamp(Math.floor(+v) || 0, 0, 3)) : []);
+  Object.assign(save, readSave()); save.stars = goodStars(save.stars); save.last = clamp(Math.floor(+save.last) || 0, 0, LEVELS.length - 1);
+  // stars won in another tab are kept
+  const persist = () => { goodStars(readSave().stars).forEach((n, i) => { save.stars[i] = Math.max(save.stars[i] || 0, n); }); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 
   // ---------- sound (made in code) ----------
   const Sfx = (() => {
     let ac = null, master = null;
     const ok = () => save.sfx && ac;
     function wake() {
-      if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+      if (ac) { if (ac.state !== 'running') ac.resume(); return; }
       try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = 0.55; const soft = ac.createDynamicsCompressor(); soft.threshold.value = -16; soft.ratio.value = 5; master.connect(soft); soft.connect(ac.destination); } catch (e) { ac = null; }
     }
     function tone(f0, f1, dur, type = 'sine', vol = 0.3, delay = 0) {
@@ -81,7 +84,7 @@
   const MUSIC_NAMES = { menu: 'Menu', board: 'Board', chef: 'Chef scene', sleep: 'Sleeping chef' };
   const Music = (() => {
     const src = { ...MUSIC_FILES }, picked = {};
-    const els = {}; let cur = null, want = null;
+    const els = {}; let cur = null, want = null, touched = false, kitchenIn = false;
     function el(scene) {
       if (els[scene]) return els[scene];
       const a = new Audio(); a.loop = true; a.preload = 'none'; a.volume = 0; a.src = src[scene];
@@ -89,12 +92,13 @@
       return (els[scene] = a);
     }
     function fade(a, to, ms) {
-      const from = a.volume, t0 = performance.now();
-      const step = () => { const k = clamp((performance.now() - t0) / ms, 0, 1); a.volume = from + (to - from) * k; if (k < 1) requestAnimationFrame(step); else if (to === 0) a.pause(); };
+      const from = a.volume, t0 = performance.now(), id = (a.fadeId = (a.fadeId || 0) + 1); // a newer fade takes over from this one
+      const step = () => { if (a.fadeId !== id) return; const k = clamp((performance.now() - t0) / ms, 0, 1); a.volume = from + (to - from) * k; if (k < 1) requestAnimationFrame(step); else if (to === 0) a.pause(); };
       step();
     }
     function play(scene) {
       want = scene;
+      if (!touched && !kitchenIn) return; // until the first tap it can't be heard anyway, so let the kitchen download first
       if (!save.mus) { if (cur) fade(els[cur], 0, 300); cur = null; return; }
       if (cur === scene) return;
       if (cur && els[cur]) fade(els[cur], 0, 800);
@@ -113,20 +117,22 @@
     // one-off stingers: level cleared, out of moves, big combo
     const stingEls = {}; let lastSting = 0;
     function sting(name) {
-      if (!save.mus || performance.now() - lastSting < 1500) return;
+      if (!save.mus || !touched || performance.now() - lastSting < 1500) return;
       lastSting = performance.now();
       let a = stingEls[name];
       if (!a) { a = stingEls[name] = new Audio(STINGERS[name]); a.preload = 'auto'; a.addEventListener('error', () => { a.dataset.bad = '1'; }); }
       if (a.dataset.bad) return;
       a.currentTime = 0; a.volume = 0.8;
-      if (cur && els[cur]) { const m = els[cur]; m.volume = 0.2; setTimeout(() => fade(m, 0.55, 900), 1600); }
+      if (cur && els[cur]) { const m = els[cur]; m.fadeId = (m.fadeId || 0) + 1; m.volume = 0.2; setTimeout(() => { if (els[cur] === m) fade(m, 0.55, 900); }, 1600); }
       const p = a.play(); if (p && p.catch) p.catch(() => {});
     }
-    return { play, setFile, picked, sting, again: () => { const w = want; cur = null; if (w) play(w); } };
+    const start = () => { if (cur) return; kitchenIn = true; if (want) play(want); };
+    addEventListener('kitchen', () => window.Scenes.loading.then(start)); addEventListener('kitchenfailed', start);
+    return { play, setFile, picked, sting, touch: () => { touched = true; }, again: () => { const w = want; if (save.mus) cur = null; if (w) play(w); }, hush: on => { const a = cur && els[cur]; if (!a) return; if (on) a.pause(); else { const p = a.play(); if (p && p.catch) p.catch(() => {}); } } };
   })();
 
   // browsers only start music after the first tap or key, so try again then
-  const firstTouch = () => { removeEventListener('pointerdown', firstTouch, true); removeEventListener('keydown', firstTouch, true); Sfx.wake(); Music.again(); };
+  const firstTouch = () => { removeEventListener('pointerdown', firstTouch, true); removeEventListener('keydown', firstTouch, true); Sfx.wake(); Music.touch(); Music.again(); };
   addEventListener('pointerdown', firstTouch, true); addEventListener('keydown', firstTouch, true);
 
   // ---------- layout ----------
@@ -136,7 +142,7 @@
   const kitchen = () => !!(window.Scenes && window.Scenes.ready);
   const wide = () => W / H >= 1.15;
   const flat = () => wide() && H < 520; // a phone on its side: the board takes the full height and the counters move beside it
-  const walnut = new Image(); walnut.onload = () => layout(); walnut.src = 'models/walnut.webp';
+  const walnut = new Image(); walnut.crossOrigin = 'anonymous'; /* the same request as the kitchen's, so it's fetched once */ walnut.onload = () => layout(); walnut.src = 'models/walnut.webp';
   let bgLive = null, cover = 0, titleLive = false;
   function paintCounter(b, x, y, w, h) {
     if (!(walnut.complete && walnut.naturalWidth)) { b.save(); b.beginPath(); b.rect(x, y, w, h); b.clip(); Art.counter(b, W, H, cs); b.restore(); return; }
@@ -148,16 +154,20 @@
     const lg = b.createRadialGradient(W * 0.5, by0, 20, W * 0.5, by0 + bh * 0.4, Math.max(W, H) * 0.75);
     lg.addColorStop(0, 'rgba(255,190,110,0.16)'); lg.addColorStop(0.45, 'rgba(40,16,8,0.22)'); lg.addColorStop(1, 'rgba(16,7,8,0.72)'); b.fillStyle = lg; b.fillRect(x, y, w, h);
   }
-  function layout() {
+  function layout(again) {
     W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const gw = game ? game.W : 8, gh = game ? game.H : 8;
     const hud = $('#hud'), titleMode = hud.hidden, live = kitchen() && !titleMode;
     document.body.classList.toggle('beside', live && wide()); document.body.classList.toggle('flat', !titleMode && flat());
-    const top = titleMode ? Math.min(150, H * 0.15) : flat() ? 18 : hud.getBoundingClientRect().bottom + 30;
-    const bottom = titleMode ? Math.min(230, H * 0.25) : flat() ? 12 : 24 + (watching ? 50 : 0);
-    const chefRoom = live && !wide() ? Math.min(150, H * 0.17) : 0;
-    cs = Math.floor(Math.min((W - 16) / (gw + 0.84), (H - top - bottom - chefRoom) / (gh + 0.84), 78));
+    const hudEnd = titleMode ? 0 : hud.getBoundingClientRect().bottom, homeBar = parseFloat(getComputedStyle(document.body).getPropertyValue('--home-bar')) || 0;
+    const top = titleMode ? Math.min(150, H * 0.15) : flat() ? 18 : hudEnd + 30;
+    const bottom = titleMode ? Math.min(230, H * 0.25) : flat() ? 12 : Math.max(24, homeBar + 10) + (watching ? 50 : 0);
+    const spare = H - top - bottom - ((W - 16) / (gw + 0.84)) * (gh + 0.84); // on a very short phone the board comes before the chef
+    const chefRoom = live && !wide() ? Math.min(150, H * 0.17, Math.max(64, spare)) : 0;
+    const across = !titleMode && flat() ? W - Math.max(20, W * 0.055) - 268 : W - 16; // sideways, the counters need a column of their own
+    const was = [bx, by, cs].join();
+    cs = Math.floor(Math.min(across / (gw + 0.84), (H - top - bottom - chefRoom) / (gh + 0.84), 78));
     pad = Math.round(cs * 0.42);
     bw = gw * cs + pad * 2; bh = gh * cs + pad * 2;
     bx0 = Math.round((W - bw) / 2);
@@ -166,6 +176,11 @@
     else if (live) by0 = Math.round(H - bottom - bh);
     if (!titleMode && flat()) { bx0 = Math.round(W - bw - Math.max(20, W * 0.055)); document.body.style.setProperty('--bx', bx0 / 2 + 'px'); document.body.style.setProperty('--bw', Math.min(bx0 - 28, 420) + 'px'); }
     bx = bx0 + pad; by = by0 + pad;
+    if (!titleMode) { // the column may just have changed width, which can wrap the goals differently
+      const end = hud.getBoundingClientRect().bottom; $('#score').style.top = Math.max(end - 8, $('#goals').getBoundingClientRect().bottom + 4) + 'px';
+      if (!again && !flat() && Math.abs(end - hudEnd) > 1) return layout(true);
+    }
+    if (was !== [bx, by, cs].join()) settleLoose();
     const sheet = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const b = c.getContext('2d'); b.scale(dpr, dpr); return [c, b]; };
     surf = game ? Art.board(game.W, game.H, cs, game.active, dpr) : Art.board(8, 8, cs, new Array(64).fill(true), dpr);
     const putBoard = b => {
@@ -188,6 +203,16 @@
     const kl = cs * 3.3; knifeImg = document.createElement('canvas'); knifeImg.width = Math.ceil(kl * 1.3 * dpr); knifeImg.height = Math.ceil(kl * 0.4 * dpr);
     const kx = knifeImg.getContext('2d'); kx.scale(dpr, dpr); kx.translate(kl * 0.85, kl * 0.2); Art.knife(kx, kl, 0);
     if (kitchen() && window.Scenes.isLive) window.Scenes.relive(liveView());
+  }
+  // the board has moved on screen: anything still flying was aimed at the old place, so it arrives now
+  function settleLoose() {
+    escapers.forEach(e => { if (e.target && !e.done) { goalShown[e.t] = (goalShown[e.t] || 0) + 1; pendingGoal[e.t]--; } });
+    escapers = []; effects = []; popups = []; particles = []; if (goalEls.length) updateHud();
+  }
+  // lay out again, also in the middle of a story scene, whose camera has to land on the board's new place
+  function refit() {
+    if (!(window.Scenes && window.Scenes.active)) return layout();
+    showHud(true); layout(); showHud(false); window.Scenes.reframe({ x: bx0, y: by0, w: bw, h: bh });
   }
   // which part of the screen the kitchen shows through
   function liveView() {
@@ -297,27 +322,31 @@
   // ---------- level flow ----------
   function startLevel(i, opts = {}) {
     levelIdx = clamp(i, 0, LEVELS.length - 1);
-    save.last = levelIdx; persist();
+    if (!demo) { save.last = levelIdx; persist(); }
     game = new Game(LEVELS[levelIdx]);
     goalShown = new Array(TYPES.length).fill(0); pendingGoal = new Array(TYPES.length).fill(0);
-    shownScore = 0; scoreTween = null; sel = -1; hintCells = null; busy = false;
+    shownScore = 0; scoreTween = null; sel = -1; hintCells = null; busy = ending = false; down = null;
+    const mid = (x, y) => Math.abs(x - 3) + Math.abs(y - 4); // the key cursor starts on a real square
+    for (let y = 0, best = 99; y < game.H; y++) for (let x = 0; x < game.W; x++) if (game.inside(x, y) && mid(x, y) < best) { best = mid(x, y); cursor.x = x; cursor.y = y; }
     showHud(true);
+    buildSprites(); buildHud(); // before the layout, which measures the goals
     layout();
-    buildSprites(); buildHud();
     lastAct = clock;
     return game;
   }
   let levelRun = 0;
   // the kitchen is a few megabytes, so the first scene may have to wait for it a moment
+  const kitchenDone = new Promise(r => { addEventListener('kitchen', () => r(window.Scenes.loading)); addEventListener('kitchenfailed', () => r(false)); });
+  let waited = false; // only ever wait once
   async function kitchenLoaded(ms) {
-    if (!window.Scenes || kitchen() || window.Scenes.failed) return;
-    $('#loading').hidden = false;
-    await Promise.race([window.Scenes.loading, new Promise(r => setTimeout(r, ms))]);
-    $('#loading').hidden = true;
+    if (kitchen() || waited || (window.Scenes && window.Scenes.failed)) return;
+    const box = $('#loading'), from = performance.now(); box.hidden = false;
+    await Promise.race([kitchenDone, new Promise(r => { setTimeout(r, ms); box.onclick = () => { if (performance.now() - from > 2000) r(); }; })]);
+    box.hidden = true; waited = true;
   }
   addEventListener('kitchen', () => window.Scenes.loading.then(ok => {
     if (!ok) return;
-    if (mode === 'title') titleKitchen(); else if (game && (mode === 'play' || mode === 'pause' || mode === 'card')) goLive();
+    if (demo) { startLevel((Math.random() * 6) | 0); showHud(false); mode = 'title'; titleKitchen(); } else if (game && (mode === 'play' || mode === 'pause' || mode === 'card')) goLive();
   }));
   addEventListener('kitchenlost', () => { hush = false; const t = titleLive; titleLive = false; if (t) toTitle(); else if (game) layout(); });
   async function enterLevel(i) {
@@ -416,7 +445,7 @@
   // ---------- moves ----------
   async function playMove(a, b) {
     if (busy || mode !== 'play' || !game) return;
-    busy = true; sel = -1; hintCells = null; lastAct = clock;
+    busy = true; down = null; sel = -1; hintCells = null; lastAct = clock;
     const A = sprites.get(game.c[a].id), B = sprites.get(game.c[b].id);
     const ok = game.swap(a, b);
     const [ax, ay] = [a % game.W, (a / game.W) | 0], [bxx, byy] = [b % game.W, (b / game.W) | 0];
@@ -452,7 +481,7 @@
       const sp = sprites.get(m.id); if (!sp) return;
       later(0.1, () => { sp.s = m.s; if (m.s === SP.FISH) sp.t = -1; sp.pop = 1; sp.flash = 1; Sfx.make(); if (m.s === SP.FISH || ph.chain >= 2) Music.sting('combo'); const [x, y] = cellPx(sp.x, sp.y); burst(x, y, 'spark', 14); });
     });
-    ph.converts.forEach(c => { const p = game.c[c.i]; later(c.delay, () => { const sp = p && sprites.get(p.id); if (sp) { sp.s = c.s; sp.flash = 1; sp.pop = 0.6; } }); });
+    ph.converts.forEach(c => { later(c.delay, () => { const sp = sprites.get(c.id); if (sp) { sp.s = c.s; sp.flash = 1; sp.pop = 0.6; } }); });
     ph.effects.forEach(e => {
       later(e.delay, () => startEffect(e));
     });
@@ -543,20 +572,22 @@
   function animShuffle(ph) {
     sprites.forEach(s => { s.shock = 0.9; });
     ph.moves.forEach(m => { const sp = sprites.get(m.id); if (sp) { sp.sw = { fx: sp.x, fy: sp.y, tx: m.x, ty: m.ty, t0: clock, d: 0.6, arc: true }; } });
-    return wait(0.62).then(() => { ph.moves.forEach(m => { const sp = sprites.get(m.id); if (sp) { sp.x = m.x; sp.y = sp.ty = m.ty; sp.sw = null; } }); });
+    return wait(0.62).then(() => { ph.moves.forEach(m => { const sp = sprites.get(m.id); if (sp) { sp.x = m.x; sp.y = sp.ty = m.ty; sp.sw = null; sp.t = m.t; } }); });
   }
 
   async function afterSettle() {
-    if (!game || mode !== 'play') return;
+    if (!game || demo || mode !== 'play') return;
     if (game.won()) return winFlow();
     if (game.movesLeft <= 0) return loseFlow();
     if (watching) botTurn();
   }
+  let ending = false; // a win or lose card is on its way
   async function winFlow() {
-    busy = true;
+    busy = ending = true;
     const movesAtWin = game.movesLeft, total = LEVELS[levelIdx].moves;
     const frac = movesAtWin / total;
     const stars = frac >= 0.35 ? 3 : frac >= 0.15 ? 2 : 1;
+    save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, stars); persist();
     Sfx.win(); Music.sting('win');
     popups.push({ x: W / 2, y: by0 + bh / 2, text: 'All free!', life: 0, big: true, banner: true });
     await wait(1.0);
@@ -572,7 +603,6 @@
     if (game.movesLeft > 0) { const extra = game.movesLeft * 300; game.score += extra; popups.push({ x: W / 2, y: by0 + bh / 2, text: '+' + extra, life: 0, big: true }); scoreTween = { from: shownScore, to: game.score, t0: clock }; }
     game.movesLeft = 0; updateHud();
     await wait(0.4);
-    save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, stars); persist();
     const lv = LEVELS[levelIdx];
     const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '10px';
     wrap.innerHTML = `<p class="cardTitle">Escaped!</p><div class="stars">${[1, 2, 3].map(k => `<i class="${k <= stars ? 'on' : ''}"></i>`).join('')}</div><p class="note">${game.score.toLocaleString()}</p>`;
@@ -581,14 +611,12 @@
     busy = false;
     if (v === 'again') return enterLevel(levelIdx);
     if (v === 'menu') return toTitle();
-    if (lv.end && kitchen()) {
-      await runScene('ending', { toTitle: true });
-      return toTitle(true);
-    }
-    return enterLevel(last ? 0 : levelIdx + 1);
+    if (lv.end && kitchen()) await runScene('ending', { toTitle: true });
+    if (lv.end || last) return toTitle(true);
+    return enterLevel(levelIdx + 1);
   }
   async function loseFlow() {
-    busy = true;
+    busy = ending = true;
     Sfx.lose(); Music.sting('lose'); if (kitchen()) window.Scenes.wakeUp(true);
     sprites.forEach(s => (s.shock = 1.2));
     await wait(1.3);
@@ -596,17 +624,23 @@
     wrap.append(chefFace());
     const t = document.createElement('p'); t.className = 'cardTitle'; t.textContent = 'Chef\u2019s back!'; wrap.append(t);
     const v = await card(wrap, [{ label: '+5 moves', v: 'more' }, { label: 'Try again', v: 'again', cls: 'small' }, { label: 'Menu', v: 'menu', cls: 'small' }], { auto: watching ? 1600 : 0 });
-    busy = false; if (kitchen()) window.Scenes.settle();
-    if (v === 'more') { game.movesLeft += 5; updateHud(); mode = 'play'; lastAct = clock; if (watching) botTurn(); return; }
+    busy = ending = false; if (kitchen()) window.Scenes.settle();
+    if (v === 'more') {
+      game.movesLeft += 5; updateHud(); mode = 'play';
+      busy = true; await resolve(); busy = false; // shuffles if the last move left nothing to line up
+      lastAct = clock; afterSettle(); return;
+    }
     if (v === 'again') return enterLevel(levelIdx);
     return toTitle();
   }
 
   // ---------- watch me play ----------
+  let botTurns = 0;
   async function botTurn() {
     if (!watching || busy || mode !== 'play' || !game) return;
-    await wait(demo ? 0.9 : 0.6);
-    if (!watching || busy || mode !== 'play' || !game.settled()) return;
+    const turn = ++botTurns;
+    await wait(0.6);
+    if (turn !== botTurns || !watching || busy || mode !== 'play' || !game.settled()) return;
     if (game.won() || game.movesLeft <= 0) return;
     const m = game.bestMove(); if (!m) return;
     const [ax, ay] = cellPx(m[0] % game.W, (m[0] / game.W) | 0), [bx2, by2] = cellPx(m[1] % game.W, (m[1] / game.W) | 0);
@@ -614,41 +648,45 @@
     const sa = sprites.get(game.c[m[0]].id); if (sa) sa.shock = 0.5;
     await wait(0.55);
     botHand = null;
-    if (!watching || mode !== 'play') return;
+    if (turn !== botTurns || !watching || mode !== 'play') return;
     await playMove(m[0], m[1]);
   }
   function setWatching(on) {
     watching = on;
     $('#watchPill').hidden = !on || demo;
-    if (game && !demo) layout();
+    if (window.Scenes && window.Scenes.active) $('#skip').hidden = on;
+    if (game && !demo) refit();
     if (on) botTurn();
   }
   $('#skip').addEventListener('click', () => { if (window.Scenes) window.Scenes.skip(); });
   $('#watchPill').addEventListener('click', () => { Sfx.wake(); setWatching(false); });
+  $('#three').addEventListener('pointerdown', () => { if (watching && mode === 'scene') setWatching(false); });
 
   // ---------- input ----------
-  let down = null;
+  let down = null; // the finger (or mouse) holding a piece
   function cellAt(px, py) {
     const x = Math.floor((px - bx) / cs), y = Math.floor((py - by) / cs);
     if (!game || !game.inside(x, y)) return -1;
     return y * game.W + x;
   }
   cv.addEventListener('pointerdown', e => {
-    Sfx.wake(); Music.again && 0;
-    if (mode === 'title' || mode !== 'play') return;
+    Sfx.wake();
+    if (mode !== 'play' || e.button > 0) return;
+    if (down && down.id !== e.pointerId) return; // a second finger leaves the first one's piece alone
+    down = null;
     if (watching) { setWatching(false); return; }
     cursor.on = false;
     const i = cellAt(e.clientX, e.clientY);
     lastAct = clock;
     if (i < 0 || busy) { sel = -1; return; }
-    down = { i, x: e.clientX, y: e.clientY, moved: false };
+    down = { i, x: e.clientX, y: e.clientY, id: e.pointerId };
     if (sel >= 0 && sel !== i && isNeighbour(sel, i)) { const a = sel; sel = -1; down = null; playMove(a, i); return; }
     if (sel === i) { sel = -1; down = null; return; }
     sel = i; Sfx.select();
     const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; Sfx.eep(); }
   });
   cv.addEventListener('pointermove', e => {
-    if (!down || busy || mode !== 'play') return;
+    if (!down || e.pointerId !== down.id || busy || mode !== 'play') return;
     const dx = e.clientX - down.x, dy = e.clientY - down.y;
     if (Math.hypot(dx, dy) < cs * 0.35) return;
     const x = down.i % game.W, y = (down.i / game.W) | 0;
@@ -656,17 +694,23 @@
     const a = down.i; down = null;
     if (game.inside(nx, ny)) { sel = -1; playMove(a, ny * game.W + nx); }
   });
-  addEventListener('pointerup', () => { down = null; });
+  ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, e => { if (down && down.id === e.pointerId) down = null; }));
   const isNeighbour = (a, b) => Math.abs((a % game.W) - (b % game.W)) + Math.abs(((a / game.W) | 0) - ((b / game.W) | 0)) === 1;
 
   addEventListener('keydown', e => {
     Sfx.wake();
+    if (e.ctrlKey || e.metaKey || e.altKey) return; // leave the browser its shortcuts
     const k = e.key.toLowerCase();
+    if (k === 'escape' && !e.repeat) { // Esc also steps back out of a menu
+      const back = document.querySelector('.screen:not([hidden]) [data-back], #pause:not([hidden]) #resumeBtn');
+      if (back) { back.click(); return; }
+    }
+    if ((k === ' ' || k === 'enter') && e.target.closest && e.target.closest('button, a, input')) return;
     if (mode === 'scene') {
       if (k === ' ' || k === 'enter' || k === 'escape') { e.preventDefault(); if (window.Scenes) window.Scenes.skip(); }
       return; // I J K L turn the camera inside the scene
     }
-    if (mode !== 'play' || !game) return;
+    if (mode !== 'play' || !game || demo) return;
     if (k === 'escape' || k === 'p') { openPause(); return; }
     if (k === 'w') { setWatching(!watching); return; }
     const dir = { arrowup: [0, -1], i: [0, -1], arrowdown: [0, 1], k: [0, 1], arrowleft: [-1, 0], j: [-1, 0], arrowright: [1, 0], l: [1, 0] }[k];
@@ -691,13 +735,13 @@
       if (sel === i) sel = -1; else { sel = i; Sfx.select(); const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; } }
     } else if (k === 'h') { showHint(); }
   });
-  function showHint() { const m = game.findMoves(1)[0]; if (m) { hintCells = m; hintT = clock; } }
+  function showHint() { if (busy || !game.settled()) return; const m = game.findMoves(1)[0]; if (m) { hintCells = m; hintT = clock; } }
   let hintT = 0;
 
   // ---------- menus ----------
-  function openPause() { if (mode !== 'play') return; mode = 'pause'; showScreen('pause'); }
+  function openPause() { if (mode !== 'play' || demo || ending) return; down = null; mode = 'pause'; showScreen('pause'); }
   $('#menuBtn').onclick = () => { Sfx.wake(); if (watching) setWatching(false); openPause(); };
-  $('#resumeBtn').onclick = () => { hideScreens(); mode = 'play'; lastAct = clock; };
+  $('#resumeBtn').onclick = () => { hideScreens(); mode = 'play'; lastAct = clock; if (!busy) afterSettle(); }; // the last move may have finished meanwhile
   $('#restartBtn').onclick = () => { hideScreens(); enterLevel(levelIdx); };
   $('#pLevelsBtn').onclick = () => { openLevels(); };
   $('#pTitleBtn').onclick = () => toTitle();
@@ -726,10 +770,10 @@
     const box = $('#musicSlots'); box.innerHTML = '';
     Object.keys(MUSIC_NAMES).forEach(k => {
       const row = document.createElement('div'); row.className = 'slot';
-      const name = document.createElement('span'); name.innerHTML = `${MUSIC_NAMES[k]} <em>${Music.picked[k] || MUSIC_FILES[k]}</em>`;
+      const name = document.createElement('span'), file = document.createElement('em'); file.textContent = Music.picked[k] || MUSIC_FILES[k]; name.append(MUSIC_NAMES[k] + ' ', file);
       const lab = document.createElement('label'); lab.textContent = 'Choose';
       const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*';
-      inp.onchange = () => { if (inp.files[0]) { Music.setFile(k, inp.files[0]); name.innerHTML = `${MUSIC_NAMES[k]} <em>${inp.files[0].name}</em>`; } };
+      inp.onchange = () => { if (inp.files[0]) { Music.setFile(k, inp.files[0]); file.textContent = inp.files[0].name; } };
       lab.append(inp); row.append(name, lab); box.append(row);
     });
     showScreen('settings');
@@ -762,16 +806,13 @@
   }
   // until the kitchen has loaded, the title screen plays a slow demo behind itself
   function demoTick() {
-    if (!demo || mode !== 'title' || busy || !game) return;
+    if (!demo || mode !== 'title' || busy || !game || $('#title').hidden) return;
     if (game.won() || game.movesLeft <= 0) { const i = (Math.random() * 8) | 0; startLevel(i); showHud(false); layout(); return; }
     if (!game.settled()) return;
     if (clock - lastAct < 1.6) return;
     lastAct = clock;
     const m = game.bestMove(); if (!m) return;
-    mode = 'play'; busy = false;
-    playMove(m[0], m[1]).then(() => { if (mode === 'play' && demo) mode = 'title'; });
-    if (mode === 'play') { /* finishes on its own */ }
-    setTimeout(() => { if (demo && !$('#title').hidden) mode = 'title'; }, 50);
+    mode = 'play'; playMove(m[0], m[1]); mode = 'title'; // it finishes on its own
   }
 
   // ---------- drawing ----------
@@ -1032,8 +1073,8 @@
     ctx.restore();
   }
 
-  addEventListener('resize', () => { if (window.Scenes && window.Scenes.active) return; layout(); });
-  document.addEventListener('visibilitychange', () => { last = performance.now(); });
+  addEventListener('resize', refit);
+  document.addEventListener('visibilitychange', () => { last = performance.now(); Music.hush(document.hidden); });
 
   // public hooks for the scene module and tests
   window.Off = {

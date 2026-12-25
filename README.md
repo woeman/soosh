@@ -68,6 +68,7 @@ manifest.webmanifest, icons/   what a phone needs to install the game
 tests/bot.mjs     plays all 12 levels with the bot and checks the rules hold
 tests/play.mjs    opens the page (give it the address) in a headless browser and takes screenshots
 tests/icons.mjs   draws the app icons from src/art.js
+tests/shrink.mjs  makes a 3D model smaller for the web (see the note at its top)
 docs/             screenshots
 BRIEF.md          design brief
 ```

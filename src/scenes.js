@@ -16,7 +16,11 @@ const loading = (async () => {
     cam = new THREE.PerspectiveCamera(45, 1, 0.05, 30);
     K = buildKitchen(R, scene, assets);
     K.setNight(true); K.chef.root.position.copy(ROOM.nap); K.chef.pose(napPose(8), 0, 0, true);
+    // hand the pictures to the graphics chip one at a time, so the title doesn't freeze while it happens
+    const pics = new Set(); scene.traverse(o => { if (o.material) for (const k in o.material) { const t = o.material[k]; if (t && t.isTexture && t.image) pics.add(t); } });
+    for (const t of pics) { R.initTexture(t); await new Promise(r => setTimeout(r)); }
     if (R.compileAsync) await R.compileAsync(scene, cam);
+    if (failed || R.getContext().isContextLost()) throw new Error('the graphics were taken away while loading');
     ready = true;
   } catch (e) { failed = true; console.warn('The 3D kitchen could not start, so the game plays without it.', e); }
   return ready;
@@ -26,12 +30,13 @@ const loading = (async () => {
 let P = null; // the story scene being shown
 let O = null;
 const keys = new Set();
-addEventListener('keydown', e => { const k = e.key.toLowerCase(); if ('ijkl'.includes(k) && Scenes.active) { keys.add(k); e.preventDefault(); } });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(); if ('ijkl'.includes(k) && Scenes.active) { keys.add(k); e.preventDefault(); } });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => { keys.clear(); drag = null; });
 let drag = null;
-canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; });
-addEventListener('pointermove', e => { if (!drag || !P) return; P.yaw -= (e.clientX - drag.x) * 0.006; P.pitch = clamp(P.pitch + (e.clientY - drag.y) * 0.004, -0.5, 0.6); drag = { x: e.clientX, y: e.clientY }; });
-addEventListener('pointerup', () => { drag = null; });
+canvas.addEventListener('pointerdown', e => { if (!drag) drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+addEventListener('pointermove', e => { if (!drag || !P || e.pointerId !== drag.id) return; P.yaw -= (e.clientX - drag.x) * 0.006; P.pitch = clamp(P.pitch + (e.clientY - drag.y) * 0.004, -0.5, 0.6); drag.x = e.clientX; drag.y = e.clientY; });
+['pointerup', 'pointercancel'].forEach(n => addEventListener(n, e => { if (drag && drag.id === e.pointerId) drag = null; }));
 
 function boardTexture(o) {
   // the 2D board picture, with its frost, so the hand-over is seamless
@@ -145,8 +150,8 @@ const stand = t => ({ clip: 'Confused_Scratch', time: 0.12 + Math.sin(t * 0.8) *
 const walkPose = w => ({ clip: 'Casual_Walk', time: w.far / WALK_SPEED, fade: 0.13 });
 // asleep at the counter. The recording lies still from 6 s to 16.5 s.
 const NAP_HEAD = [-0.3, 0.4, -0.6]; // his cheek on his arm, face towards us
-function napPose(t) { return { clip: 'Sleep_on_Desk', time: 11 + Math.sin(t * 0.21) * 4.5, fade: 0.3, face: 'sleep', sleep: true, head: NAP_HEAD }; }
-const doze = q => ({ clip: 'Sleep_on_Desk', time: 2.8 + q * 3.6, fade: 0.28, face: q > 0.12 ? 'sleep' : 'awake', sleep: q > 0.6, head: NAP_HEAD.map(v => v * smooth((q - 0.3) / 0.7)) });
+function napPose(t) { return { clip: 'Sleep_on_Desk', time: 11 + Math.sin(t * 0.21) * 4.5, fade: 0.3, face: 'sleep', sleep: true, sunk: true, head: NAP_HEAD }; }
+const doze = q => ({ clip: 'Sleep_on_Desk', time: 2.8 + q * 3.6, fade: 0.28, face: q > 0.12 ? 'sleep' : 'awake', sleep: q > 0.6, sunk: true, head: NAP_HEAD.map(v => v * smooth((q - 0.3) / 0.7)) });
 
 const tmp = V(0, 0, 0);
 const crateGrip = s => K.crate.localToWorld(V(s * 0.265, 0.1, 0.0));
@@ -305,7 +310,7 @@ function livePose(t, dt) {
   }
   if (live.state === 'stir') { // shuffles, smacks his lips, settles
     if (q > 1.7) go('nap'); const k = Math.sin(clamp(q / 1.7, 0, 1) * Math.PI);
-    return { clip: 'Sleep_on_Desk', time: 16.9 + k * 0.45, fade: 0.25, face: 'sleep', sleep: true, head: [NAP_HEAD[0] + k * 0.25, NAP_HEAD[1] + Math.sin(q * 5) * 0.2 * k, NAP_HEAD[2] + k * 0.3] };
+    return { clip: 'Sleep_on_Desk', time: 16.9 + k * 0.45, fade: 0.25, face: 'sleep', sleep: true, sunk: true, head: [NAP_HEAD[0] + k * 0.25, NAP_HEAD[1] + Math.sin(q * 5) * 0.2 * k, NAP_HEAD[2] + k * 0.3] };
   }
   if (live.state === 'wake') { // up he comes, looks around, sees nothing, and drops off again
     if (q > 2.7 && !live.hold) { go('doze'); L.onWake && L.onWake(false); }
@@ -329,15 +334,21 @@ function liveLoop(now) {
   if (!L) return; liveRaf = requestAnimationFrame(liveLoop);
   const el = (now - liveLast) / 1000; if (el < step || document.hidden) return; liveLast = now;
   const dt = Math.min(0.1, el); liveT += dt;
+  if (L.still && live.state === 'nap') live.noise = Math.max(0, live.noise - dt * 0.085); // he forgets noise at the same speed when still
   if (L.still && !L.dirty && live.state === 'nap' && live.noise < 0.42) return; // "still kitchen": only draw when he stirs
   drawLive(dt); L.dirty = false;
-  // too slow for this device? draw fewer pixels first, then fewer pictures
-  if (el > step * 1.75) slow++; else fast++;
-  if (slow + fast > 60) { if (slow > 32) { if (quality > 0.9) { quality = Math.max(0.85, quality * 0.75); resize(); } else step = Math.min(1 / 12, step * 1.5); } slow = fast = 0; }
+  pace(el, step * 1.75);
 }
+// too slow for this device? draw fewer pixels first, then fewer pictures
+function pace(el, limit) {
+  if (el > limit) slow++; else fast++;
+  if (slow + fast > 60) { if (slow > 32) { if (quality > 0.9) { quality = Math.max(0.85, quality * 0.75); resize(); } else if (L) step = Math.min(1 / 12, step * 1.5); } slow = fast = 0; }
+}
+let shade = 0;
 function drawLive(dt) {
   K.tick(liveT, dt, 0); K.chef.pose(livePose(liveT, dt), liveT, dt); if (L.st) { shiver(L.st, liveT); }
   liveCam(liveT);
+  R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = live.state !== 'nap' || L.dirty || !(shade++ % 2); // asleep, his shadow hardly moves
   const c = L.clip; if (c) { R.setScissorTest(true); R.setScissor(c.x, innerHeight - c.y - c.h, c.w, c.h); } else R.setScissorTest(false);
   R.render(scene, cam);
 }
@@ -373,7 +384,7 @@ const Scenes = {
       if (P) cleanup();
       K.setNight(def.night); K.chef.root.position.set(0, 0, -3.6); K.chef.root.rotation.set(0, name === 'intro' ? 0 : -0.1, 0); K.crate.visible = false;
       P = setupPlay(name, o); P.def = def; P.res = res; P.snap = true; def.start(P);
-      Scenes.active = true;
+      Scenes.active = true; keys.clear(); drag = null;
       step3(0); canvas.classList.add('cut', 'on'); canvas.offsetWidth; canvas.classList.remove('cut');
       lastT = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     });
@@ -381,8 +392,10 @@ const Scenes = {
   skip() {
     if (!P || P.skipped) return; P.skipped = true; const d = P.def;
     P.t = Math.max(P.t, Math.min(d.topFrom, d.dur)); P.quiet = true; P.snap = true;
-    P.spr.forEach(v => { v.fly = null; if (P.name !== 'ending') { v.s.visible = true; v.s.position.copy(v.home); v.s.material.rotation = 0; } P.setMood(v, 'scared'); }); ['fly', 'panic', 'door'].forEach(k => P.fired.add(k)); restCrate(true); K.clearBubbles();
+    P.spr.forEach(v => { v.fly = null; if (P.name !== 'ending') { v.s.visible = true; v.s.position.copy(v.home); v.s.material.rotation = 0; } P.setMood(v, 'scared'); }); ['fly', 'panic', 'door', 'snort'].forEach(k => P.fired.add(k)); restCrate(true); K.clearBubbles();
   },
+  // the screen changed shape: land on the board's new place
+  reframe(rect) { if (P) P.o.rect = rect; },
   fadeOut() { if (!ready) return; canvas.classList.remove('on'); const st = P; setTimeout(() => { if (P === st && P && !Scenes.active) { cancelAnimationFrame(raf); cleanup(); } }, 620); },
   // for tests: jump a scene to a moment, or draw one live picture
   _at(t) { cancelAnimationFrame(raf); cancelAnimationFrame(liveRaf); if (P) { let k = P.t; while (k < t) { k = Math.min(t, k + 0.05); P.t = k; step3(0.05, k < t); } return P.t; } },
@@ -412,11 +425,12 @@ function step3(dt, noDraw) {
     st.yaw *= 0.92; st.pitch *= 0.92; const hang = qq > 0.02; K.lamps.forEach(h => (h.visible = !hang)); K.lanterns.forEach(h => (h.visible = !hang));
   } else { K.lamps.forEach(h => (h.visible = true)); K.lanterns.forEach(h => (h.visible = true)); }
   cam.position.copy(c.pos); cam.up.copy(up); cam.fov = c.fov; cam.updateProjectionMatrix(); cam.lookAt(c.look);
-  R.render(scene, cam);
+  R.shadowMap.autoUpdate = true; R.render(scene, cam);
 }
 function loop(now) {
   if (!P) return;
-  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; const st = P; st.t += dt;
+  const el = (now - lastT) / 1000, dt = Math.min(0.05, el); lastT = now; const st = P; st.t += dt;
+  if (el > 0 && el < 1) pace(el, 1 / 22);
   step3(dt);
   if (st.t >= st.def.dur) { Scenes.active = false; const hold = () => { if (P !== st) return; R.render(scene, cam); raf = requestAnimationFrame(hold); }; K.lamps.forEach(h => (h.visible = true)); K.lanterns.forEach(h => (h.visible = true)); st.res(); return; }
   raf = requestAnimationFrame(loop);

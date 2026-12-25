@@ -16,16 +16,19 @@ const ROOM = { w: 3.6, back: -3.0, h: 3.0, counterTop: 0.92, stand: -1.4, nap: V
 
 // ---------- loading ----------
 const tl = new THREE.TextureLoader();
-const loadTex = (name, repeat) => tl.loadAsync('models/' + name + '.webp').then(t => {
+// a dropped connection gets a second and a third chance
+const again = async (load, tries = 3) => { for (let k = 1; ; k++) try { return await load(); } catch (e) { if (k >= tries) throw e; await new Promise(r => setTimeout(r, k * 1200)); } };
+const loadTex = (name, repeat) => again(() => tl.loadAsync('models/' + name + '.webp')).then(t => {
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   if (repeat) { t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
   return t;
 });
 async function loadAssets() {
+  if (MeshoptDecoder.useWorkers) MeshoptDecoder.useWorkers(2); // unpack the models without holding up the game
   const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const names = { tile: [7, 2.1], walnut: [2, 1], floor: [5, 5], plaster: [5, 1], night: null, day: null, dining: null, 'chef-face': null };
   const keys = Object.keys(names);
-  const [chef, props, ...tex] = await Promise.all([gl.loadAsync('models/chef.glb'), gl.loadAsync('models/kitchen.glb'), ...keys.map(k => loadTex(k, names[k]))]);
+  const [chef, props, ...tex] = await Promise.all([again(() => gl.loadAsync('models/chef.glb')), again(() => gl.loadAsync('models/kitchen.glb')), ...keys.map(k => loadTex(k, names[k]))]);
   const T = {}; keys.forEach((k, i) => (T[k] = tex[i]));
   T['chef-face'].generateMipmaps = false; T['chef-face'].minFilter = THREE.LinearFilter;
   return { chef, props, T };
@@ -99,7 +102,7 @@ function makeChef(gltf, faceTex) {
   const clips = {};
   gltf.animations.forEach(c => {
     const hips = c.tracks.find(t => /Hips\.position$/.test(t.name));
-    if (hips && c.name === 'Casual_Walk') { const v = hips.values, n = hips.times.length; for (let a = 0; a < 3; a++) { const d = v[(n - 1) * 3 + a] - v[a]; for (let i = 0; i < n; i++) v[i * 3 + a] -= (d * i) / (n - 1); } }
+    if (hips && c.name === 'Casual_Walk') { const v = hips.values, at = hips.times, n = at.length; for (let a = 0; a < 3; a++) { const d = v[(n - 1) * 3 + a] - v[a]; for (let i = 0; i < n; i++) v[i * 3 + a] -= (d * (at[i] - at[0])) / (at[n - 1] - at[0]); } }
     clips[c.name] = c;
   });
   const mixer = new THREE.AnimationMixer(gltf.scene), acts = {};
@@ -123,20 +126,22 @@ function makeChef(gltf, faceTex) {
     E.getWorldPosition(b); H.getWorldPosition(c);
     turnWorld(E, new THREE.Quaternion().setFromUnitVectors(c.sub(b).normalize(), a.addScaledVector(d, len).sub(b).normalize()));
   }
+  // The recording only rewrites a bone when it moves, so put back what was added on top last time, or it piles up while he holds still.
+  const extra = ['Spine01', 'Spine02', 'neck', 'Head', 'LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm'].map(n => [B[n], B[n].quaternion.clone()]);
   let faceNow = 'awake', blinkAt = 2;
   const chef = {
     root, B, skin, acts, mixer,
     face(name) { if (name === faceNow) return; u.faceA.value = u.faceMix.value > 0.5 ? u.faceB.value : u.faceA.value; u.faceB.value = FACES[name]; u.faceMix.value = 0; faceNow = name; },
-    // p: { clip, time, fade, face, look: [yaw, pitch, roll], head: [pitch, yaw, roll] in room directions, lean, left, right (world points), hold (0..1), sleep }
+    // p: { clip, time, fade, face, look: [yaw, pitch, roll], head: [pitch, yaw, roll] in room directions, sunk (the head turn counts twice, so his cheek lies on his arm), lean, left, right (world points), hold (0..1), sleep }
     pose(p, t, dt, snap) {
       for (const n in acts) { const x = acts[n]; x.want = n === p.clip ? 1 : 0; if (n === p.clip) x.t = p.time; const k = snap ? 1 : 1 - Math.exp(-dt / (p.fade || 0.14)); x.w += (x.want - x.w) * k; if (x.w < 0.002) x.w = 0; x.a.time = ((x.t % x.dur) + x.dur) % x.dur; x.a.setEffectiveWeight(x.w); }
-      mixer.update(0);
+      extra.forEach(([o, r]) => o.quaternion.copy(r)); mixer.update(0); extra.forEach(([o, r]) => r.copy(o.quaternion));
       const br = Math.sin(t * (p.sleep ? 1.75 : 2.1)) * (p.sleep ? 1 : 0.45);
       B.Spine01.scale.setScalar(1 + br * 0.016);
       B.Spine02.rotation.x += (p.lean || 0) * 0.5; B.Spine01.rotation.x += (p.lean || 0) * 0.5 + br * (p.sleep ? 0.014 : 0.006);
       const lk = p.look; if (lk) { B.neck.rotation.x += lk[1] * 0.4; B.neck.rotation.y += lk[0] * 0.4; B.Head.rotation.x += lk[1] * 0.6; B.Head.rotation.y += lk[0] * 0.6; B.Head.rotation.z += lk[2] || 0; }
       root.updateMatrixWorld(true);
-      if (p.head) { const h = p.head; turnWorld(B.neck, new THREE.Quaternion().setFromEuler(new THREE.Euler(h[0] * 0.35, h[1] * 0.35, h[2] * 0.35))); turnWorld(B.Head, new THREE.Quaternion().setFromEuler(new THREE.Euler(h[0] * 0.65, h[1] * 0.65, h[2] * 0.65))); }
+      if (p.head) for (let k = p.sunk ? 2 : 1; k; k--) { const h = p.head; turnWorld(B.neck, new THREE.Quaternion().setFromEuler(new THREE.Euler(h[0] * 0.35, h[1] * 0.35, h[2] * 0.35))); turnWorld(B.Head, new THREE.Quaternion().setFromEuler(new THREE.Euler(h[0] * 0.65, h[1] * 0.65, h[2] * 0.65))); }
       if (p.hold) { if (p.left) reach('Left', p.left, p.hold); if (p.right) reach('Right', p.right, p.hold); }
       // face: fade to the new expression, with a blink now and then
       const f = p.face || 'awake';
@@ -328,7 +333,7 @@ function buildKitchen(R, scene, A) {
     const cp = K.chef.root.position, near = Math.max(0, 1 - Math.hypot(cp.x - N, cp.z - Z) / 0.9);
     K.noren.forEach((g, k) => { g.rotation.x = Math.sin(t * 1.3 + k) * 0.03 + near * (0.55 + 0.25 * Math.sin(t * 6 + k)); });
     K.door.rotation.y = -cold * 1.75; K.coldLight.intensity = cold * 3.2; doorPane.emissiveIntensity = 0.15 + cold * 0.7;
-    K.mist.forEach(m => { m.life += dt; if (m.life > 2.6 && cold > 0.3) { m.life = Math.random() * 0.5; m.s.position.set(D + (Math.random() - 0.5) * 0.8, 0.1 + Math.random() * 1.2, Z + 0.15); m.vx = (Math.random() - 0.25) * 0.4; m.vy = -0.1 + Math.random() * 0.06; m.vz = 0.3 + Math.random() * 0.45; } m.s.position.x += m.vx * dt; m.s.position.y = Math.max(0.08, m.s.position.y + m.vy * dt); m.s.position.z += m.vz * dt; m.s.material.opacity = m.life < 2.6 ? Math.sin((m.life / 2.6) * Math.PI) * 0.34 : 0; m.s.scale.setScalar(0.45 + Math.min(3, m.life) * 0.45); });
+    K.mist.forEach(m => { m.life += dt; if (m.life > 2.6 && cold > 0.3) { m.life = Math.random() * 0.5; m.s.position.set(D + (Math.random() - 0.5) * 0.8, 0.1 + Math.random() * 1.2, Z + 0.15); m.vx = (Math.random() - 0.25) * 0.4; m.vy = -0.1 + Math.random() * 0.06; m.vz = 0.3 + Math.random() * 0.45; } m.s.position.x += m.vx * dt; m.s.position.y = Math.max(0.08, m.s.position.y + m.vy * dt); m.s.position.z += m.vz * dt; m.s.material.opacity = m.life < 2.6 ? Math.sin((m.life / 2.6) * Math.PI) * 0.34 : 0; m.s.visible = m.s.material.opacity > 0.004; m.s.scale.setScalar(0.45 + Math.min(3, m.life) * 0.45); });
     for (let k = 0; k < K.bubbles.length; k++) { const b2 = K.bubbles[k]; b2.t += dt; const pop = b2.t < 0.25 ? smooth(b2.t / 0.25) * 1.1 : b2.t > b2.life - 0.4 ? smooth((b2.life - b2.t) / 0.4) : 1; b2.s.scale.setScalar(Math.max(0.001, b2.size * pop * (b2.grow ? 0.7 + b2.t * 0.35 : 1))); b2.s.position.y += b2.rise * dt; b2.s.position.x += (b2.drift || 0) * dt + (b2.grow ? Math.sin(b2.t * 3 + b2.seed) * 0.04 * dt : 0); if (b2.t > b2.life) { scene.remove(b2.s); b2.s.material.dispose(); K.bubbles.splice(k--, 1); } }
   };
   K.bubble = (sym, pos, life = 1.6, size = 0.34) => {
