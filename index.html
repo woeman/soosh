@@ -988,6 +988,8 @@ const Art = (() => {
     const mood = f.mood || 'scared';
     const t = f.t || 0;
     const wob = f.wob || 0;
+    // some moods look different on each character: see src/cast/
+    if (typeof Cast !== 'undefined' && Cast.face(ctx, type, k, mood, f)) { ctx.restore(); return; }
     // blush
     ctx.fillStyle = BLUSH[type] || BLUSH[0];
     const bl = mood === 'happy' ? 1.25 : 1;
@@ -1341,14 +1343,2108 @@ const Art = (() => {
     }
     return c;
   }
-  function pieceFast(ctx, t, s, r, f, dpr) {
-    if (s || t < 0) return piece(ctx, t, s, r, f);
+  function drawBody(ctx, t, r, dpr) {
     const c = body(t, r, dpr), S = c.width / dpr;
     ctx.drawImage(c, -S / 2, -S / 2, S, S);
-    face(ctx, t, r, f);
+  }
+  function pieceFast(ctx, t, s, r, f, dpr) {
+    if (s || t < 0) return piece(ctx, t, s, r, f);
+    Cast.paint(ctx, t, r, f, dpr);
   }
 
-  return { piece, pieceFast, face, BODY, FACE, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody };
+  return { piece, pieceFast, drawBody, face, BODY, FACE, BLUSH, grad, outline, shine, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody };
+})();
+
+</script>
+<script>
+/* ===== Cast: who the veg are. This file runs the show; each veg's own fears, reactions, escape and voice live in the file next to it. ===== */
+// See STYLE.md in this folder for the rules every character follows.
+const Cast = (() => {
+  const TAU = Math.PI * 2, INK = '#3b2418';
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const smooth = q => { q = clamp(q); return q * q * (3 - 2 * q); };
+  const WHO = []; // by piece type
+  const add = (t, def) => { WHO[t] = def; };
+
+  // ---------- the shared drawing kit ----------
+  // Every face is built from these, so seven different characters still look like one family.
+  // k is the face size; faces are centred on 0,0. Eyes sit at x = +-0.25k, y = -0.04k.
+  const EX = 0.25, EY = -0.04;
+  const both = fn => { fn(-1); fn(1); };
+  const ink = (c, w) => { c.lineCap = c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = INK; c.lineWidth = w; };
+  const Kit = {
+    TAU, INK, clamp, smooth,
+    // 0 -> 1 -> 0 over q, with a hold in the middle
+    hump: (q, a = 0.2, b = 0.8) => (q < a ? smooth(q / a) : q > b ? smooth((1 - q) / (1 - b)) : 1),
+    // q re-timed to run 0..1 between a and b
+    part: (q, a, b) => clamp((q - a) / (b - a)),
+    // glossy eyes. o: size, lx, ly (look), blink, lid (0..1 heavy top lid), slant (lid tilt, + is cross, - is sad), water, star, side (0 both, -1 or 1 just one), dx, dy
+    eyes(c, k, o = {}) {
+      const er = 0.165 * k * (o.size || 1), blink = clamp(o.blink || 0);
+      both(s => {
+        if (o.side && o.side !== s) return;
+        const cx = s * EX * k + ((o.lx || 0) * 0.05 + (o.dx || 0)) * k, cy = EY * k + ((o.ly || 0) * 0.05 + (o.dy || 0)) * k;
+        ink(c, 0.06 * k);
+        if (blink > 0.85) { c.beginPath(); c.arc(cx, cy - 0.02 * k, 0.1 * k, Math.PI * 0.15, Math.PI * 0.85); c.stroke(); return; }
+        c.save(); c.translate(cx, cy); c.scale(1, 1 - blink);
+        const lid = clamp(o.lid || 0), ly = -er * 1.18 + lid * er * 2.36, sl = (o.slant || 0) * er * s;
+        if (lid > 0) { c.save(); lidPath(c, er, ly, sl); c.clip(); }
+        c.fillStyle = INK; c.beginPath(); c.ellipse(0, 0, er, er * 1.18, 0, 0, TAU); c.fill();
+        if (o.water) { c.fillStyle = 'rgba(140,200,255,0.55)'; c.beginPath(); c.ellipse(0, er * 0.62, er * 0.7, er * 0.32, 0, 0, Math.PI); c.fill(); }
+        c.fillStyle = '#fff';
+        if (o.star) Art.star(c, -er * 0.28, -er * 0.35 + lid * er * 0.6, er * 0.45, er * 0.18);
+        else { c.beginPath(); c.arc(-er * 0.32 + (o.lx || 0) * er * 0.2, -er * 0.38 + lid * er * 0.8, er * 0.36, 0, TAU); c.fill(); }
+        c.beginPath(); c.arc(er * 0.34, er * 0.36, er * 0.16, 0, TAU); c.fill();
+        if (lid > 0) { c.restore(); ink(c, 0.055 * k); const y = x => ly - sl * x; const w = er * 1.12; c.beginPath(); c.moveTo(-w, y(-1.12)); c.lineTo(w, y(1.12)); c.stroke(); }
+        c.restore();
+      });
+    },
+    // wide white eyes with a small pupil: panic, glances, playing dead. o: size, lx, ly (-1..1 moves the pupil a long way), pupil
+    wide(c, k, o = {}) {
+      const w = 0.15 * k * (o.size || 1), h = 0.17 * k * (o.size || 1) * (o.squint ? 1 - o.squint : 1);
+      both(s => {
+        if (o.side && o.side !== s) return;
+        const x = (s * EX + (o.dx || 0)) * k, y = (EY + (o.dy || 0)) * k, p = 0.052 * k * (o.pupil || 1);
+        ink(c, 0.05 * k); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x, y, w, h, 0, 0, TAU); c.fill(); c.stroke();
+        c.fillStyle = INK; c.beginPath(); c.arc(x + clamp(o.lx || 0, -1, 1) * (w - p * 1.3), y + clamp(o.ly || 0, -1, 1) * Math.max(0, h - p * 1.3), p, 0, TAU); c.fill();
+      });
+    },
+    // closed eyes. kind: 'happy' ^ ^   'rest' u u   'tight' > <   'flat' - -
+    shut(c, k, kind = 'rest', o = {}) {
+      both(s => {
+        if (o.side && o.side !== s) return;
+        const x = (s * EX + (o.dx || 0)) * k, y = (EY + (o.dy || 0)) * k; ink(c, 0.07 * k); c.beginPath();
+        if (kind === 'happy') c.arc(x, y + 0.04 * k, 0.11 * k, Math.PI * 1.1, Math.PI * 1.9);
+        else if (kind === 'rest') c.arc(x, y - 0.02 * k, 0.1 * k, Math.PI * 0.12, Math.PI * 0.88);
+        else if (kind === 'tight') { c.moveTo(x + s * 0.1 * k, y - 0.08 * k); c.lineTo(x - s * 0.06 * k, y); c.lineTo(x + s * 0.1 * k, y + 0.08 * k); }
+        else { c.moveTo(x - 0.1 * k, y); c.lineTo(x + 0.1 * k, y); }
+        c.stroke();
+      });
+    },
+    // brows. inn/out: height of the inner and outer end above the eyes (0.22 to 0.36). Inner higher = worried, inner lower = cross.
+    brows(c, k, inn = 0.32, out = 0.22, o = {}) {
+      both(s => {
+        if (o.side && o.side !== s) return;
+        const y = (EY + (o.dy || 0)) * k; ink(c, 0.055 * k * (o.weight || 1)); c.beginPath(); c.moveTo(s * (EX + 0.13) * k, y - out * k);
+        c.quadraticCurveTo(s * EX * k, y - ((inn + out) / 2 + (o.arch || 0)) * k, s * (EX - 0.1) * k, y - inn * k); c.stroke();
+      });
+    },
+    // mouths. kind: wavy, smile, grin (big open), o, flat, frown, teeth, pout, smirk. o: t, open (0..1.5), w (width), dx, dy
+    mouth(c, k, kind, o = {}) {
+      c.save(); c.translate((o.dx || 0) * k, (0.25 + (o.dy || 0)) * k); const w = (o.w || 1) * k, op = o.open == null ? 1 : o.open, t = o.t || 0; ink(c, 0.055 * k);
+      const tongue = (y, a, b) => { c.fillStyle = '#ff7f8f'; c.beginPath(); c.ellipse(0, y, a, b, 0, 0, TAU); c.fill(); };
+      if (kind === 'wavy') { c.beginPath(); for (let i = 0; i <= 8; i++) { const x = (-0.15 + 0.3 * i / 8) * w, y = Math.sin(i * 1.6 + t * 6) * 0.028 * k * op; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+      else if (kind === 'smile') { c.beginPath(); c.arc(0, -0.09 * k, 0.11 * w, Math.PI * 0.14, Math.PI * 0.86); c.stroke(); }
+      else if (kind === 'frown') { c.beginPath(); c.arc(0, 0.1 * k, 0.11 * w, Math.PI * 1.16, Math.PI * 1.84); c.stroke(); }
+      else if (kind === 'flat') { c.beginPath(); c.moveTo(-0.11 * w, 0); c.lineTo(0.11 * w, 0); c.stroke(); }
+      else if (kind === 'smirk') { c.beginPath(); c.moveTo(-0.1 * w, 0.02 * k); c.quadraticCurveTo(0.04 * w, 0.06 * k, 0.13 * w, -0.045 * k); c.stroke(); }
+      else if (kind === 'pout') { c.beginPath(); c.moveTo(-0.08 * w, 0.03 * k); c.quadraticCurveTo(-0.04 * w, -0.05 * k, 0, 0); c.quadraticCurveTo(0.04 * w, -0.05 * k, 0.08 * w, 0.03 * k); c.stroke(); }
+      else if (kind === 'o') { c.beginPath(); c.ellipse(0, 0.01 * k, 0.07 * w, 0.09 * k * op, 0, 0, TAU); c.fill(); if (op > 0.7) tongue(0.045 * k * op, 0.04 * w, 0.03 * k); }
+      else if (kind === 'grin') { const d = 0.26 * k * op, y = -0.09 * k; c.beginPath(); c.moveTo(-0.17 * w, y); c.quadraticCurveTo(0, y + 0.02 * k, 0.17 * w, y); c.quadraticCurveTo(0.15 * w, y + d, 0, y + d); c.quadraticCurveTo(-0.15 * w, y + d, -0.17 * w, y); c.closePath(); c.fill(); if (op > 0.4) tongue(y + d * 0.76, 0.085 * w, 0.05 * k * Math.min(1, op)); }
+      else if (kind === 'teeth') { const h = (0.1 + 0.03 * Math.abs(Math.sin(t * 26)) * op) * k; c.fillStyle = '#fff'; Art.rr(c, -0.16 * w, -h / 2, 0.32 * w, h, 0.045 * k); c.fill(); c.lineWidth = 0.04 * k; c.stroke(); c.lineWidth = 0.025 * k; c.beginPath(); [-0.08, 0, 0.08].forEach(x => { c.moveTo(x * w, -h / 2); c.lineTo(x * w, h / 2); }); c.moveTo(-0.16 * w, 0); c.lineTo(0.16 * w, 0); c.stroke(); }
+      c.restore();
+    },
+    blush(c, k, t, m = 1) { c.fillStyle = Art.BLUSH[t]; both(s => { c.beginPath(); c.ellipse(s * 0.42 * k, 0.16 * k, 0.12 * k * m, 0.075 * k * m, 0, 0, TAU); c.fill(); }); },
+    drop: (c, x, y, s, a = 1) => Art.tearDrop(c, x, y, s, a),
+    // a little puff of steam or breath
+    puff(c, x, y, s, a = 0.8, col = '255,255,255') { c.save(); c.translate(x, y); c.globalAlpha *= clamp(a); c.fillStyle = `rgba(${col},0.95)`; c.strokeStyle = 'rgba(90,60,40,0.35)'; c.lineWidth = s * 0.16; c.beginPath(); c.arc(-s * 0.55, s * 0.1, s * 0.55, 0, TAU); c.arc(s * 0.55, s * 0.12, s * 0.5, 0, TAU); c.arc(0, -s * 0.3, s * 0.65, 0, TAU); c.fill(); c.restore(); },
+    // an arm from the body to a round mitten hand, in units of r
+    arm(c, r, x0, y0, x1, y1, col, bend = 0) {
+      const mx = (x0 + x1) / 2 - (y1 - y0) * bend, my = (y0 + y1) / 2 + (x1 - x0) * bend;
+      ink(c, 0.13 * r); c.beginPath(); c.moveTo(x0 * r, y0 * r); c.quadraticCurveTo(mx * r, my * r, x1 * r, y1 * r); c.stroke();
+      c.fillStyle = col; c.lineWidth = 0.055 * r; c.beginPath(); c.arc(x1 * r, y1 * r, 0.125 * r, 0, TAU); c.fill(); c.stroke();
+    },
+    // two running legs. ph is the stride (radians)
+    legs(c, r, ph, col, o = {}) {
+      const y0 = o.y == null ? 0.7 : o.y, st = o.stride == null ? 0.42 : o.stride;
+      [0, Math.PI].forEach(q => {
+        const a = Math.sin(ph + q), x0 = (q ? 0.2 : -0.2) * r, x1 = x0 + a * r * st, y1 = r * (1.2 - Math.max(0, Math.cos(ph + q)) * 0.2);
+        ink(c, r * 0.13); c.beginPath(); c.moveTo(x0, r * y0); c.lineTo(x1, y1); c.stroke();
+        c.fillStyle = col; c.beginPath(); c.ellipse(x1 + r * 0.08, y1, r * 0.17, r * 0.1, 0, 0, TAU); c.fill(); c.lineWidth = r * 0.05; c.stroke();
+      });
+    },
+  };
+  function lidPath(c, er, ly, sl) { c.beginPath(); c.moveTo(-er * 1.6, ly + sl * 1.6); c.lineTo(er * 1.6, ly - sl * 1.6); c.lineTo(er * 1.6, er * 2); c.lineTo(-er * 1.6, er * 2); c.closePath(); }
+
+  // ---------- drawing one veg ----------
+  // The face for a mood: the character's own if it has one, otherwise the shared one in art.js.
+  function face(c, t, k, mood, f) {
+    const own = WHO[t] && WHO[t].faces && WHO[t].faces[mood];
+    if (!own) return false;
+    own(c, k, f); return true;
+  }
+  function drawFace(c, t, r, act, f) {
+    const P = Art.FACE[t], k = P.k * r;
+    if (act && act.face) { c.save(); c.translate(P.x * r, P.y * r); const done = act.face(c, k, f); c.restore(); if (done !== false) return; }
+    Art.face(c, t, r, act && act.mood ? { ...f, mood: typeof act.mood === 'function' ? act.mood(f) : act.mood } : f);
+  }
+  // f: { mood, lx, ly, blink, t, wob, tear, sweat, seed } plus, while acting, { act, q (0..1 through it), a (seconds since it began), w (0..1 fade in and out) }
+  function paint(c, t, r, f, dpr) {
+    const act = f.act;
+    c.save();
+    if (act) {
+      const p = act.pose ? act.pose(f) : null, w = f.w;
+      if (p && !f.still) { c.translate((p.x || 0) * r * w, (p.y || 0) * r * w + r * 0.9); c.rotate((p.rot || 0) * w); c.scale(1 + ((p.sx || 1) - 1) * w, 1 + ((p.sy || 1) - 1) * w); c.translate(0, -r * 0.9); }
+      if (act.back) { c.save(); act.back(c, r, f); c.restore(); }
+    }
+    if (act && act.body) { c.save(); act.body(c, r, f); c.restore(); } else Art.drawBody(c, t, r, dpr);
+    drawFace(c, t, r, act, f);
+    if (act && act.front) { c.save(); act.front(c, r, f); c.restore(); }
+    c.restore();
+  }
+
+  // ---------- who does what, and when ----------
+  // Triggers: hush (chef awake), phew, picked, bumped, hope, knife. Otherwise, now and then, one of the character's own idles.
+  // Only a few act at once, so the board stays easy to read.
+  const MOOD_ACT = { freeze: 'hush', phew: 'phew', shock: 'bumped', hope: 'hope' };
+  const OUT = 0.16;
+  function start(s, act, now) { s.act = act; s.actAt = now; s.actEnd = 0; }
+  function actFor(s, mood, e) {
+    const on = (WHO[s.t] || {}).on || {};
+    if (s.s || s.t < 0) return null;
+    if (mood === 'squeeze') return on.fall || null;
+    const a = e.picked && mood === 'shock' ? on.picked : on[MOOD_ACT[mood]];
+    return a || null;
+  }
+  // called for each piece each frame; returns the act to draw (or null) and fills in f
+  function direct(s, mood, now, f, e) {
+    const want = actFor(s, mood, e), wild = mood === 'scared';
+    if (want) { if (s.act !== want) start(s, want, now); s.actHeld = true; }
+    else if (s.act && s.actHeld) { s.actHeld = false; if (!s.actEnd) s.actEnd = now; }
+    if (s.act && !s.actHeld && !s.actEnd && (!wild || now - s.actAt >= s.act.dur - OUT)) s.actEnd = now;
+    if (s.act && s.actEnd && (now - s.actEnd >= OUT || mood !== 'scared')) { s.act = null; s.actEnd = 0; }
+    if (!s.act) return null;
+    f.act = s.act; f.a = now - s.actAt; f.q = clamp(f.a / s.act.dur); f.w = s.actEnd ? 1 - smooth((now - s.actEnd) / OUT) : smooth(f.a / OUT);
+    return s.act;
+  }
+  // now and then someone's nerves get the better of them
+  let next = 0, lastT = -1;
+  function nerves(sprites, now, quiet) {
+    if (now < next && next - now < 10) return;
+    next = now + 0.7 + Math.random() * 0.8;
+    if (quiet) return;
+    const all = [...sprites.values()], busy = all.filter(s => s.act && !s.actHeld).length;
+    if (busy >= Math.max(2, Math.round(all.length / 18))) return;
+    const free = all.filter(s => !s.act && !s.s && s.t >= 0 && !s.falling && !s.sw && s.shock <= 0 && s.t !== lastT && now - (s.actedAt || -99) > 9 && WHO[s.t] && WHO[s.t].idles);
+    if (!free.length) return;
+    const s = free[(Math.random() * free.length) | 0], list = WHO[s.t].idles;
+    s.idleN = s.idleN == null ? (Math.random() * list.length) | 0 : (s.idleN + 1) % list.length;
+    s.actedAt = now; lastT = s.t; s.actHeld = false; start(s, list[s.idleN], now);
+  }
+  // the knife glints: some of them react, nearest first
+  function glint(sprites, now, later, dist) {
+    sprites.forEach(s => {
+      const a = WHO[s.t] && WHO[s.t].on && WHO[s.t].on.knife; if (!a || s.s || Math.random() > 0.45) return;
+      later(dist(s) * 0.07 + Math.random() * 0.12, () => { if (!s.act && !s.falling && !s.sw && s.shock <= 0) { s.actHeld = false; start(s, a, now()); s.actedAt = now(); } });
+    });
+  }
+
+  // ---------- escapes and voices ----------
+  const escape = t => (WHO[t] && WHO[t].escape) || null;
+  const lastSaid = {};
+  function say(t, what, S, now) { const v = WHO[t] && WHO[t].voice && WHO[t].voice[what]; if (!v || now - (lastSaid[t + what] || -9) < 0.12) return !!v; lastSaid[t + what] = now; v(S); return true; }
+
+  return { WHO, add, Kit, face, drawFace, paint, direct, nerves, glint, escape, say };
+})();
+
+/* ===== Cucumber: perfectly calm. Honestly. Everything starts cool and cracks, and the sweat drop always gives it away. ===== */
+(() => {
+  const K = Cast.Kit, { smooth, part, hump, clamp, TAU, INK } = K, sin = Math.sin;
+  const SKIN = '#79c25c', L = [-0.55, 0.4], R = [0.5, 0.4]; // mitten colour, and where the arms join (the body sits at a slight tilt)
+  const mix = (a, b, q) => a + (b - a) * q;
+
+  // ---------- the bits this character is made of ----------
+  // the sweat drop: swells at the temple, hangs there, then runs down the cheek
+  function sweat(c, k, t, s = 1) {
+    const q = (t * 0.3) % 1, run = smooth(part(q, 0.55, 0.95));
+    K.drop(c, 0.5 * k, (-0.3 + run * 0.42) * k, 0.095 * k * s * smooth(part(q, 0, 0.2)), 1 - part(q, 0.88, 1));
+  }
+  // cool: white eyes under heavy green lids, one brow up. The more it cracks (0..1), the wider the eyes and the higher the brows.
+  // (The kit's heavy lids sit on dark eyes, which turn into sunglasses at phone size.) o: crack, lx, ly
+  function cool(c, k, f, o = {}) {
+    const crack = o.crack || 0, w = (0.155 + crack * 0.025) * k, h = (0.165 + crack * 0.045) * k, y = -0.04 * k, p = 0.072 * k;
+    const lx = clamp(o.lx == null ? (f.lx || 0) : o.lx, -1, 1), ly = clamp((o.ly == null ? (f.ly || 0) : o.ly) * 0.5 + 0.35, -1, 1);
+    const lid = clamp(mix(0.48, 0.12, crack) + (f.blink || 0)), a = Math.asin(1 - 2 * lid); // how far the lid is down, and the angle where it meets the eye
+    c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = 0.05 * k;
+    [-0.25, 0.25].forEach(x => {
+      x *= k; c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x, y, w, h, 0, 0, TAU); c.fill(); c.stroke();
+      const px = x + lx * (w - p * 1.2), py = y + ly * (h - p * 1.2);
+      c.fillStyle = INK; c.beginPath(); c.arc(px, py, p, 0, TAU); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(px - p * 0.3, py - p * 0.2, p * 0.32, 0, TAU); c.fill();
+      c.fillStyle = '#6bb450'; c.beginPath(); c.ellipse(x, y, w, h, 0, Math.PI + a, TAU - a); c.closePath(); c.fill(); c.stroke();
+    });
+    K.brows(c, k, 0.3 + crack * 0.12, 0.25, { side: -1 }); K.brows(c, k, 0.36 + crack * 0.05, 0.3, { side: 1, arch: 0.05 });
+  }
+  // the smile that says everything is fine, with a quiver at the corner that says it isn't
+  function fine(c, k, t, w = 1) {
+    c.strokeStyle = INK; c.lineCap = 'round'; c.lineWidth = 0.055 * k; const j = sin(t * 17) * 0.012 * k;
+    c.beginPath(); c.moveTo(-0.15 * w * k, 0.21 * k); c.bezierCurveTo(-0.07 * w * k, 0.32 * k + j, 0.0, 0.2 * k - j, 0.06 * w * k, 0.27 * k); c.quadraticCurveTo(0.12 * w * k, 0.32 * k, 0.17 * w * k, 0.19 * k + j); c.stroke();
+  }
+  // both arms. Hands are [x, y] in units of r, or null; they grow out of the body as the act fades in.
+  // ba and bb bend the elbows: outwards is + for a lowered left hand and - for a raised one, and the other way round on the right.
+  function arms(c, r, f, a, b, ba = 0.25, bb = -ba) {
+    const g = clamp(f.w * 1.2); c.globalAlpha *= clamp(f.w * 3);
+    if (a) K.arm(c, r, L[0], L[1], mix(L[0], a[0], g), mix(L[1], a[1], g), SKIN, ba);
+    if (b) K.arm(c, r, R[0], R[1], mix(R[0], b[0], g), mix(R[1], b[1], g), SKIN, bb);
+  }
+  // the kit's puff of breath, moved to where it's wanted
+  // a whistled note
+  function note(c, x, y, s, a) {
+    c.save(); c.globalAlpha *= clamp(a); c.translate(x, y); c.rotate(0.15); c.fillStyle = c.strokeStyle = INK; c.lineCap = 'round'; c.lineWidth = s * 0.28;
+    c.beginPath(); c.ellipse(0, 0, s * 0.5, s * 0.38, -0.4, 0, TAU); c.fill();
+    c.beginPath(); c.moveTo(s * 0.4, 0); c.lineTo(s * 0.4, -s * 1.5); c.quadraticCurveTo(s * 0.6, -s * 1.0, s * 1.05, -s * 0.9); c.stroke(); c.restore();
+  }
+  // the cucumber's own yellow blossom
+  function blossom(c, x, y, s) {
+    c.save(); c.translate(x, y); c.lineJoin = 'round'; c.fillStyle = '#ffd84a'; c.strokeStyle = '#a8741a'; c.lineWidth = s * 0.14; c.beginPath();
+    for (let i = 0; i < 5; i++) { const a = (i + 0.5) / 5 * TAU - Math.PI / 2; c.arc(Math.cos(a) * s * 0.55, sin(a) * s * 0.55, s * 0.4, a - 1.9, a + 1.9); }
+    c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#f08a24'; c.beginPath(); c.arc(0, 0, s * 0.3, 0, TAU); c.fill(); c.restore();
+  }
+  // where a spot on the board ends up once the pose has turned the body (both in units of r), so a prop can stay put on the ground
+  function onBoard(p, f, x, y) {
+    if (f.still) return [x, y];
+    const a = -(p.rot || 0) * f.w, dx = x - (p.x || 0) * f.w, dy = y - (p.y || 0) * f.w - 0.9;
+    return [dx * Math.cos(a) - dy * sin(a), dx * sin(a) + dy * Math.cos(a) + 0.9];
+  }
+  const blush = (c, k, m) => K.blush(c, k, 0, m);
+
+  // ---------- faces ----------
+  const faces = {
+    // resting: trying so hard to look relaxed
+    scared(c, k, f) { blush(c, k); const j = (f.wob || 0) * sin(f.t * 47) * 0.012; cool(c, k, f, { crack: 0.75, lx: (f.lx || 0) * 1.7 + j * 6 }); fine(c, k, f.t); sweat(c, k, f.t, 1.2); },
+    // composure gone, smile still on
+    shock(c, k, f) { blush(c, k); K.wide(c, k, { size: 1.15, lx: (f.lx || 0) * 0.4, ly: (f.ly || 0) * 0.4, pupil: 0.85 }); K.brows(c, k, 0.36, 0.3, { arch: 0.03 }); K.mouth(c, k, 'teeth', { t: f.t, w: 1.05 }); sweat(c, k, 1.2, 1.15); },
+    // falling: one eye shut, one eye checking how far
+    squeeze(c, k, f) { blush(c, k); K.shut(c, k, 'tight', { side: -1 }); K.wide(c, k, { side: 1, ly: 0.8 }); K.brows(c, k, 0.36, 0.3, { side: 1 }); K.mouth(c, k, 'teeth', { t: f.t, w: 0.9 }); },
+    // playing dead, but one eye has to look
+    freeze(c, k, f) {
+      blush(c, k); const q = (f.t * 0.42) % 1, open = hump(part(q, 0.45, 0.95), 0.1, 0.9);
+      K.shut(c, k, 'rest', { side: -1 });
+      if (open > 0.15) { K.wide(c, k, { side: 1, squint: 1 - open, lx: sin(part(q, 0.5, 0.9) * TAU), size: 1.1 }); K.brows(c, k, 0.36, 0.3, { side: 1 }); } else K.shut(c, k, 'rest', { side: 1 });
+      K.mouth(c, k, 'flat', { w: 0.8 }); sweat(c, k, f.t, 1.1);
+    },
+    // knew it would be fine all along
+    phew(c, k) { blush(c, k, 1.15); K.shut(c, k, 'rest'); K.brows(c, k, 0.3, 0.24); K.mouth(c, k, 'smirk', { w: 1.2 }); },
+    // could be persuaded to leave
+    hope(c, k, f) { blush(c, k, 1.1); K.eyes(c, k, { size: 1.12, lx: f.lx, ly: f.ly, blink: f.blink, star: true }); K.brows(c, k, 0.28, 0.24, { side: -1 }); K.brows(c, k, 0.37, 0.32, { side: 1, arch: 0.05 }); K.mouth(c, k, 'smirk', { w: 1.3 }); },
+    happy(c, k) { blush(c, k, 1.25); K.shut(c, k, 'happy'); K.brows(c, k, 0.27, 0.24, { side: -1 }); K.brows(c, k, 0.35, 0.3, { side: 1, arch: 0.05 }); K.mouth(c, k, 'grin'); },
+    // even asleep: one brow up, half a smile, still sweating
+    sleep(c, k, f) { blush(c, k); K.shut(c, k, 'rest'); K.brows(c, k, 0.33, 0.28, { side: 1, arch: 0.04 }); K.mouth(c, k, 'smirk', { w: 0.9 }); sweat(c, k, f.t * 0.6, 0.85); },
+    // the passing mood: eyes sliding about, lips pursed, nobody here
+    hide(c, k, f) { blush(c, k); const g = clamp(sin(f.t * 1.7) * 3, -1, 1); K.wide(c, k, { lx: g, squint: 0.25 }); K.brows(c, k, 0.35, 0.26); K.mouth(c, k, 'o', { w: 0.75, open: 0.6, dx: g * 0.03 }); sweat(c, k, f.t, 1.1); },
+  };
+
+  // ---------- three nervous habits ----------
+  // whistles a tune, eyes sliding away, until the sweat drop spoils it
+  const whistle = {
+    dur: 2.7,
+    pose: f => { const caught = part(f.q, 0.58, 0.64); return caught ? { y: -0.12 * hump(part(f.q, 0.58, 0.7), 0.4, 0.5), sy: 1 + 0.05 * (1 - part(f.q, 0.7, 1)) } : { rot: sin(f.a * 5.2) * 0.1 }; },
+    face(c, k, f) {
+      const q = f.q; blush(c, k);
+      if (q < 0.6) { cool(c, k, f, { lx: mix(0, -2.2, smooth(part(q, 0.15, 0.4))), ly: -0.6 }); K.mouth(c, k, 'o', { w: 0.95, open: 0.75 + sin(f.a * 10) * 0.12, dx: -0.02 }); }
+      else { K.wide(c, k, { size: 1.12, lx: 0.95, ly: mix(-0.7, 0.6, part(q, 0.62, 0.9)) }); K.brows(c, k, 0.36, 0.3); fine(c, k, f.t, 1.15); }
+    },
+    front(c, r, f) {
+      for (let i = 0; i < 3; i++) { const p = part(f.q, 0.08 + i * 0.16, 0.36 + i * 0.16); if (p > 0 && p < 1) note(c, (-0.62 - p * 0.3) * r, (0.1 - p * 0.95 + sin(p * 9) * 0.05) * r, 0.24 * r * f.w, hump(p, 0.2, 0.7)); }
+      const run = smooth(part(f.q, 0.62, 0.95)); // the one big drop
+      K.drop(c, (0.5 + run * 0.06) * r, (-0.36 + run * 0.8) * r, 0.2 * r * smooth(part(f.q, 0.3, 0.6)) * f.w, 1);
+    },
+  };
+
+  // leans on a chopstick like a cane; it slips; nobody saw that
+  const slip = q => smooth(part(q, 0.42, 0.52)) * (1 - smooth(part(q, 0.68, 0.8)));
+  const lean = {
+    dur: 2.6,
+    pose: f => { const s = slip(f.q), up = smooth(part(f.q, 0.68, 0.8)); return { rot: mix(0.17, 0, up) + s * (0.2 + sin(f.a * 24) * 0.04), x: -0.1 - s * 0.16 + up * 0.1 }; },
+    face(c, k, f) {
+      const q = f.q; blush(c, k);
+      if (q < 0.42) { cool(c, k, f, { lx: -0.8 }); K.mouth(c, k, 'smirk', { w: 1.25 }); }
+      else if (q < 0.76) { K.wide(c, k, { size: 1.2, lx: 0.4, ly: 0.5 }); K.brows(c, k, 0.37, 0.31); K.mouth(c, k, 'o', { w: 1.3, open: 1.1 }); }
+      else { cool(c, k, f, { lx: -1.5, crack: 0.3 }); fine(c, k, f.t); }
+      if (q > 0.5) K.drop(c, 0.5 * k, (-0.3 + 0.2 * part(q, 0.76, 1)) * k, 0.12 * k * part(q, 0.5, 0.58));
+    },
+    front(c, r, f) {
+      const q = f.q, s = smooth(part(q, 0.42, 0.52)), up = smooth(part(q, 0.7, 0.82)), p = lean.pose(f);
+      const fall = s * (1 - up), top = onBoard(p, f, mix(0.86, 0.98, fall), mix(0.12, 0.62, fall)), foot = onBoard(p, f, mix(0.98, 0.5, fall), 1.05);
+      c.save(); c.globalAlpha *= f.w; c.lineCap = 'round';
+      [[INK, 0.19], ['#d2452f', 0.11]].forEach(([col, w]) => { c.strokeStyle = col; c.lineWidth = w * r; c.beginPath(); c.moveTo(top[0] * r, top[1] * r); c.lineTo(foot[0] * r, foot[1] * r); c.stroke(); }); c.restore();
+      const flap = fall * sin(f.a * 30) * 0.2;
+      arms(c, r, f, [mix(-0.62, -0.98, fall), mix(0.72, -0.1, fall) + flap], top, mix(0.7, 0.1, fall));
+    },
+  };
+
+  // pats itself down from top to bottom: all still in one piece?
+  const PATS = [[-0.42, -0.62], [0.52, -0.6], [-0.6, 0.02], [0.6, -0.02], [-0.5, 0.72], [0.4, 0.74]];
+  const pat = {
+    dur: 2.7,
+    pose: f => { const n = part(f.q, 0.08, 0.68) * 6, hit = n > 0 && n < 6 ? Math.abs(sin(n * Math.PI)) : 0, proud = smooth(part(f.q, 0.72, 0.82)); return { sy: 1 - hit * 0.06 + proud * 0.06, sx: 1 + hit * 0.05, rot: n > 0 && n < 6 ? (n % 2 < 1 ? -0.05 : 0.05) * hit : 0 }; },
+    face(c, k, f) {
+      const n = Math.min(5, Math.floor(part(f.q, 0.08, 0.68) * 6)), p = PATS[n]; blush(c, k);
+      if (f.q < 0.72) { K.wide(c, k, { size: 1.12, lx: p[0] * 1.6, ly: p[1] * 1.3 }); K.brows(c, k, 0.37, 0.27); K.mouth(c, k, 'wavy', { t: f.t }); sweat(c, k, 1.2, 1.1); }
+      else { cool(c, k, f, { lx: 0.3 }); K.mouth(c, k, 'smirk', { w: 1.3 }); sweat(c, k, 1.2 + part(f.q, 0.72, 1) * 1.7, 1.2); }
+    },
+    front(c, r, f) {
+      const n = part(f.q, 0.08, 0.68) * 6, hips = smooth(part(f.q, 0.68, 0.76));
+      // each hand rests where it patted, then hops down to its next spot while the other one pats
+      const hand = side => {
+        const m = clamp((n - side) / 2, 0, 2.99), i = Math.floor(m), A = PATS[i * 2 + side], B = PATS[Math.min(2, i + 1) * 2 + side], g = i < 2 ? smooth(part(m - i, 0.45, 0.95)) : 0;
+        const out = (side ? 1 : -1) * 0.3 * sin(g * Math.PI);
+        return [mix(mix(A[0], B[0], g), side ? 0.52 : -0.6, hips) + out, mix(mix(A[1], B[1], g), 0.74, hips)];
+      };
+      const a = hand(0), b = hand(1), elbow = y => mix(-0.45, 0.8, part(y, -0.2, 0.75));
+      arms(c, r, f, a, b, elbow(a[1]), -elbow(b[1]));
+    },
+  };
+
+  // ---------- reactions ----------
+  // the knife glints: breathes in until too thin to slice, holds it, pops back out
+  const thin = q => smooth(part(q, 0.08, 0.2)) * (1 - smooth(part(q, 0.62, 0.7)));
+  const knife = {
+    dur: 1.7,
+    pose: f => { const s = thin(f.q), pop = hump(part(f.q, 0.64, 0.86), 0.4, 0.5); return { sx: 1 - s * 0.36 + pop * 0.13, sy: 1 + s * 0.12 - pop * 0.1, x: s * sin(f.a * 50) * 0.02 }; },
+    face(c, k, f) {
+      const q = f.q;
+      if (q < 0.66) { blush(c, k, 1 + thin(q) * 0.5); K.wide(c, k, { size: 1.3, pupil: 0.8, lx: (f.lx || 0) * 0.6, ly: (f.ly || 0) * 0.6 }); K.brows(c, k, 0.4, 0.34); K.mouth(c, k, 'pout', { w: 1.2 }); sweat(c, k, 1.2, 1.3); }
+      else { blush(c, k); cool(c, k, f, { crack: 0.2, lx: -1.4 }); if (q < 0.84) K.mouth(c, k, 'o', { w: 0.9, open: 0.7 }); else fine(c, k, f.t); sweat(c, k, 1.2 + part(q, 0.7, 1) * 1.6, 1.2); }
+    },
+    front(c, r, f) {
+      const s = thin(f.q), p = part(f.q, 0.66, 0.95);
+      if (s > 0.02) arms(c, r, { w: s * f.w }, [-0.5, 0.78], [0.42, 0.78], 1.1, -1.1);
+      if (p > 0) K.puff(c, (0.42 + p * 0.5) * r, (0.32 - p * 0.15) * r, (0.1 + p * 0.14) * r * f.w, 1 - p);
+    },
+  };
+
+  // a finger on them: hands up, enormous smile, nothing to see here
+  const picked = {
+    dur: 0.35,
+    pose: f => ({ y: -0.1 * hump(f.q, 0.5, 0.6), sy: 1.04, rot: sin(f.a * 38) * 0.018 }),
+    face: (c, k, f) => faces.shock(c, k, f),
+    front(c, r, f) {
+      const g = smooth(f.q), j = sin(f.a * 34) * 0.03;
+      arms(c, r, f, [mix(-0.7, -0.97, g), mix(0.3, -0.42, g) + j], [mix(0.7, 0.95, g), mix(0.3, -0.42, g) - j], mix(0.3, -0.18, g));
+      const p = (f.a * 1.6) % 1; if (g === 1) K.drop(c, (0.5 + p * 0.45) * r, (-0.75 - sin(p * Math.PI) * 0.2 + p * 0.3) * r, 0.1 * r, 1 - p);
+    },
+  };
+
+  // someone next door vanished: both hands clapped over the mouth. That was not a squeak.
+  const bumped = {
+    dur: 0.22,
+    pose: f => ({ y: -0.2 * sin(f.q * Math.PI), sy: 1 - 0.07 * smooth(f.q), sx: 1 + 0.05 * smooth(f.q) }),
+    face(c, k, f) { blush(c, k, 1.2); K.wide(c, k, { size: 1.3, pupil: 0.8, lx: sin(f.a * 9) * 0.8, dy: -0.04 }); K.brows(c, k, 0.41, 0.35); },
+    front(c, r, f) {
+      const g = smooth(f.q); c.globalAlpha *= clamp(f.w * 3); // elbows low, or the arms look like a moustache
+      K.arm(c, r, -0.54, 0.7, mix(-0.75, -0.1, g), mix(0.3, 0.34, g), SKIN, -0.3); K.arm(c, r, 0.38, 0.74, mix(0.7, 0.14, g), mix(0.3, 0.3, g), SKIN, 0.3);
+    },
+  };
+
+  // the chef is awake: laid out with a flower on the chest, peeking with one eye (see faces.freeze)
+  const hush = {
+    dur: 0.45,
+    pose: f => { const g = smooth(f.q); return { rot: -0.3 * g + 0.06 * sin(f.q * Math.PI * 3) * (1 - f.q), x: 0.22 * g }; },
+    front(c, r, f) {
+      const g = smooth(f.q);
+      blossom(c, -0.03 * r, 0.57 * r, 0.3 * r * g * f.w);
+      arms(c, r, f, [mix(-0.7, -0.22, g), 0.8], [mix(0.65, 0.14, g), 0.8], 0.3, -0.3);
+    },
+  };
+
+  // the chef's asleep: wipes the brow, flicks the drop away, never worried for a second
+  const phew = {
+    dur: 0.75,
+    pose: f => ({ rot: 0.1 * hump(f.q, 0.4, 0.7), sy: 1 - 0.05 * f.q }),
+    front(c, r, f) {
+      const g = smooth(part(f.q, 0.2, 0.7)), p = part(f.q, 0.6, 1);
+      arms(c, r, f, [-0.62, 0.74], [mix(-0.2, 0.92, g), mix(-0.44, -0.5, g) - 0.08 * sin(g * Math.PI)], 0.8, mix(0.6, 0.12, g));
+      K.drop(c, (mix(0.02, 1.05, g) + p * 0.1) * r, (-0.62 - 0.12 * g + p * p * 0.5) * r, 0.17 * r * f.w, 1 - part(p, 0.6, 1));
+    },
+  };
+
+  // might get out: a small cool wave, which soon turns into frantic waving, then remembers itself
+  const hope = {
+    dur: 0.4,
+    pose: f => { const w = keen(f); return { y: -0.1 * w * Math.abs(sin(f.a * 12)), rot: w * sin(f.a * 12) * 0.07 }; },
+    face(c, k, f) { if (keen(f) < 0.5) return false; blush(c, k, 1.2); K.eyes(c, k, { size: 1.2, star: true }); K.brows(c, k, 0.38, 0.32); K.mouth(c, k, 'grin', { open: 0.95 }); },
+    front(c, r, f) {
+      const w = keen(f), s = sin(f.a * 24) * 0.1 * w;
+      arms(c, r, f, [mix(-0.62, -0.86, w) + s, mix(0.74, -0.62, w)], [mix(0.92, 0.94, w) + s + sin(f.a * 9) * 0.07 * (1 - w), mix(-0.02, -0.62, w)], mix(0.8, -0.15, w), 0.15);
+    },
+  };
+  function keen(f) { const q = (f.a % 2.4) / 2.4; return smooth(part(q, 0.36, 0.44)) * (1 - smooth(part(q, 0.9, 0.98))); }
+
+  // ---------- escape ----------
+  // a cool, unhurried stroll... a look behind... and then run!
+  const STROLL = 1.0, RUN = 1.3; // seconds: stops to look, then bolts
+  const bolt = f => (f.fly ? smooth(part(f.q, 0.4, 0.5)) : smooth(part(f.tt, RUN, RUN + 0.08)));
+  const escape = {
+    dur: 2.5,
+    trail: { kind: 'dust', every: 0.06, x: -0.5, y: 1.15, col: '#e8d3a8' },
+    run({ tt }) {
+      if (tt < STROLL) return { x: tt * 0.85, y: -0.03 * Math.abs(sin(tt * 7.5)), rot: -0.09 + sin(tt * 7.5) * 0.06, shadow: true };
+      if (tt < RUN) { const q = part(tt, STROLL, RUN); return { x: 0.85 - 0.12 * smooth(part(q, 0.5, 1)), y: -0.12 * hump(part(q, 0.1, 0.55), 0.4, 0.5), rot: -0.16 * smooth(part(q, 0.5, 1)), sy: 1 + 0.08 * hump(q, 0.3, 0.5), shadow: true }; }
+      const s = tt - RUN; return { x: 0.73 + 3.2 * s + 4.4 * s * s, y: -0.09 * Math.abs(sin(s * 24)), rot: mix(-0.16, 0.26, smooth(s / 0.12)), sx: 1.03, shadow: true };
+    },
+    // on the way to the counter: lies back as if floating in a pool, then notices how high up this is
+    fly: f => { const b = bolt(f); return { rot: mix(-0.75 * smooth(f.q / 0.2), 0.35 + sin(f.q * 40) * 0.18, b) }; },
+    face(c, k, f) {
+      const b = bolt(f), look = !f.fly && f.tt > STROLL + 0.04; blush(c, k, 1.2);
+      if (b > 0.5) { K.wide(c, k, { size: 1.2, lx: 0.7 }); K.brows(c, k, 0.38, 0.32); K.mouth(c, k, 'grin', { open: 1.1, w: 1.15 }); K.drop(c, -0.62 * k, (-0.35 + sin(f.a * 30) * 0.06) * k, 0.12 * k); }
+      else if (look) { K.wide(c, k, { size: 1.2, lx: -1 }); K.brows(c, k, 0.38, 0.32); fine(c, k, f.t, 1.1); K.drop(c, 0.5 * k, -0.3 * k, 0.13 * k * part(f.tt, STROLL, RUN)); }
+      else { cool(c, k, f, { lx: 0.8, ly: -0.3 }); K.mouth(c, k, f.fly ? 'smile' : 'o', { w: f.fly ? 1.3 : 0.9, open: 0.7 }); }
+    },
+    back(c, r, f) {
+      const b = bolt(f), still = !f.fly && f.tt > STROLL && f.tt < RUN;
+      c.translate(0, -0.3 * r * (1 - smooth(f.a / 0.14))); // the legs slide out from under the body
+      if (f.fly && b <= 0.5) arms(c, r, { w: smooth(f.a / 0.1) }, [-0.3, -0.6], [0.4, -0.6], -0.75); // hands behind the head
+      if (f.fly) K.legs(c, r, b > 0.5 ? f.a * 40 : 0.5, SKIN, { stride: 0.35 });
+      else K.legs(c, r, still ? 0 : b > 0.5 ? f.a * 38 : f.a * 7.5, SKIN, { stride: b > 0.5 ? 0.75 : 0.42 });
+    },
+    front(c, r, f) {
+      const b = bolt(f), g = { w: smooth(f.a / 0.14) }, s = sin(f.a * 34) * 0.22;
+      if (f.fly) { if (b > 0.5) arms(c, r, g, [-0.98, -0.2 + s], [0.98, -0.2 - s], -0.1); }
+      else if (b > 0) arms(c, r, g, [mix(-0.6, -1.0, b), mix(0.7, -0.3 + s, b)], [mix(0.6, 0.98, b), mix(0.7, -0.35 - s, b)], 0.15, -0.15);
+      else { arms(c, r, g, [-0.62, 0.74], [0.62 + sin(f.a * 7.5) * 0.12, 0.8], 0.8, -0.2); const p = (f.a * 1.7) % 1; if (f.tt < STROLL) note(c, (0.55 + p * 0.4) * r, (-0.1 - p * 0.9) * r, 0.24 * r, hump(p, 0.2, 0.6)); }
+    },
+  };
+
+  // ---------- voice: a whistle that can't quite hold its note ----------
+  const voice = {
+    eep(S) { S.tone(523, 659, 0.1, 'triangle', 0.06); S.tone(645, 590, 0.07, 'triangle', 0.05, 0.1); S.tone(610, 540, 0.09, 'triangle', 0.035, 0.17); },
+    yay(S) { S.tone(392, 523, 0.12, 'triangle', 0.06); S.tone(523, 440, 0.1, 'triangle', 0.05, 0.12); S.tone(440, 659, 0.12, 'triangle', 0.06, 0.23); S.tone(659, 640, 0.08, 'triangle', 0.04, 0.34); },
+  };
+
+  Cast.add(0, { fear: 'hide', faces, idles: [whistle, lean, pat], on: { knife, picked, bumped, hush, phew, hope }, escape, voice });
+})();
+
+/* ===== Carrot: the would-be hero. Volunteers first, thinks second. The face says brave; the leaves tell the truth. ===== */
+(() => {
+  const K = Cast.Kit, { TAU, INK, clamp, smooth, part, hump } = K;
+  const T = 1, SKIN = '#ffb060';
+  const mix = (a, b, q) => a + (b - a) * q;
+  const wave = (f, speed) => Math.sin(f.t * speed + f.seed);
+  // a value that eases through a list of moments: [time, value, time, value, ...]
+  const key = (q, m) => { let i = 0; while (i < m.length - 2 && q >= m[i + 2]) i += 2; return i >= m.length - 2 || q <= m[0] ? m[i + 1] : mix(m[i + 1], m[i + 3], smooth(part(q, m[i], m[i + 2]))); };
+
+  // ---------- parts ----------
+  // The usual body in loose pieces, so the leaves can move: the trunk without its leaves, a side leaf and the middle leaf.
+  // Each is painted once per size and reused, the way art.js does it, so waving them about costs next to nothing.
+  const cache = new Map(), PX = 2;
+  function pieces(r) {
+    const size = Math.round(r * 2) / 2; let p = cache.get(size); if (p) return p;
+    // a picture covering x0..x0+w, y0..y0+h in units of r
+    const pic = (x0, y0, w, h, draw) => {
+      const el = document.createElement('canvas'), x = el.getContext('2d'); el.width = Math.ceil(w * size * PX); el.height = Math.ceil(h * size * PX);
+      x.scale(PX, PX); x.translate(-x0 * size, -y0 * size); draw(x, size);
+      return { x0, y0, w: el.width / PX / size, h: el.height / PX / size, el };
+    };
+    const leaf = (len, wid, light, dark) => pic(-0.2, -0.75, 0.4, 0.82, (x, z) => Art.leaf(x, 0, 0, len * z, wid * z, 0, light, dark));
+    p = [pic(-0.8, -0.7, 1.6, 1.75, (x, z) => Art.BODY[T](x, z)), leaf(0.55, 0.2, '#9be36b', '#3f8f2f'), leaf(0.68, 0.22, '#b4f080', '#47a334')];
+    if (cache.size > 8) cache.clear();
+    cache.set(size, p); return p;
+  }
+  // lean: all leaves to one side. spread: 1 is normal, 2 is flopped open. len: length. shake: tremble
+  function body(c, r, f, lean = 0, spread = 1, len = 1, shake = 0) {
+    const p = pieces(r), put = (q, sy) => c.drawImage(q.el, q.x0 * r, q.y0 * r * sy, q.w * r, q.h * r * sy);
+    [-1, 1, 0].forEach(s => { c.save(); c.translate(s * 0.13 * r, (s ? -0.55 : -0.58) * r); c.rotate(s * 0.45 * spread + lean + Math.sin(f.t * 55 + s * 2) * 0.24 * shake); put(p[s ? 1 : 2], len); c.restore(); });
+    put(p[0], 1);
+  }
+  // limbs grow out of the body as an act fades in, or in the first moments of the escape
+  const grown = f => (f.tt == null ? f.w : smooth(f.tt * 8));
+  // an arm on side s (-1 or 1); x is measured outwards, elbow > 0 bends it out when the hand is below the shoulder, < 0 when above
+  function arm(c, r, f, s, x, y, elbow = 0) {
+    const w = grown(f), a = c.globalAlpha;
+    c.globalAlpha = a * clamp(w * 3); K.arm(c, r, s * 0.58, -0.08, s * mix(0.5, x, w), mix(-0.08, y, w), SKIN, -s * elbow * w); c.globalAlpha = a;
+  }
+  // the same arm without its mitten, for when the hand is a special one
+  function stick(c, r, f, s, x, y, elbow = 0) {
+    const w = grown(f), a = c.globalAlpha, x0 = s * 0.58, y0 = -0.08, x1 = s * mix(0.5, x, w), y1 = mix(y0, y, w), b = -s * elbow * w;
+    c.globalAlpha = a * clamp(w * 3); c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 0.13 * r;
+    c.beginPath(); c.moveTo(x0 * r, y0 * r); c.quadraticCurveTo(((x0 + x1) / 2 - (y1 - y0) * b) * r, ((y0 + y1) / 2 + (x1 - x0) * b) * r, x1 * r, y1 * r); c.stroke(); c.globalAlpha = a;
+  }
+  const hip = (c, r, f, s) => arm(c, r, f, s, 0.5, 0.36, 1.5);
+  // a hand of any shape: a big fist, or a flat hand for saluting and shading the eyes
+  function hand(c, r, f, x, y, a = 0.19, b = a, rot = 0) {
+    const w = grown(f);
+    c.save(); c.globalAlpha *= clamp(w * 3); c.fillStyle = SKIN; c.strokeStyle = INK; c.lineWidth = 0.055 * r;
+    c.beginPath(); c.ellipse(mix(Math.sign(x) * 0.5, x, w) * r, mix(-0.08, y, w) * r, a * r, b * r, rot, 0, TAU); c.fill(); c.stroke(); c.restore();
+  }
+  // a hand held over one eye, fingers up
+  function cover(c, r, f, s, x, y, q) {
+    hand(c, r, f, s * x, y, mix(0.12, 0.2, q), mix(0.12, 0.27, q), -s * 0.3 * q);
+    c.save(); c.globalAlpha *= part(q, 0.6, 1) * f.w; c.translate(s * x * r, y * r); c.rotate(-s * 0.3); c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 0.045 * r;
+    c.beginPath(); c.moveTo(-0.06 * r, -0.2 * r); c.lineTo(-0.06 * r, -0.05 * r); c.moveTo(0.07 * r, -0.2 * r); c.lineTo(0.07 * r, -0.05 * r); c.stroke(); c.restore();
+  }
+  function fist(c, r, f, s, x, y, elbow) { stick(c, r, f, s, x, y, elbow); hand(c, r, f, s * x, y); }
+  // a cape cut from a sheet of nori, streaming away at an angle (0 is straight down, + is backwards)
+  function cape(c, r, f, ang, len) {
+    const fl = i => Math.sin(f.t * 17 - i * 1.7) * 0.09 * i * r;
+    c.save(); c.translate(0, -0.42 * r); c.rotate(ang); const L = len * r;
+    c.beginPath(); c.moveTo(-0.34 * r, 0); c.quadraticCurveTo(-0.5 * r + fl(1), L * 0.5, -0.56 * r + fl(2), L);
+    c.quadraticCurveTo(fl(1), L * 1.1, 0.5 * r + fl(2), L * 0.94); c.quadraticCurveTo(0.42 * r + fl(1), L * 0.5, 0.34 * r, 0); c.closePath();
+    c.fillStyle = '#2c4a3a'; c.fill(); c.lineJoin = 'round'; c.lineWidth = 0.06 * r; c.strokeStyle = '#14271d'; c.stroke();
+    c.strokeStyle = 'rgba(150,200,160,0.4)'; c.lineWidth = 0.05 * r; c.beginPath(); c.moveTo(-0.1 * r, L * 0.3); c.quadraticCurveTo(-0.14 * r + fl(1), L * 0.6, -0.16 * r + fl(2), L * 0.88); c.stroke();
+    c.restore();
+  }
+
+  // ---------- faces ----------
+  const heavy = { weight: 1.35 }; // a hero needs proper eyebrows
+  const sweat = (c, k, f, x = 0.52) => K.drop(c, x * k, (-0.3 + ((f.t * 0.45) % 1) * 0.28) * k, 0.07 * k, 0.95);
+  const faces = {
+    // at rest: one brow being brave, the other giving the game away
+    scared(c, k, f) {
+      const j = f.wob * Math.sin(f.t * 47) * 0.2;
+      K.blush(c, k, T); K.eyes(c, k, { lx: (f.lx || 0) + j, ly: f.ly, blink: f.blink, water: true });
+      K.brows(c, k, 0.255, 0.285, { side: -1, ...heavy }); K.brows(c, k, 0.38, 0.25, { side: 1, ...heavy });
+      K.mouth(c, k, 'wavy', { t: f.t, w: 1.15, open: 1.4 });
+      if (f.tear) K.drop(c, -0.4 * k, (0.08 + ((f.t * 0.5) % 1) * 0.26) * k, 0.05 * k, 1 - ((f.t * 0.5) % 1) * 0.6);
+      if (f.sweat) K.drop(c, 0.52 * k, -0.32 * k, 0.065 * k, 0.95);
+    },
+    // the fear that shows now and then: a fixed grin while the eyes look for a way out
+    brave(c, k, f) {
+      K.blush(c, k, T); K.wide(c, k, { lx: clamp(Math.sin(f.t * 2.2) * 3, -1, 1) * 0.8, pupil: 1.25 });
+      K.brows(c, k, 0.24, 0.33, heavy); K.mouth(c, k, 'teeth', { t: f.t, w: 1.15 }); sweat(c, k, f);
+    },
+    shock(c, k, f) { K.blush(c, k, T); K.wide(c, k, { size: 1.12, lx: (f.lx || 0) * 0.4, ly: (f.ly || 0) * 0.4 }); K.brows(c, k, 0.33, 0.3, { arch: 0.05, ...heavy }); K.mouth(c, k, 'o', { open: 1.2, w: 1.15 }); },
+    squeeze(c, k, f) { K.blush(c, k, T); K.shut(c, k, 'tight'); K.brows(c, k, 0.16, 0.27, heavy); K.mouth(c, k, 'teeth', { t: f.t }); },
+    freeze(c, k, f) { K.blush(c, k, T); K.wide(c, k, { size: 1.08, lx: key((f.t * 0.3) % 1, [0, -0.8, 0.4, -0.8, 0.5, 0.8, 0.9, 0.8, 1, -0.8]), pupil: 1.1 }); K.brows(c, k, 0.27, 0.32, heavy); K.mouth(c, k, 'flat', { w: 1.1 }); sweat(c, k, f); },
+    phew(c, k, f) {
+      const p = (f.t * 1.3) % 1;
+      K.blush(c, k, T, 1.15); K.shut(c, k, 'rest'); K.brows(c, k, 0.33, 0.24, heavy); K.mouth(c, k, 'o', { open: 0.55, w: 0.8 });
+      K.puff(c, (0.22 + p * 0.2) * k, 0.33 * k, (0.05 + p * 0.06) * k, 1 - p);
+    },
+    hope(c, k, f) { K.blush(c, k, T, 1.15); K.eyes(c, k, { lx: f.lx, ly: f.ly, blink: f.blink, star: true, size: 1.05 }); K.brows(c, k, 0.32, 0.3, { arch: 0.05, ...heavy }); K.mouth(c, k, 'grin', { open: 0.75 }); },
+    happy(c, k) { K.blush(c, k, T, 1.25); K.shut(c, k, 'happy'); K.brows(c, k, 0.27, 0.27, { arch: 0.06, ...heavy }); K.mouth(c, k, 'grin', { w: 1.1 }); },
+    // still on guard, officially
+    sleep(c, k) { K.blush(c, k, T); K.shut(c, k, 'rest'); K.brows(c, k, 0.22, 0.27, heavy); K.mouth(c, k, 'smirk', { w: 0.9 }); },
+  };
+  const proud = (c, k) => { K.blush(c, k, T, 1.15); K.shut(c, k, 'rest'); K.brows(c, k, 0.27, 0.26, { arch: 0.06, ...heavy }); K.mouth(c, k, 'smile', { w: 1.3 }); };
+
+  // ---------- nervous habits ----------
+  // chest out, fists on hips, magnificent... until the leaves start to tremble and have to be held still
+  const GRAB = [0.66, 0, 0.74, 1];
+  const heroPose = {
+    dur: 2.7,
+    pose: f => ({ sy: key(f.q, [0, 1, 0.08, 0.88, 0.18, 1.07, 0.24, 1.04, 0.66, 1.04, 0.74, 0.95, 1, 1]), sx: key(f.q, [0, 1, 0.08, 1.08, 0.18, 1.06, 0.66, 1.08, 0.74, 1.03, 1, 1]) }),
+    body: (c, r, f) => body(c, r, f, 0, key(f.q, [0.36, 1, 0.44, 1.35, 0.66, 1.35, 0.74, 0.5]), key(f.q, [0.66, 1, 0.74, 0.85]), key(f.q, [0.36, 0, 0.44, 1.4, 0.7, 1.4, 0.76, 0.2])),
+    face(c, k, f) {
+      if (f.q < 0.42) return proud(c, k);
+      if (f.q < 0.68) { K.blush(c, k, T); K.wide(c, k, { ly: -1, pupil: 1.2, size: 1.08 }); K.brows(c, k, 0.33, 0.27, heavy); return K.mouth(c, k, 'wavy', { t: f.t }); }
+      return faces.brave(c, k, f);
+    },
+    front(c, r, f) { const g = key(f.q, GRAB); [-1, 1].forEach(s => arm(c, r, f, s, mix(0.5, 0.17, g), mix(0.36, -0.88, g), mix(1.5, -1.1, g))); },
+  };
+
+  // left, right, and a mighty swing that nearly takes the hero off their feet
+  const LEAD = [0.08, 0, 0.13, 1, 0.19, 0, 0.3, 0, 0.38, -1, 0.46, 1], REAR = [0.19, 0, 0.24, 1, 0.3, 0];
+  const boxer = {
+    dur: 2.6,
+    pose: f => ({ x: key(f.q, [0, 0, 0.13, 0.08, 0.2, 0, 0.24, -0.04, 0.38, -0.05, 0.5, -0.28, 0.82, -0.2, 0.92, 0]), rot: key(f.q, [0.3, 0, 0.38, -0.16, 0.5, 0.42, 0.6, 0.3, 0.68, 0.4, 0.76, 0.28, 0.88, -0.07, 0.96, 0]), sy: key(f.q, [0, 1, 0.08, 0.95, 0.38, 0.93, 0.48, 1.03, 0.6, 1]) }),
+    body: (c, r, f) => body(c, r, f, key(f.q, [0.3, 0, 0.38, 0.3, 0.48, -0.6, 0.6, 0.2, 0.8, 0.1, 1, 0]), 1, 1, f.q > 0.5 && f.q < 0.86 ? 0.6 : 0),
+    face(c, k, f) {
+      if (f.q > 0.5 && f.q < 0.88) return faces.shock(c, k, f);
+      if (f.q >= 0.88) return faces.brave(c, k, f);
+      K.blush(c, k, T); K.eyes(c, k, { lx: f.q > 0.19 && f.q < 0.28 ? -1 : 1, lid: 0.2, slant: 0.4 }); K.brows(c, k, 0.16, 0.31, heavy); K.mouth(c, k, 'smirk', { w: 1.2 });
+    },
+    front(c, r, f) {
+      const wob = smooth(part(f.q, 0.5, 0.56)) * (1 - smooth(part(f.q, 0.84, 0.92))), a = f.a * 15;
+      const l = key(f.q, LEAD), b = key(f.q, REAR), out = Math.max(0, l), back = Math.max(0, -l);
+      fist(c, r, f, 1, mix(0.6 - back * 0.25 + out * 0.36, 0.78, wob) + Math.cos(a) * 0.08 * wob, mix(0.18 + back * 0.1 - out * 0.32, -0.15, wob) + Math.sin(a) * 0.4 * wob, 0.8 * (1 - out) * (1 - wob));
+      fist(c, r, f, -1, mix(0.6 + b * 0.36, 0.72, wob) + Math.cos(a) * 0.08 * wob, mix(0.18 - b * 0.32, -0.15, wob) - Math.sin(a) * 0.4 * wob, 0.8 * (1 - b) * (1 - wob));
+    },
+  };
+
+  // a brave lookout, hand shading the eyes. Then something moves out there, and both hands end up over them
+  const SLIDE = [0.6, 0, 0.68, 1];
+  const lookout = {
+    dur: 2.7,
+    pose: f => ({ x: key(f.q, [0.08, 0, 0.18, -0.12, 0.34, -0.12, 0.44, 0.05, 0.58, 0.05, 0.68, 0]), rot: key(f.q, [0.08, 0, 0.18, -0.15, 0.34, -0.15, 0.44, 0.13, 0.58, 0.13, 0.68, 0]), sy: key(f.q, [0.56, 1, 0.61, 1.07, 0.7, 0.9, 0.9, 0.92, 1, 1]) }),
+    body: (c, r, f) => body(c, r, f, 0, key(f.q, [0.56, 1, 0.61, 0.4, 0.7, 1.7, 0.9, 1.6, 1, 1]), 1, key(f.q, [0.56, 0, 0.62, 1, 0.9, 0.8, 1, 0])),
+    face(c, k, f) {
+      const seen = f.q > 0.57;
+      K.blush(c, k, T);
+      K.wide(c, k, { lx: seen ? 0.9 : key(f.q, [0.08, 0, 0.18, -1, 0.34, -1, 0.44, 1]), ly: seen ? 0.2 : 0, pupil: seen ? 0.9 : 1.4, size: seen ? 1.15 : 1 });
+      if (seen) K.mouth(c, k, 'wavy', { t: f.t, open: 1.4 }); else K.mouth(c, k, 'flat', { w: 0.9 });
+    },
+    front(c, r, f) {
+      const s = key(f.q, SLIDE), peek = key(f.q, [0.78, 0, 0.83, 1]) * 0.3, y = mix(-0.52, -0.22, s) + peek, y2 = mix(0.36, -0.22, s);
+      stick(c, r, f, -1, mix(0.5, 0.25, s), y2, mix(1.5, -1.4, s)); cover(c, r, f, -1, mix(0.5, 0.25, s), y2, s);
+      stick(c, r, f, 1, mix(0.3, 0.26, s), y, mix(-2.1, -1.4, s)); if (s < 1) hand(c, r, f, mix(0.08, 0.25, s), y, mix(0.4, 0.2, s), mix(0.12, 0.27, s), -0.06 * (1 - s) - 0.3 * s); else cover(c, r, f, 1, 0.25, y, 1);
+    },
+  };
+
+  // ---------- reactions ----------
+  const on = {
+    // the knife glints: arms flung wide to shield everyone, not looking
+    knife: {
+      dur: 1.9,
+      pose: f => ({ sy: key(f.q, [0, 1, 0.1, 0.86, 0.2, 1.05, 0.85, 1.02, 1, 1]), sx: key(f.q, [0, 1, 0.1, 1.08, 0.2, 1]), x: wave(f, 50) * 0.018 }),
+      body: (c, r, f) => body(c, r, f, 0, key(f.q, [0.08, 1, 0.2, 2.3, 0.85, 2.1, 1, 1]), 1, 0.5),
+      face(c, k, f) {
+        const peek = f.q > 0.5 && f.q < 0.76;
+        K.blush(c, k, T); if (peek) { K.shut(c, k, 'tight', { side: -1 }); K.wide(c, k, { side: 1, size: 1.1, lx: f.lx, ly: f.ly }); } else K.shut(c, k, 'tight');
+        K.brows(c, k, 0.18, 0.28, { side: -1, ...heavy }); K.brows(c, k, peek ? 0.36 : 0.18, 0.28, { side: 1, ...heavy }); K.mouth(c, k, 'teeth', { t: f.t });
+      },
+      back(c, r, f) { const o = key(f.q, [0.08, 0, 0.2, 1]), y = mix(0.2, -0.3, o) + wave(f, 44) * 0.02; [-1, 1].forEach(s => arm(c, r, f, s, mix(0.7, 1.05, o), y)); },
+    },
+    // chosen! A salute, stiff as a board and shaking
+    picked: {
+      dur: 0.35,
+      pose: f => ({ sy: key(f.q, [0, 0.9, 0.6, 1.05, 1, 1.02]), sx: 0.97, x: smooth(f.a * 2) * wave(f, 46) * 0.025 }),
+      body: (c, r, f) => body(c, r, f, 0, 0.6, 1, smooth(f.a * 2) * 0.7),
+      face(c, k, f) { K.blush(c, k, T); K.wide(c, k, { size: 1.12, pupil: 1.1 }); K.brows(c, k, 0.26, 0.33, { side: -1, ...heavy }); K.mouth(c, k, 'teeth', { t: f.t, w: 1.1 }); sweat(c, k, f, -0.52); },
+      front(c, r, f) { const q = key(f.q, [0, 0, 0.7, 1]), x = mix(0.8, 0.44, q), y = mix(0.2, -0.5, q); arm(c, r, f, -1, 0.66, 0.42, 0.25); stick(c, r, f, 1, x, y, -2.3 * q); hand(c, r, f, x - 0.05, y, 0.27, 0.11, 0.35); },
+    },
+    // someone next door has gone: leaves on end, fists up
+    bumped: {
+      dur: 0.3,
+      pose: f => ({ y: -Math.sin(f.q * Math.PI) * 0.1, sy: key(f.q, [0, 1.05, 1, 0.98]), x: wave(f, 40) * 0.025 }),
+      body: (c, r, f) => body(c, r, f, 0, 0.35, 1.03, 0.5),
+      mood: 'shock',
+      front(c, r, f) { const g = key(f.q, [0, 0, 0.6, 1]), y = mix(-0.4, 0.22, g) + wave(f, 30) * 0.03; fist(c, r, f, -1, mix(1, 0.46, g), y, 1.6 * g); fist(c, r, f, 1, mix(1, 0.46, g), y - 0.04, 1.6 * g); },
+    },
+    // the chef is awake: this is not a carrot, it is a statue of a hero. The arm gets tired
+    hush: {
+      dur: 0.4,
+      pose: f => ({ sy: key(f.q, [0, 1, 0.5, 1.03, 1, 0.98]) }),
+      mood: 'freeze',
+      front(c, r, f) {
+        const sag = hump(part((f.a * 0.34 + f.seed * 0.37) % 1, 0.55, 0.95), 0.85, 0.92), w = f.w;
+        const tier = (x, y, h) => { Art.rr(c, -x * r, y * r, 2 * x * r, h * r, 0.05 * r); c.fill(); c.stroke(); };
+        c.save(); c.globalAlpha *= w; c.translate(0, 1.2 * r); c.scale(1, w); c.translate(0, -1.2 * r);
+        c.fillStyle = '#c9c4ba'; c.strokeStyle = '#6d665c'; c.lineWidth = 0.055 * r; tier(0.44, 0.74, 0.24); tier(0.62, 0.95, 0.22); c.restore();
+        hip(c, r, f, -1); fist(c, r, f, 1, mix(0.86, 1, sag), mix(-0.95, -0.45, sag) + wave(f, 38) * 0.02 * sag);
+      },
+    },
+    // wipes the brow, then: who, me? Never worried
+    phew: {
+      dur: 0.8,
+      pose: f => ({ sy: key(f.q, [0, 1, 0.35, 0.92, 0.7, 0.94, 1, 1.03]), rot: key(f.q, [0, 0, 0.3, -0.08, 0.7, 0.08, 1, 0]) }),
+      body: (c, r, f) => body(c, r, f, 0, key(f.q, [0, 1, 0.3, 1.9, 0.7, 1.8, 1, 1])),
+      face(c, k, f) { return f.q < 0.85 ? faces.phew(c, k, f) : proud(c, k); },
+      front(c, r, f) {
+        const m = key(f.q, [0.15, 0, 0.65, 1]), d = part(f.q, 0.6, 1), down = key(f.q, [0.72, 0, 1, 1]);
+        if (d > 0 && d < 1) [0, 1, 2].forEach(i => K.drop(c, (0.6 + d * (0.2 + i * 0.16)) * r, (-0.4 - i * 0.24 + d * d * 0.5) * r, 0.1 * r, (1 - d) * f.w));
+        arm(c, r, f, 1, mix(mix(-0.25, 0.5, m), 0.5, down), mix(-0.5, 0.36, down), mix(-1.7, 1.5, down));
+      },
+    },
+    // me! Me! Pick me!
+    hope: {
+      dur: 0.35,
+      pose: f => ({ y: -Math.abs(Math.sin(f.a * 7)) * 0.1, rot: -0.05 + Math.sin(f.a * 7) * 0.04, sy: key(f.q, [0, 0.9, 1, 1.02]) }),
+      body: (c, r, f) => body(c, r, f, Math.sin(f.a * 14) * 0.12),
+      mood: 'hope',
+      front(c, r, f) { const u = key(f.q, [0, 0, 1, 1]); hip(c, r, f, -1); fist(c, r, f, 1, 0.8 + Math.sin(f.a * 14) * 0.18 * u, mix(0, -0.98, u)); },
+    },
+  };
+
+  // ---------- the escape ----------
+  // A charge, one fist out in front. A trip, a tumble, and straight back up as if nothing had happened.
+  const TRIP = 0.72, LAND = 1.3, UP = 1.52;
+  const tumbling = f => !f.fly && f.tt > TRIP && f.tt < LAND + 0.08;
+  const dazed = f => !f.fly && f.tt >= LAND + 0.08 && f.tt < UP;
+  const escape = {
+    dur: 2.6,
+    run({ tt }) {
+      const step = Math.abs(Math.sin(tt * 17));
+      if (tt < TRIP) return { x: 1.4 * tt + 1.9 * tt * tt, y: -step * 0.07, rot: 0.2 * smooth(tt * 5), shadow: true };
+      if (tt < LAND) { const q = part(tt, TRIP, LAND); return { x: 1.99 + 2 * q, y: -Math.sin(q * Math.PI) * 0.5, rot: 0.2 + (TAU - 0.2) * (q * 0.65 + 0.35 * smooth(q)), shadow: true }; }
+      const q = part(tt, LAND, UP), go = Math.max(0, tt - UP); // squash on landing, spring up, off again
+      return { x: 3.99 + 0.15 * smooth(q) + 2.2 * go + 2.2 * go * go, y: go ? -step * 0.07 : 0, rot: 0.2 * smooth(go * 5), sy: key(q, [0, 0.72, 0.35, 0.8, 0.7, 1.12, 1, 1]), sx: key(q, [0, 1.2, 0.35, 1.14, 0.7, 0.94, 1, 1]), shadow: true };
+    },
+    fly: ({ q }) => ({ rot: key(q, [0, 0, 0.3, 0.8, 0.75, 0.75, 1, 0.1]) + Math.sin(q * 16) * 0.06, sy: 1 + Math.sin(q * Math.PI) * 0.08 }),
+    trail: { kind: 'dust', every: 0.07, x: -0.4, y: 1.1 },
+    face(c, k, f) {
+      if (tumbling(f) || (!f.fly && f.tt > TRIP - 0.08 && f.tt < LAND)) return faces.shock(c, k, f);
+      if (dazed(f)) return faces.squeeze(c, k, f);
+      if (f.fly) return faces.happy(c, k, f);
+      K.blush(c, k, T, 1.25); K.eyes(c, k, { lx: 1, star: true, size: 1.05 }); K.brows(c, k, 0.27, 0.33, heavy); K.mouth(c, k, 'grin', { w: 1.2, dx: 0.04 });
+    },
+    back(c, r, f) {
+      const grow = smooth(f.a * 6), t = tumbling(f);
+      cape(c, r, f, f.fly ? 0.15 : t ? 0.7 : 1.1 + wave(f, 9) * 0.08, (f.fly ? 1.45 : t ? 0.9 : 1.25) * grow);
+      c.save(); c.scale(1, mix(0.6, 1, grown(f))); if (f.fly) K.legs(c, r, f.tt * 26, SKIN, { stride: 0.16 }); else K.legs(c, r, f.tt * (t ? 30 : 17), SKIN); c.restore();
+      if (!f.fly && !t && !dazed(f)) arm(c, r, f, -1, 0.9, 0.2 + Math.sin(f.tt * 17) * 0.12, 0.3);
+    },
+    body: (c, r, f) => body(c, r, f, f.fly ? -0.1 : tumbling(f) ? 0.3 : -0.6 + wave(f, 21) * 0.1, f.fly ? 0.7 : 0.8),
+    front(c, r, f) {
+      const out = smooth(f.a * 7);
+      if (f.fly) { fist(c, r, f, 1, 0.8, mix(0, -1.15, out)); hip(c, r, f, -1); }
+      else if (tumbling(f)) { const a = f.tt * 22; arm(c, r, f, 1, 0.95, -0.3 + Math.sin(a) * 0.3); arm(c, r, f, -1, 0.95, -0.3 - Math.sin(a) * 0.3); }
+      else if (dazed(f)) [-1, 1].forEach(s => arm(c, r, f, s, 0.95, 0.4, 0.3));
+      else fist(c, r, f, 1, mix(0.7, 1.25, out), mix(0.2, -0.2, out));
+    },
+  };
+
+  Cast.add(T, {
+    fear: 'brave', faces, idles: [heroPose, boxer, lookout], on, escape,
+    voice: {
+      eep: S => { S.tone(587, 659, 0.08, 'triangle', 0.06); S.tone(880, 784, 0.14, 'triangle', 0.045, 0.09); }, // starts bold, then cracks
+      yay: S => { S.tone(523, 523, 0.07, 'triangle', 0.06); S.tone(659, 659, 0.07, 'triangle', 0.06, 0.09); S.tone(784, 880, 0.2, 'triangle', 0.07, 0.18); }, // ta-ta-taa!
+    },
+  });
+})();
+
+/* ===== Avocado: a gentle worrier who looks after the stone in their tummy like a baby ===== */
+// The joke only this veg has: the stone is a tiny somebody. Its eyes open in just a few acts; the rest of the time it's a stone.
+(() => {
+  const K = Cast.Kit, { TAU, INK, smooth, clamp } = K;
+  const SKIN = '#9ccb52', HOME = 0.44; // mitten colour; where the stone sits, in units of r
+  const mix = (a, b, q) => a + (b - a) * q;
+  // 0 -> 1 between two moments (seconds)
+  const from = (a, t0, t1) => smooth((a - t0) / (t1 - t0));
+  // up between t0 and t1, down again between t2 and t3
+  const during = (a, t0, t1, t2, t3) => from(a, t0, t1) * (1 - from(a, t2, t3));
+  // one quick bounce
+  const bounce = (a, t0, d) => (a > t0 && a < t0 + d ? Math.sin((a - t0) / d * Math.PI) : 0);
+
+  // ---------- the stone ----------
+  // o: x, y, s (size), sx, sy, rot, open (its eyes, 0 none to 1 wide), lx, ly (where it looks), glad (^ ^ and a smile), doze (u u, 0 to 1)
+  function stone(c, r, o) {
+    c.save(); c.translate(o.x * r, o.y * r); c.rotate(o.rot || 0); c.scale((o.s || 1) * (o.sx || 1), (o.s || 1) * (o.sy || 1));
+    const g = c.createRadialGradient(-0.1 * r, -0.12 * r, r * 0.03, 0, -0.02 * r, r * 0.36); g.addColorStop(0, '#c98b55'); g.addColorStop(1, '#7b4524');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, 0.32 * r, 0, TAU); c.fill(); c.lineWidth = 0.05 * r; c.strokeStyle = '#5a311a'; c.stroke();
+    Art.shine(c, -0.1 * r, -0.11 * r, r * 0.07, r * 0.11, 0.55, -0.6);
+    if (o.open > 0.1) [-1, 1].forEach(s => {
+      const h = 0.115 * r * o.open, x = s * 0.125 * r, y = -0.02 * r;
+      c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x, y, 0.105 * r, h, 0, 0, TAU); c.fill();
+      c.fillStyle = INK; c.beginPath(); c.ellipse(x + (o.lx || 0) * 0.045 * r, y + (o.ly || 0) * 0.045 * r, 0.058 * r, Math.min(h, 0.062 * r), 0, 0, TAU); c.fill();
+    });
+    if (o.glad || o.doze) {
+      c.globalAlpha *= o.glad ? 1 : o.doze; c.lineCap = 'round'; c.lineWidth = 0.055 * r; c.strokeStyle = '#fff3d8'; c.beginPath();
+      [-0.13, 0.13].forEach(x => { const a = o.glad ? 1.1 : 0.1; c.moveTo((x + 0.075 * Math.cos(a * Math.PI)) * r, (-0.02 + 0.075 * Math.sin(a * Math.PI)) * r); c.arc(x * r, -0.02 * r, 0.075 * r, a * Math.PI, (a + 0.8) * Math.PI); });
+      if (o.glad) { c.moveTo(0.07 * r, 0.1 * r); c.arc(0, 0.09 * r, 0.07 * r, 0.1 * Math.PI, 0.9 * Math.PI); }
+      c.stroke();
+    }
+    c.restore();
+  }
+  // the empty dip it leaves behind
+  function dip(c, r) {
+    c.fillStyle = '#cfdf78'; c.beginPath(); c.arc(0, HOME * r, 0.352 * r, 0, TAU); c.fill();
+    c.fillStyle = '#afc258'; c.beginPath(); c.arc(0, HOME * r, 0.352 * r, Math.PI, TAU); c.quadraticCurveTo(0, 0.02 * r, -0.352 * r, HOME * r); c.fill();
+  }
+  // the stone out of its dip. It slips out and back with the act's fade, so it never pops.
+  function out(c, r, f, o) { dip(c, r); stone(c, r, { ...o, x: (o.x || 0) * f.w, y: mix(HOME, o.y, f.w), s: mix(1, o.s || 1, f.w), rot: (o.rot || 0) * f.w, open: (o.open || 0) * f.w, doze: (o.doze || 0) * f.w }); }
+
+  // ---------- arms ----------
+  // A hand reaching from the side of the body to x, y. g is how far it has reached, 0..1. Chunkier than the kit's arm, to read when tiny.
+  const BIG = 1.2;
+  function hand(c, r, f, side, x, y, g = 1, bend = 0.25, sy = 0.08) {
+    g *= f.w; if (g < 0.03) return;
+    const x0 = side * (sy < 0 ? 0.56 : 0.62);
+    c.save(); c.globalAlpha *= clamp(g * 3); K.arm(c, r * BIG, x0 / BIG, sy / BIG, mix(x0, x, g) / BIG, mix(sy, y, g) / BIG, SKIN, -side * bend); c.restore();
+  }
+  // both hands, the same on each side of x
+  function hands(c, r, f, x, y, apart, g, bend, sy) { [-1, 1].forEach(s => hand(c, r, f, s, x + s * apart, y, g, bend, sy)); }
+
+  // ---------- faces ----------
+  // Soft and round, with brows that never quite stop worrying.
+  const face = draw => (c, k, f) => { draw(c, k, f); if (f.sweat) K.drop(c, 0.5 * k, -0.34 * k, 0.065 * k, 0.95); };
+  const worry = (c, k, up = 0) => K.brows(c, k, 0.37 + up, 0.21 + up);
+  const faces = {
+    // resting: big wet eyes that keep dropping to the stone to check on it
+    scared: face((c, k, f) => {
+      const t = f.t || 0, down = smooth((Math.sin(t * 1.1) - 0.55) / 0.25);
+      K.blush(c, k, 2);
+      K.eyes(c, k, { size: 0.98, lx: mix(f.lx || 0, 0, down) + (f.wob || 0) * Math.sin(t * 47) * 0.2, ly: mix(f.ly || 0, 2.2, down), blink: f.blink, water: true });
+      worry(c, k); K.mouth(c, k, 'pout', { w: 1.05, dy: 0.01 });
+      if (f.tear) { const q = (t * 0.5) % 1; K.drop(c, -0.4 * k, (0.08 + q * 0.26) * k, 0.05 * k, 1 - q * 0.6); }
+    }),
+    // now and then: a proper fret, staring down at the stone
+    fret: face((c, k, f) => { K.blush(c, k, 2); K.wide(c, k, { ly: 1, lx: Math.sin((f.t || 0) * 2) * 0.5, pupil: 1.3 }); worry(c, k, 0.02); K.mouth(c, k, 'wavy', { t: f.t }); }),
+    shock: face((c, k, f) => { K.blush(c, k, 2); K.wide(c, k, { size: 1.08, lx: f.lx, ly: 0.4, pupil: 1.1 }); worry(c, k, 0.05); K.mouth(c, k, 'o', { w: 1.1 }); }),
+    squeeze: face((c, k, f) => { K.blush(c, k, 2, 1.1); K.shut(c, k, 'tight'); worry(c, k, -0.03); K.mouth(c, k, 'wavy', { t: f.t, open: 1.3 }); }),
+    freeze: face((c, k) => { K.blush(c, k, 2, 0.8); K.wide(c, k, { size: 1.1, ly: -0.6, pupil: 0.9 }); worry(c, k, 0.05); K.mouth(c, k, 'flat', { w: 0.8 }); }),
+    phew: face((c, k) => { K.blush(c, k, 2, 1.1); K.shut(c, k, 'rest'); worry(c, k, -0.04); K.mouth(c, k, 'o', { w: 0.75, open: 0.6 }); }),
+    hope: face((c, k, f) => { K.blush(c, k, 2, 1.15); K.eyes(c, k, { lx: f.lx, ly: f.ly, blink: f.blink, star: true }); worry(c, k, 0.02); K.mouth(c, k, 'smile'); }),
+    happy: face((c, k) => { K.blush(c, k, 2, 1.25); K.shut(c, k, 'happy'); worry(c, k, -0.02); K.mouth(c, k, 'grin', { w: 0.95, open: 0.9 }); }),
+    sleep: face((c, k) => { K.blush(c, k, 2); K.shut(c, k, 'rest'); K.brows(c, k, 0.3, 0.21); K.mouth(c, k, 'smile', { w: 0.7 }); }),
+    // not moods the game asks for, but used in the acts below
+    fond: face((c, k) => { K.blush(c, k, 2, 1.25); K.shut(c, k, 'rest', { dy: 0.03 }); K.brows(c, k, 0.31, 0.22); K.mouth(c, k, 'smile'); }),
+  };
+  const look = (c, k, f, o) => K.eyes(c, k, { size: 0.98, water: true, ...o });
+
+  // ---------- nervous habits ----------
+  // rocks the stone to sleep in both arms
+  const sway = f => Math.sin((f.a - 0.3) * TAU / 1.1) * during(f.a, 0.2, 0.45, 2.2, 2.5);
+  const rock = {
+    dur: 2.7,
+    pose: f => { const s = sway(f); return { x: s * 0.05, rot: s * 0.17 }; },
+    face(c, k, f) { if (f.a < 0.25 || f.a > 2.45) return false; faces.fond(c, k, f); },
+    front(c, r, f) {
+      const s = sway(f), g = during(f.a, 0, 0.25, 2.4, 2.65), x = s * 0.24, y = HOME - 0.04 * g - Math.abs(s) * 0.07;
+      out(c, r, f, { x, y, s: 1 + 0.1 * g, rot: s * 0.7 });
+      hand(c, r, f, -1, x - 0.25, y + 0.25, g, 0.3); hand(c, r, f, 1, x + 0.25, y + 0.25, g, 0.3);
+    },
+  };
+  // presses a cheek to see if it's ripe yet. It is.
+  const press = a => Math.max(during(a, 0.3, 0.42, 0.5, 0.62), during(a, 0.78, 0.92, 1.12, 1.2));
+  const ripe = {
+    dur: 2.6,
+    pose: f => { const p = press(f.a), oh = during(f.a, 1.35, 1.45, 2.2, 2.5); return { x: -0.08 * p, rot: -0.13 * p + oh * Math.sin(f.a * 38) * 0.025, sx: 1 - 0.05 * p - 0.05 * oh, sy: 1 + 0.03 * p + 0.06 * oh }; },
+    face(c, k, f) {
+      const oh = f.a > 1.32;
+      if (f.a < 0.15 || f.a > 2.4) return false;
+      if (!oh) { K.blush(c, k, 2); look(c, k, f, { lx: 1.6, ly: 0.8 }); worry(c, k); K.mouth(c, k, 'pout', { dx: -0.03 * press(f.a) }); return; }
+      K.blush(c, k, 2, 1.5); K.wide(c, k, { size: 1.2, pupil: 0.85 }); worry(c, k, 0.07); K.mouth(c, k, 'o', { w: 1.3, open: 1.25 });
+    },
+    front(c, r, f) {
+      const a = f.a, p = press(a), both = during(a, 1.3, 1.42, 2.2, 2.45);
+      hand(c, r, f, 1, mix(mix(0.9, 0.57, p), 0.44, both), mix(-0.07, -0.06, both), during(a, 0.05, 0.25, 2.2, 2.45), 0.6, 0.34);
+      hand(c, r, f, -1, -0.44, -0.06, both, 0.6, 0.34);
+    },
+  };
+  // the stone gets the hiccups, and is tucked back in
+  const hic = a => Math.max(bounce(a, 0.35, 0.3), bounce(a, 0.85, 0.3), 1.35 * bounce(a, 1.35, 0.36));
+  const pat = a => Math.max(bounce(a, 1.85, 0.22), bounce(a, 2.12, 0.22));
+  const hiccups = {
+    dur: 2.8,
+    pose: f => { const h = hic(f.a), p = pat(f.a); return { y: -0.09 * h, sx: 1 - 0.04 * h + 0.03 * p, sy: 1 + 0.06 * h - 0.03 * p }; },
+    face(c, k, f) {
+      const a = f.a, h = hic(a);
+      if (a < 0.3 || a > 2.65) return false;
+      if (a > 1.85) return faces.fond(c, k, f);
+      c.translate(0, -0.1 * k * Math.min(1, h));
+      K.blush(c, k, 2); K.wide(c, k, { ly: 1, size: 1 + 0.12 * h, pupil: 1.2 }); worry(c, k, 0.05 * h); K.mouth(c, k, h > 0.1 ? 'o' : 'wavy', { t: f.t });
+    },
+    front(c, r, f) {
+      const a = f.a, h = hic(a), p = pat(a), g = during(a, 1.55, 1.8, 2.45, 2.7), y = HOME - 0.27 * h;
+      out(c, r, f, { y: y + 0.03 * p, s: 1 + 0.14 * h, sx: 1 + 0.08 * p, sy: 1 - 0.12 * p, open: during(a, 0.25, 0.38, 2.0, 2.3), ly: -0.5, lx: h ? 0 : Math.sin(a * 5) * 0.8 });
+      hands(c, r, f, 0, mix(0.02, 0.2, Math.max(p, from(a, 2.3, 2.4))), 0.2, g, 0.5);
+    },
+  };
+
+  // ---------- reactions ----------
+  // the knife glints: covers the stone's eyes. The stone would rather like to see.
+  const peek = a => during(a, 0.95, 1.1, 1.45, 1.53);
+  const knife = {
+    dur: 2.2,
+    pose: f => { const g = during(f.a, 0.3, 0.42, 1.9, 2.15); return { rot: -0.09 * g, sy: 1 - 0.06 * g, sx: 1 + 0.04 * g, x: g * Math.sin(f.a * 45) * 0.012 }; },
+    face(c, k, f) {
+      const a = f.a;
+      if (a > 2.05) return false;
+      if (a < 0.35) return faces.shock(c, k, f);
+      if (a > 1.25 && a < 1.5) { K.blush(c, k, 2); K.wide(c, k, { ly: 1, pupil: 1.2 }); worry(c, k, 0.05); K.mouth(c, k, 'o'); return; }
+      faces.squeeze(c, k, f);
+    },
+    front(c, r, f) {
+      const a = f.a, p = peek(a), g = during(a, 0.28, 0.42, 1.9, 2.15);
+      out(c, r, f, { y: HOME, s: 1 + 0.12 * during(a, 0, 0.15, 2, 2.2), open: during(a, 0, 0.12, 1.85, 2.05), lx: a < 0.4 ? f.lx : 0.8, ly: -0.5 });
+      hand(c, r, f, -1, -0.14, HOME - 0.02, g, 0.35); hand(c, r, f, 1, mix(0.14, 0.3, p), HOME - 0.02 + 0.28 * p, g, 0.35);
+    },
+  };
+  // a finger on them: scoops the stone up under the chin and holds on tight
+  const picked = {
+    dur: 0.22,
+    pose: f => ({ y: -0.05 * f.q, sx: 1 - 0.06 * f.q, sy: 1 + 0.06 * f.q, rot: Math.sin(f.a * 34) * 0.02 }),
+    face(c, k, f) { c.translate(0, -0.12 * k * smooth(f.q)); faces.shock(c, k, f); },
+    front(c, r, f) {
+      const q = smooth(f.q), y = mix(HOME, 0.31, q);
+      out(c, r, f, { y, s: 1 + 0.12 * q });
+      hands(c, r, f, 0, y + 0.12, 0.19, q, 0.5, 0.05);
+    },
+  };
+  // a neighbour vanishes: the stone is jolted out, and caught
+  const bumped = {
+    dur: 0.3,
+    pose: f => ({ rot: 0.13 * Math.sin(f.q * Math.PI * 0.75), x: 0.06 * f.q }),
+    face(c, k, f) { K.blush(c, k, 2); K.wide(c, k, { size: 1.1, lx: 0.6, ly: 0.9, pupil: 1.15 }); worry(c, k, 0.06); K.mouth(c, k, 'o', { w: 1.2 }); },
+    front(c, r, f) {
+      const q = smooth(f.q), x = 0.52 * q, y = mix(HOME, 0.38, q) - 0.2 * Math.sin(q * Math.PI);
+      out(c, r, f, { x, y, rot: q * 1.2, s: 1.05 });
+      const g = from(f.a, 0.06, 0.24); hand(c, r, f, -1, x - 0.28, y + 0.14, g, 0.2); hand(c, r, f, 1, x + 0.2, y + 0.26, g, 0.7);
+    },
+  };
+  // the chef is awake: one hand over their own mouth, one over the stone's. Only the stone's eyes move.
+  const hush = {
+    dur: 0.35,
+    pose: f => ({ sx: 1 - 0.03 * f.q, sy: 1 - 0.03 * f.q }),
+    face(c, k) { K.blush(c, k, 2, 0.8); K.wide(c, k, { size: 1.12, ly: -0.6, pupil: 0.9 }); worry(c, k, 0.05); },
+    front(c, r, f) {
+      const q = smooth(f.q), dir = clamp(Math.sin(f.a * 1.7 + f.seed) * 4, -1, 1);
+      out(c, r, f, { y: HOME, s: 1 + 0.1 * q, open: q, lx: dir, ly: -0.3 });
+      hand(c, r, f, 1, 0.02, -0.06, q, 0.35); hand(c, r, f, -1, 0, HOME + 0.2, q, 0.3, 0.3);
+    },
+  };
+  // he's asleep again: a big breath out, and a tiny one from the stone
+  const phew = {
+    dur: 0.7,
+    pose: f => { const s = during(f.a, 0.12, 0.45, 5, 6), up = bounce(f.a, 0, 0.24); return { sx: 1 + 0.07 * s, sy: 1 - 0.08 * s + 0.06 * up }; },
+    front(c, r, f) {
+      const a = f.a, q = from(a, 0, 0.25), b = K.part(a, 0.18, 0.7), d = K.part(a, 0.42, 0.85);
+      out(c, r, f, { y: HOME, s: 1 + 0.06 * q, doze: q });
+      if (b > 0 && b < 1) K.puff(c, (0.3 + b * 0.5) * r, (-0.06 - b * 0.22) * r, (0.13 + b * 0.1) * r, (1 - b * b * b) * f.w);
+      if (d > 0 && d < 1) K.puff(c, (0.35 + d * 0.58) * r, (0.42 - d * 0.1) * r, (0.08 + d * 0.06) * r, (1 - d * d * d) * f.w);
+      hands(c, r, f, 0, HOME + 0.24, 0.26, q, 0.35);
+    },
+  };
+  // part of a move: bounces the stone in both hands so it can see too
+  const hope = {
+    dur: 0.35,
+    pose: f => ({ y: -0.05 * Math.abs(Math.sin(f.a * 5)) * f.q }),
+    front(c, r, f) {
+      const q = smooth(f.q), j = Math.abs(Math.sin(f.a * 5)), y = HOME - (0.02 + 0.13 * j) * q;
+      out(c, r, f, { y, s: 1 + 0.12 * q, open: q, lx: f.lx, ly: f.ly - 0.3 });
+      hands(c, r, f, 0, mix(HOME, HOME - 0.08 * j, q) + 0.3, 0.2, q, 0.3);
+    },
+  };
+
+  // ---------- escape: off home with the stone held high, tossing it up for the fun of it ----------
+  const LIFT = 0.28, TOSS = 1.15, CATCH = 1.75, TOP = -1.24;
+  const leap = tt => bounce(tt, TOSS, CATCH - TOSS);
+  const stride = tt => Math.max(0, tt - LIFT) * 15;
+  const escape = {
+    dur: 2.6,
+    run(f) {
+      const tt = f.tt, go = Math.max(0, tt - LIFT), up = leap(tt), crouch = bounce(tt, 0, LIFT) + 0.7 * bounce(tt, CATCH, 0.18) + 0.5 * bounce(tt, TOSS - 0.14, 0.14);
+      const air = up > 0, step = air || !go ? 0 : Math.abs(Math.sin(stride(tt)));
+      return { x: go < 0.4 ? go * go * 3.6 : 0.576 + (go - 0.4) * 2.9, y: -0.55 * up - 0.07 * step, rot: Math.min(1, go * 4) * 0.12 - up * 0.1, sx: 1 + 0.1 * crouch, sy: 1 - 0.12 * crouch + 0.06 * up, shadow: true };
+    },
+    fly: f => ({ rot: Math.sin(f.q * Math.PI) * 0.35, sy: 1 + 0.08 * Math.sin(f.q * Math.PI) }),
+    trail: { kind: 'dust', every: 0.09, x: -0.3, y: 1.15, col: '#e9d3a4' },
+    back(c, r, f) {
+      const g = from(f.tt, 0.02, 0.2); if (g <= 0) return;
+      c.globalAlpha *= g; K.legs(c, r, f.fly ? 1.2 + Math.sin(f.tt * 20) * 0.3 : leap(f.tt) ? 1.1 : stride(f.tt), SKIN, { stride: 0.46 });
+    },
+    face(c, k, f) {
+      if (!leap(f.tt)) return faces.happy(c, k, f); // eyes on the stone while it's in the air
+      K.blush(c, k, 2, 1.25); K.eyes(c, k, { star: true, ly: -1.4, lx: 0.4 }); worry(c, k, 0.03); K.mouth(c, k, 'grin', { w: 0.95 });
+    },
+    front(c, r, f) {
+      const tt = f.tt, lift = from(tt, 0.02, f.fly ? 0.16 : LIFT), up = f.fly ? 0 : leap(tt), bob = f.fly ? 0 : Math.sin(stride(tt) * 2) * 0.05 * lift;
+      const y = mix(HOME, TOP, lift) - up * 1.15 + bob;
+      dip(c, r);
+      hands(c, r, f, 0, Math.max(mix(HOME + 0.2, TOP + 0.24, lift), y + 0.24) + bob - up * 0.12, 0.22 + 0.2 * up, from(tt, 0, 0.1), mix(0.3, -0.28, lift), mix(0.08, -0.12, lift));
+      stone(c, r, { x: 0, y, s: 1 + 0.18 * lift, rot: up ? (tt - TOSS) / (CATCH - TOSS) * TAU : Math.sin(stride(tt)) * 0.12, glad: !up && lift > 0.6, open: up ? 1 : lift > 0.6 ? 0 : lift });
+    },
+  };
+
+  Cast.add(2, {
+    fear: 'fret', faces,
+    idles: [rock, ripe, hiccups],
+    on: { knife, picked, bumped, hush, phew, hope },
+    escape,
+    voice: {
+      eep: S => { S.tone(440, 392, 0.13, 'sine', 0.08); S.tone(392, 330, 0.18, 'sine', 0.07, 0.13); }, // oh, dear
+      yay: S => { S.tone(392, 396, 0.14, 'sine', 0.08); S.tone(523, 526, 0.18, 'sine', 0.08, 0.12); S.tone(523, 530, 0.1, 'sine', 0.03, 0.32); }, // ta-da, and a tiny echo from the stone
+    },
+  });
+})();
+
+/* ===== Radish: tiny and furious. Fear comes out as temper, and the temper comes out as steam. ===== */
+// The leaves work like a cat's ears: up when it's livid, flat when it's frightened.
+(() => {
+  const { Kit } = Cast, { TAU, smooth, part, hump, clamp } = Kit;
+  const COL = '#f2476c', UP = 0.35; // body colour, and how far the leaves lean at rest
+  const mix = (a, b, q) => a + (b - a) * q;
+  const buzz = (f, n = 0.02, s = 50) => Math.sin(f.t * s) * n; // shaking with rage, or something
+
+  // ---------- parts ----------
+  // The body as in art.js, but in two pictures, so the leaves can move. Drawn once per size and kept, like the bodies in art.js.
+  let kept = {};
+  function parts(r) {
+    if (kept.r === r) return kept;
+    const d = Math.min(2, window.devicePixelRatio || 1);
+    // a picture reaching w to each side, and from y0 to y1, in units of r
+    const pic = (w, y0, y1, draw) => {
+      const im = document.createElement('canvas'), c = im.getContext('2d'); im.width = Math.ceil(2 * w * r * d); im.height = Math.ceil((y1 - y0) * r * d);
+      c.scale(d, d); c.translate(w * r, -y0 * r); draw(c); return { im, x: -w * r, y: y0 * r, w: im.width / d, h: im.height / d };
+    };
+    return (kept = {
+      r,
+      leaf: pic(0.2, -0.7, 0.05, c => Art.leaf(c, 0, 0, r * 0.6, r * 0.26, 0, '#a9e67a', '#3f8a2c')),
+      round: pic(0.88, -0.74, 1.16, c => {
+        c.beginPath(); c.moveTo(0, 0.85 * r); c.quadraticCurveTo(0.05 * r, 1.05 * r, 0.16 * r, 1.08 * r);
+        c.lineWidth = r * 0.07; c.strokeStyle = '#f2d3c6'; c.lineCap = 'round'; c.stroke();
+        const g = c.createRadialGradient(-0.3 * r, -0.2 * r, r * 0.1, 0, 0.1 * r, r * 0.95);
+        g.addColorStop(0, '#ff9ab0'); g.addColorStop(0.55, '#f2476c'); g.addColorStop(1, '#b51f48');
+        ball(c, r); c.fillStyle = g; c.fill();
+        c.save(); c.clip(); c.fillStyle = 'rgba(255,250,245,0.9)'; c.beginPath(); c.ellipse(0, 0.95 * r, 0.42 * r, 0.25 * r, 0, 0, TAU); c.fill(); c.restore();
+        ball(c, r); Art.outline(c, r, '#8c1838');
+        Art.shine(c, -0.38 * r, -0.22 * r, r * 0.12, r * 0.22, 0.55, 0.6);
+      }),
+    });
+  }
+  function ball(c, r) { c.beginPath(); c.ellipse(0, 0.12 * r, 0.8 * r, 0.76 * r, 0, 0, TAU); }
+  // lean: how far the leaves fold out, long: their length (one number, or one each), red: a flush, 0..1
+  function body(c, r, lean = UP, long = 1, red = 0) {
+    const P = parts(r), put = q => c.drawImage(q.im, q.x, q.y, q.w, q.h);
+    [-1, 1].forEach((s, i) => { c.save(); c.translate(s * 0.12 * r, -0.5 * r); c.rotate(s * lean); c.scale(1, long.length ? long[i] : long); put(P.leaf); c.restore(); });
+    put(P.round);
+    if (red > 0) { ball(c, r); c.fillStyle = `rgba(225,20,40,${0.3 * red})`; c.fill(); }
+  }
+  // an act's body: at(f) gives [lean, long, red], eased in and out with the act
+  const leaves = at => (c, r, f) => { const [l, n = 1, red = 0] = at(f); body(c, r, mix(UP, l, f.w), mix(1, n, f.w), red * f.w); };
+  // the kit's arm with a bigger mitten, because a radish's fists have to be seen on a phone
+  function arm(c, r, x0, y0, x1, y1, bend) {
+    Kit.arm(c, r, x0, y0, x1, y1, COL, bend);
+    c.lineWidth = 0.06 * r; c.beginPath(); c.arc(x1 * r, y1 * r, 0.19 * r, 0, TAU); c.fill(); c.stroke();
+  }
+  // an arm that grows out of its side with the act, so it never pops in
+  const reach = (c, r, f, s, x, y, bend = 0) => { if (f.w < 0.05) return; const o = c.globalAlpha; c.globalAlpha = o * clamp(f.w * 1.6); arm(c, r, s * 0.62, 0.35, mix(s * 0.55, x, f.w), mix(0.3, y, f.w), bend); c.globalAlpha = o; };
+  const feet = (c, r, f, ph, stride = 0.1) => { c.save(); c.translate(0, -0.4 * r * (1 - f.w)); Kit.legs(c, r, ph, COL, { stride }); c.restore(); };
+  // a puff of steam with a faint edge, so it shows on pale wood
+  function puff(c, x, y, s, a) {
+    const o = c.globalAlpha; c.globalAlpha = o * clamp(a); c.beginPath();
+    [[-0.55, 0.1, 0.55], [0.55, 0.12, 0.5], [0, -0.3, 0.65]].forEach(([dx, dy, q]) => { c.moveTo(x + (dx + q) * s, y + dy * s); c.arc(x + dx * s, y + dy * s, q * s, 0, TAU); });
+    c.strokeStyle = 'rgba(120,80,50,0.5)'; c.lineWidth = s * 0.3; c.stroke(); c.fillStyle = '#fff'; c.fill(); c.globalAlpha = o;
+  }
+  // one puff each side, by the leaves. q: 0..1 through its life
+  function steam(c, r, q, size = 1, side = 0) {
+    if (q <= 0 || q >= 1) return;
+    const e = 1 - (1 - q) * (1 - q), z = (0.13 + 0.13 * e) * size * r;
+    [-1, 1].forEach(s => { if (!side || side === s) puff(c, s * (0.5 + 0.36 * e) * r, (-0.55 - 0.42 * e) * r, z, q < 0.5 ? 1 : 2 - 2 * q); });
+  }
+  // puffs again and again between two times
+  function boil(c, r, a, every, life, from = 0, to = 1e9) {
+    for (let n = Math.floor(a / every), i = 0; i * every < life && n >= 0; n--, i++) { const t0 = n * every; if (t0 >= from && t0 <= to) steam(c, r, (a - t0) / life); }
+  }
+
+  // ---------- faces ----------
+  const brows = (c, k, d = 0, o) => Kit.brows(c, k, 0.18 + d, 0.35 + d, { weight: 1.4, ...o }); // always cross
+  const wet = { size: 1.02, water: true };
+  // tears standing in both eyes, ready to go
+  function brim(c, k, f) {
+    c.fillStyle = '#a8dcff'; [-1, 1].forEach(s => { c.beginPath(); c.ellipse((s * 0.25 + (f.lx || 0) * 0.05) * k, (0.05 + (f.ly || 0) * 0.05) * k, 0.14 * k, 0.105 * k, 0, 0, Math.PI); c.fill(); });
+  }
+  // flags the game sets on some of them
+  function drips(c, k, f) {
+    if (f.tear) { const q = (f.t * 0.5) % 1; Kit.drop(c, -0.4 * k, (0.08 + q * 0.28) * k, 0.055 * k, 1 - q * 0.6); }
+    if (f.sweat) Kit.drop(c, 0.54 * k, -0.3 * k, 0.065 * k, 0.95);
+  }
+  const look = (f, o) => ({ lx: f.lx, ly: f.ly, blink: f.blink, dx: buzz(f, 0.012, 47) * (f.wob || 0), ...o });
+  const growl = (c, k, f) => Kit.mouth(c, k * 1.25, 'teeth', { t: f.t, dy: -0.03 });
+  const faces = {
+    // glaring, but the eyes are brimming and the lip won't keep still
+    scared(c, k, f) { Kit.blush(c, k, 3); Kit.eyes(c, k, look(f, wet)); if (!(f.blink > 0.3)) brim(c, k, f); brows(c, k); Kit.mouth(c, k, 'wavy', { t: f.t, open: 1.3, dy: 0.03 }); drips(c, k, f); },
+    // growling under its breath
+    chatter(c, k, f) { Kit.blush(c, k, 3, 1.2); Kit.eyes(c, k, look(f, wet)); brows(c, k, -0.03 + buzz(f, 0.01)); growl(c, k, f); drips(c, k, f); },
+    shock(c, k, f) { Kit.blush(c, k, 3); Kit.wide(c, k, { lx: f.lx, ly: f.ly, size: 1.15 }); brows(c, k, 0.06); Kit.mouth(c, k, 'o', { open: 1.2, w: 1.3 }); },
+    squeeze(c, k, f) { Kit.blush(c, k, 3, 1.2); Kit.shut(c, k, 'tight'); brows(c, k, -0.03); Kit.mouth(c, k, 'teeth', { t: f.t, open: 0 }); },
+    // holding it all in
+    freeze(c, k, f) { Kit.blush(c, k, 3, 1.5); Kit.wide(c, k, { size: 1.1, ly: -0.5 }); brows(c, k, 0.02); Kit.mouth(c, k, 'flat', { w: 0.8 }); },
+    phew(c, k) { Kit.blush(c, k, 3, 1.2); Kit.shut(c, k, 'rest'); brows(c, k, -0.02); Kit.mouth(c, k, 'o', { open: 0.7, w: 0.8 }); },
+    // delighted, and cross about it
+    hope(c, k, f) { Kit.blush(c, k, 3, 1.3); Kit.eyes(c, k, look(f, { size: 1.12, star: true })); brows(c, k, 0.08); Kit.mouth(c, k, 'grin', { open: 0.7, dy: 0.02 }); },
+    happy(c, k) { Kit.blush(c, k, 3, 1.4); Kit.shut(c, k, 'happy'); brows(c, k, 0.03); Kit.mouth(c, k, 'grin', { w: 1.2 }); },
+    // still frowning in its sleep
+    sleep(c, k) { Kit.blush(c, k, 3); Kit.shut(c, k, 'rest'); brows(c, k, -0.04); Kit.mouth(c, k, 'pout'); },
+  };
+  // a mouth wide open and turned down at the corners
+  function yell(c, k, o) {
+    c.fillStyle = Kit.INK; c.beginPath(); c.moveTo(-0.19 * k, 0.36 * k); c.quadraticCurveTo(-0.17 * k, (0.36 - 0.3 * o) * k, 0, (0.36 - 0.3 * o) * k); c.quadraticCurveTo(0.17 * k, (0.36 - 0.3 * o) * k, 0.19 * k, 0.36 * k); c.quadraticCurveTo(0, 0.31 * k, -0.19 * k, 0.36 * k); c.fill();
+    c.fillStyle = '#ff7f8f'; c.beginPath(); c.ellipse(0, 0.29 * k, 0.09 * k, 0.045 * k * o, 0, 0, TAU); c.fill();
+  }
+  // shouting, without a sound
+  const rant = (c, k, f, o = 1) => { Kit.blush(c, k, 3, 1.3); Kit.shut(c, k, 'tight'); brows(c, k, -0.03); yell(c, k, (1 + buzz(f, 0.2, 22)) * o); };
+
+  // ---------- nervous habits ----------
+  // stamp, stamp, stamp, with steam at every one
+  const BEAT = 0.32;
+  const stamp = {
+    dur: 2.3,
+    pose(f) { const on = hump(f.q, 0.12, 0.8), b = Math.PI * f.a / BEAT; return { y: -0.22 - 0.08 * on * Math.abs(Math.sin(b)), rot: 0.13 * on * Math.cos(b), sy: 1 - 0.07 * on * Math.abs(Math.cos(b)) }; },
+    face(c, k, f) { if (f.q > 0.82) return faces.chatter(c, k, f); rant(c, k, f, 0.7); },
+    back(c, r, f) { feet(c, r, f, f.q < 0.82 ? Math.PI * f.a / BEAT : Math.PI / 2); },
+    body: leaves(f => [0.5 + buzz(f, 0.12, 20), 1.05, 0.6]),
+    front(c, r, f) { boil(c, r, f.a, BEAT, 0.55, 0.2, 1.7); },
+  };
+  // shakes a fist at the chef, then remembers it has to be quiet
+  const fist = {
+    dur: 2.6,
+    pose(f) { const on = hump(part(f.q, 0, 0.56), 0.2, 0.85), oh = hump(part(f.q, 0.54, 1), 0.15, 0.85); return { y: -0.1 * on + 0.03 * oh, rot: 0.1 * on, sx: 1 + 0.06 * oh, sy: 1 + 0.06 * on - 0.09 * oh }; },
+    face(c, k, f) {
+      if (f.q < 0.52) return rant(c, k, f);
+      Kit.blush(c, k, 3, 1.3); Kit.wide(c, k, { size: 1.15, lx: f.q < 0.76 ? 0.8 : -0.8, ly: -0.4 }); brows(c, k, 0.07);
+    },
+    body: leaves(f => [mix(0.2, 1.2, smooth(part(f.q, 0.5, 0.58))), 1.05, f.q < 0.52 ? 0.5 : 0]),
+    back(c, r, f) { const sh = Math.sin(f.a * 24), q = smooth(part(f.q, 0.49, 0.55)); if (q < 1) reach(c, r, f, 1, mix(0.98 + 0.05 * sh, 0.5, q), mix(-0.6 + 0.16 * sh, 0.2, q), 0.25); },
+    front(c, r, f) { // both hands clapped over its mouth
+      const q = smooth(part(f.q, 0.52, 0.58)); if (q <= 0) return;
+      c.globalAlpha *= q * f.w; [1, -1].forEach(s => arm(c, r, s * 0.28, 0.7, s * mix(0.4, 0.14, q), mix(0.7, 0.42, q), 0));
+    },
+  };
+  // holds its breath until it pops
+  const POP = 0.66;
+  const breath = {
+    dur: 2.6,
+    pose(f) { const up = smooth(part(f.q, 0.04, 0.5)), off = part(f.q, POP, 1), big = f.q < POP ? up : 0, bob = f.q < POP ? 0 : Math.cos(off * 14) * (1 - off) * (1 - off); return { x: big * buzz(f, 0.025), sx: 1 + 0.3 * big + 0.14 * bob, sy: 1 + 0.16 * big - 0.2 * bob }; },
+    face(c, k, f) {
+      if (f.q > POP) { Kit.blush(c, k, 3, 1.3); Kit.wide(c, k, { size: 1.1, pupil: 0.8 }); brows(c, k, 0.06); Kit.mouth(c, k, 'o', { open: 0.8 }); return; }
+      const up = smooth(part(f.q, 0.04, 0.5)); Kit.blush(c, k, 3, 1 + 0.9 * up); Kit.shut(c, k, 'tight'); brows(c, k, -0.03); Kit.mouth(c, k, 'pout', { w: 0.8 });
+    },
+    body: leaves(f => (f.q < POP ? [mix(UP, 1.15, smooth(part(f.q, 0.04, 0.5))), 1, part(f.q, 0.1, 0.5)] : [0.15, 1.1, 0])),
+    front(c, r, f) { const a = f.a - POP * 2.6; steam(c, r, a / 0.7, 1.25); steam(c, r, (a - 0.12) / 0.6, 0.9); },
+  };
+
+  // ---------- reactions ----------
+  // squares up to the knife, fists and teeth, while backing away from it
+  const knife = {
+    dur: 1.7,
+    pose(f) { const go = hump(f.q, 0.35, 0.8), d = clamp(f.lx * 4, -1, 1); return { x: -d * 0.24 * go + buzz(f, 0.015), y: -0.16 - 0.05 * Math.abs(Math.sin(f.a * 13)), rot: -d * 0.13 * go }; },
+    face(c, k, f) { Kit.blush(c, k, 3, 1.2); Kit.eyes(c, k, look(f, { ...wet, blink: 0 })); brows(c, k, -0.02); growl(c, k, f); },
+    back(c, r, f) { feet(c, r, f, f.a * 13, 0.2); },
+    body: leaves(() => [1.15, 1, 0.3]),
+    front(c, r, f) { const j = Math.sin(f.a * 13) * 0.07; reach(c, r, f, -1, -0.78, 0.4 + j, 0.3); reach(c, r, f, 1, 0.78, 0.4 - j, -0.3); },
+  };
+  // picked up: put me DOWN
+  const picked = {
+    dur: 0.3,
+    pose(f) { return { y: -0.2 * smooth(f.q), rot: buzz(f, 0.1, 17) }; },
+    face(c, k, f) { rant(c, k, f); },
+    back(c, r, f) { feet(c, r, f, f.a * 20, 0.4); [-1, 1].forEach(s => reach(c, r, f, s, s * 0.99, -0.15 + 0.32 * Math.sin(f.a * 20 + s), s * 0.15)); },
+    body: leaves(f => [0.3 + buzz(f, 0.15, 17), 1.05, 0.5]),
+    front(c, r, f) { boil(c, r, f.a, 0.5, 0.6, 0.1); },
+  };
+  // a neighbour vanished: jumps out of its skin, leaves on end
+  const bumped = {
+    dur: 0.22,
+    pose(f) { const q = smooth(f.q); return { x: buzz(f, 0.02), y: -0.14 * q, sx: 1 - 0.1 * q, sy: 1 + 0.1 * q }; },
+    mood: 'shock',
+    body: leaves(() => [0.12, 1.05]),
+    front(c, r, f) { steam(c, r, f.a / 0.5, 1.1); },
+  };
+  // chef's awake: sits on its temper, holding its own lid on. A little always leaks out.
+  const hush = {
+    dur: 0.35,
+    pose(f) { const q = smooth(f.q); return { x: buzz(f, 0.008, 40), sx: 1 + 0.06 * q, sy: 1 - 0.1 * q }; },
+    face(c, k, f) {
+      const leak = (f.a % 1.8) / 1.8, s = Math.floor(f.a / 1.8) % 2 ? 1 : -1, up = f.a > 1.8 && leak < 0.4;
+      Kit.blush(c, k, 3, 1.7); Kit.wide(c, k, { size: 1.12, lx: up ? s * 0.7 : 0, ly: up ? -0.9 : 0 }); brows(c, k, 0.03); Kit.mouth(c, k, 'flat', { w: 0.75 });
+    },
+    body: leaves(() => [1.25, 0.95, 0.4]),
+    front(c, r, f) {
+      [-1, 1].forEach(s => reach(c, r, f, s, s * 0.4, -0.62, s * 0.75));
+      if (f.a > 1.8) steam(c, r, (f.a % 1.8) / 1.0, 0.7, Math.floor(f.a / 1.8) % 2 ? 1 : -1);
+    },
+  };
+  // asleep again: lets it all out
+  const phew = {
+    dur: 0.85,
+    pose(f) { const q = hump(f.q, 0.3, 0.6); return { sx: 1 + 0.1 * q, sy: 1 - 0.14 * q }; },
+    mood: 'phew',
+    body: leaves(f => [mix(1.2, UP, smooth(f.q)), 1]),
+    front(c, r, f) { steam(c, r, f.a / 0.7, 1.05); steam(c, r, (f.a - 0.2) / 0.65, 0.85); },
+  };
+  // come on, come ON: both fists pumping
+  const hope = {
+    dur: 0.3,
+    pose(f) { return { y: -0.06 - 0.06 * Math.sin(f.a * 12), rot: 0.05 * Math.sin(f.a * 6) }; },
+    mood: 'hope',
+    body: leaves(f => [0.3 + 0.12 * Math.sin(f.a * 12), 1.05]),
+    back(c, r, f) { const p = Math.sin(f.a * 12) * 0.16; [-1, 1].forEach(s => reach(c, r, f, s, s * 0.98, -0.25 + p, s * 0.35)); },
+  };
+
+  // ---------- escape: a spinning top, on its root, under its own steam ----------
+  const WIND = 0.5;
+  // how far round it has turned: twists back, then lets go
+  const turn = f => (f.fly ? smooth(f.q) * TAU * 2 : f.tt < WIND ? -1.1 * smooth(f.tt / 0.4) : -1.1 + TAU * (3.4 * (f.tt - WIND) - 0.35 * (1 - Math.exp(-6 * (f.tt - WIND)))));
+  const speed = f => (f.fly ? Math.sin(f.q * Math.PI) : smooth((f.tt - WIND) / 0.25));
+  const escape = {
+    dur: 2.1,
+    run(f) {
+      const w = hump(part(f.tt, 0, WIND + 0.1), 0.6, 0.85), p = Math.max(0, f.tt - WIND);
+      return { x: -0.18 * w + 4.2 * p * p * (p < 0.6 ? p / 0.6 : 1), y: -0.05 - 0.12 * Math.abs(Math.sin(p * 9)), rot: -0.12 * w + speed(f) * (0.16 + 0.12 * Math.sin(p * 11)), sx: 1 + 0.14 * w, sy: 1 - 0.2 * w, shadow: true };
+    },
+    fly(f) { return { rot: 0.35 * Math.sin(f.q * TAU), sx: 1, sy: 1 + 0.08 * Math.sin(f.q * Math.PI) }; },
+    trail: { kind: 'dust', every: 0.05, x: -0.3, y: 0.9, col: '#fff7ee' },
+    face(c, k, f) { // slides round the body as it turns
+      const t = turn(f), a = t - 0.45 * Math.sin(t) * speed(f), s = Math.sin(a), n = Math.cos(a); if (n < 0.12) return; // it lingers at the front, so we can see who it is
+      c.translate(s * 0.5 * k, 0); c.scale(n, 1); faces.happy(c, k, f);
+    },
+    back(c, r, f) { // steam: out behind on the board, underneath in the air
+      const v = speed(f); if (v < 0.05) return;
+      for (let i = 0; i < 4; i++) { const q = (f.a * 2.6 + i / 4) % 1, z = (0.16 + 0.22 * q) * r, a = 2 * (1 - q) * v; f.fly ? puff(c, Math.sin(i * 9) * 0.25 * q * r, (0.85 + 0.9 * q) * r, z, a) : puff(c, (-0.6 - 1.1 * q) * r, (0.75 - 0.5 * q) * r, z, a); }
+      ring(c, r, f, Math.PI, v);
+    },
+    body(c, r, f) { // the leaves fly out flat and whirl round
+      const v = speed(f), n = Math.cos(turn(f)); body(c, r, mix(UP, 1.2, v), [mix(1, 0.95 + 0.4 * n, v), mix(1, 0.95 - 0.4 * n, v)]);
+    },
+    front(c, r, f) { const v = speed(f); if (v > 0.05) ring(c, r, f, 0, v); },
+  };
+  // a white whirl round its middle: the far half goes behind, the near half in front
+  function ring(c, r, f, from, v) {
+    c.strokeStyle = `rgba(255,255,255,${0.85 * v})`; c.lineWidth = 0.08 * r; c.lineCap = 'round';
+    c.beginPath(); c.ellipse(0, 0.62 * r, 1.0 * r, 0.24 * r, 0, from + 0.1, from + (from ? 3.04 : 0.8)); c.stroke();
+    if (!from) { c.beginPath(); c.ellipse(0, 0.62 * r, 1.0 * r, 0.24 * r, 0, 2.3, 3.04); c.stroke(); }
+  }
+
+  Cast.add(3, {
+    fear: 'chatter',
+    faces,
+    idles: [stamp, fist, breath],
+    on: { knife, picked, bumped, hush, phew, hope },
+    escape,
+    // sharp little barks, with a hiss of steam behind them
+    voice: {
+      eep: S => { S.tone(1318.5, 1046.5, 0.06, 'triangle', 0.06); S.tone(1568, 1174.7, 0.07, 'triangle', 0.05, 0.1); S.noise(0.1, 4200, 2600, 0.03, 0.17, 1); },
+      yay: S => { S.tone(1046.5, 1174.7, 0.06, 'triangle', 0.06); S.tone(1318.5, 1318.5, 0.06, 'triangle', 0.06, 0.09); S.tone(1568, 1568, 0.12, 'triangle', 0.06, 0.18); S.noise(0.16, 2400, 4800, 0.03, 0.24, 1); },
+    },
+  });
+})();
+
+// Shiitake: painfully shy. The worst thing in the world is being looked at, so everything is done from under the cap.
+(() => {
+  const K = Cast.Kit, { clamp, smooth, hump, part } = K, { sin, cos, abs, max, min, PI } = Math;
+  const CREAM = '#fff0d6', DOWN = 0.93; // DOWN: how far the cap drops to touch the board
+
+  // ---------- the body in two pieces ----------
+  // Same shapes as BODY[4] in art.js. Like the whole bodies there, each piece is painted once per size and kept, because gradients are slow.
+  function paintStem(c, r) {
+    Art.rr(c, -0.5 * r, -0.15 * r, r, 1.08 * r, 0.36 * r);
+    const g = c.createLinearGradient(-0.4 * r, 0, 0.4 * r, 0); g.addColorStop(0, '#fff7e6'); g.addColorStop(1, '#e8d2ad');
+    c.fillStyle = g; c.fill(); Art.outline(c, r, '#8e6a44');
+  }
+  function paintCap(c, r) {
+    const cap = () => {
+      c.beginPath(); c.moveTo(-0.98 * r, -0.12 * r);
+      c.bezierCurveTo(-0.98 * r, -r, 0.98 * r, -r, 0.98 * r, -0.12 * r); c.quadraticCurveTo(0.98 * r, 0.05 * r, 0.7 * r, 0.04 * r);
+      c.quadraticCurveTo(0, -0.05 * r, -0.7 * r, 0.04 * r); c.quadraticCurveTo(-0.98 * r, 0.05 * r, -0.98 * r, -0.12 * r); c.closePath();
+    };
+    const g = c.createRadialGradient(-0.25 * r, -0.65 * r, r * 0.05, 0, -0.3 * r, r * 1.1); g.addColorStop(0, '#c98d5a'); g.addColorStop(0.6, '#8f5530'); g.addColorStop(1, '#5e341d');
+    cap(); c.fillStyle = g; c.fill();
+    c.save(); cap(); c.clip(); c.fillStyle = 'rgba(255,236,205,0.55)';
+    [[-0.5, -0.5, 0.09], [0.15, -0.68, 0.07], [0.5, -0.35, 0.08], [-0.15, -0.35, 0.05], [0.72, -0.15, 0.05], [-0.75, -0.2, 0.05]].forEach(([x, y, s]) => { c.beginPath(); c.ellipse(x * r, y * r, s * r * 1.5, s * r, x, 0, K.TAU); c.fill(); });
+    c.restore(); cap(); Art.outline(c, r, '#3d2112'); Art.shine(c, -0.45 * r, -0.62 * r, r * 0.18, r * 0.08, 0.35, -0.35);
+  }
+  // a painter, the box round what it paints in units of r (kept tight, as turned pictures cost by area), and its pictures by size in real pixels
+  const STEM = { paint: paintStem, x: -0.56, y: -0.21, w: 1.12, h: 1.2, pics: new Map() };
+  const CAP = { paint: paintCap, x: -1.04, y: -0.85, w: 2.08, h: 0.96, pics: new Map() };
+  function stamp(c, part, r) {
+    const m = c.getTransform(), px = clamp(Math.ceil(r * Math.hypot(m.a, m.b) / 8) * 8, 8, 160); // steps of 8, so a changing size doesn't fill the memory
+    let pic = part.pics.get(px);
+    if (!pic) {
+      pic = document.createElement('canvas'); pic.width = Math.ceil(px * part.w); pic.height = Math.ceil(px * part.h);
+      const x = pic.getContext('2d'); x.translate(-part.x * px, -part.y * px); part.paint(x, px); part.pics.set(px, pic);
+    }
+    c.drawImage(pic, part.x * r, part.y * r, pic.width / px * r, pic.height / px * r);
+  }
+  // m: where the cap is, { x, y, rot, sx, sy }. The stem ducks so its head stays inside a low cap. pink: 0..1 flush
+  function drawStem(c, r, m, pink) {
+    const top = max(-0.15, m.y - 0.6); c.save(); c.translate(0, 0.93 * r); c.scale(1, (0.93 - top) / 1.08); c.translate(0, -0.93 * r);
+    stamp(c, STEM, r); if (pink > 0.01) { Art.rr(c, -0.5 * r, -0.15 * r, r, 1.08 * r, 0.36 * r); c.fillStyle = `rgba(255,110,125,${0.32 * pink})`; c.fill(); }
+    c.restore();
+  }
+  function drawCap(c, r, m) { c.save(); c.translate(m.x * r, m.y * r); c.rotate(m.rot); c.scale(m.sx, m.sy); stamp(c, CAP, r); c.restore(); }
+
+  // ---------- helpers ----------
+  // eased keyframes: [[when, value], ...]
+  function keys(q, list) {
+    if (q <= list[0][0]) return list[0][1];
+    for (let i = 1; i < list.length; i++) if (q < list[i][0]) { const a = list[i - 1], b = list[i]; return a[1] + (b[1] - a[1]) * smooth(part(q, a[0], b[0])); }
+    return list[list.length - 1][1];
+  }
+  // an act where the cap moves. cap(f) says where it is; the rest is an ordinary act
+  function capAct(cap, act) {
+    const at = f => { const m = cap(f), w = f.w; return { x: (m.x || 0) * w, y: (m.y || 0) * w, rot: (m.rot || 0) * w, sx: 1 + ((m.sx || 1) - 1) * w, sy: 1 + ((m.sy || 1) - 1) * w }; };
+    return { ...act,
+      body: (c, r, f) => drawStem(c, r, at(f), act.pink ? act.pink(f) * f.w : 0),
+      front: (c, r, f) => { const m = at(f); drawCap(c, r, m); if (act.hands) act.hands(c, r, f, m); } };
+  }
+  // a little arm growing out of the side of the stem, with a good big mitten. s: -1 or 1 for the side, e: 0..1 how far out
+  function reach(c, r, s, x, y, e, bend = 0, y0 = 0.6) {
+    if (e <= 0.02) return;
+    const x0 = s * 0.5; c.save(); c.translate(x0 * r, y0 * r); c.scale(e, e);
+    K.arm(c, r, 0, 0, x - x0, y - y0, CREAM, s * bend);
+    c.beginPath(); c.arc((x - x0) * r, (y - y0) * r, 0.16 * r, 0, K.TAU); c.fill(); c.stroke(); c.restore();
+  }
+  // both hands on the brim
+  const grip = (c, r, m, e) => { for (const s of [-1, 1]) reach(c, r, s, m.x + s * 0.76, m.y + s * m.rot * 0.76 + 0.02, e, 0.2); };
+
+  // ---------- faces ----------
+  // Shy eyes never meet yours: they look down and away, dart up for a peek, then dart away again.
+  const look = f => {
+    const c = (f.t * 0.23 + (f.seed || 0) * 0.37) % 1, peek = hump(part(c, 0.8, 0.95), 0.12, 0.88), away = sin(f.t * 0.4 + (f.seed || 0)) > 0 ? 1 : -1;
+    return { lx: ((f.lx || 0) * 0.5 + away * 0.7) * (1 - peek), ly: 0.9 - peek * 1.3, peek };
+  };
+  const jit = f => (f.wob || 0) * sin(f.t * 47) * 0.012;
+  const faces = {
+    scared(c, k, f) {
+      const l = look(f);
+      K.blush(c, k, 4, 1.3); K.brows(c, k, 0.33, 0.2, { dy: 0.02 });
+      K.eyes(c, k, { size: 1.05, lx: l.lx, ly: l.ly, blink: f.blink, water: true, dx: l.lx * 0.05 + jit(f), dy: l.ly * 0.025 });
+      K.mouth(c, k, 'wavy', { w: 0.55, t: f.t, dx: l.lx * 0.07, dy: 0.03 });
+      if (f.tear) K.drop(c, -0.4 * k, (0.04 + ((f.t * 0.5) % 1) * 0.28) * k, 0.05 * k, 1 - ((f.t * 0.5) % 1) * 0.6);
+      if (f.sweat) K.drop(c, 0.5 * k, -0.2 * k, 0.06 * k, 0.95);
+    },
+    hide(c, k, f) {
+      const s = sin(f.t * 0.9) > 0 ? 1 : -1;
+      K.blush(c, k, 4, 1.5); K.brows(c, k, 0.32, 0.2, { dy: 0.02 });
+      K.wide(c, k, { lx: s, ly: 0.3, squint: 0.25, pupil: 1.3 }); K.mouth(c, k, 'pout', { w: 0.8, dx: -s * 0.04 });
+    },
+    shock(c, k, f) {
+      K.blush(c, k, 4, 1.3); K.wide(c, k, { size: 1.15, lx: (f.lx || 0) * 0.3, ly: (f.ly || 0) * 0.3, pupil: 0.8, dx: jit(f) }); K.mouth(c, k, 'o', { w: 0.8, open: 0.75, dy: 0.02 });
+    },
+    squeeze(c, k, f) { K.blush(c, k, 4, 1.3); K.shut(c, k, 'tight'); K.mouth(c, k, 'wavy', { w: 0.7, t: f.t, open: 1.3 }); },
+    freeze(c, k, f) {
+      K.blush(c, k, 4); K.wide(c, k, { size: 1.1, ly: -0.7, pupil: 0.8 }); K.mouth(c, k, 'flat', { w: 0.6 });
+      K.drop(c, 0.5 * k, (-0.2 + ((f.t * 0.4) % 1) * 0.3) * k, 0.06 * k, 0.9);
+    },
+    phew(c, k, f) { K.blush(c, k, 4, 1.3); K.shut(c, k, 'rest'); K.mouth(c, k, 'o', { w: 0.7, open: 0.5 }); },
+    hope(c, k, f) { K.blush(c, k, 4, 1.4); K.brows(c, k, 0.33, 0.24, { dy: 0.02 }); K.eyes(c, k, { size: 1.12, star: true, ly: -0.5, lx: (f.lx || 0) * 0.5, blink: f.blink }); K.mouth(c, k, 'smile', { w: 0.75 }); },
+    happy(c, k) { K.blush(c, k, 4, 1.7); K.shut(c, k, 'happy'); K.mouth(c, k, 'grin', { w: 0.75, open: 0.75, dy: 0.02 }); },
+    sleep(c, k, f) { K.blush(c, k, 4, 1.2); K.shut(c, k, 'rest'); K.mouth(c, k, 'o', { w: 0.55, open: 0.4 + sin(f.t * 2) * 0.1 }); },
+  };
+
+  // ---------- nervous habits ----------
+  // Someone's looking! Tugs the cap right down, then tips up one side to see if they've gone.
+  const TUG_Y = [[0, 0], [0.1, -0.12], [0.22, 0.47], [0.5, 0.47], [0.58, 0.14], [0.8, 0.14], [0.88, 0.36], [1, 0]], TUG_R = [[0.5, 0], [0.58, -0.3], [0.8, -0.3], [0.88, 0]];
+  const tug = capAct(f => ({ y: keys(f.q, TUG_Y) + (f.q > 0.24 && f.q < 0.5 ? sin(f.a * 45) * 0.012 : 0), rot: keys(f.q, TUG_R) }), {
+    dur: 2.7,
+    face(c, k, f) {
+      if (f.q < 0.12) return false;
+      K.blush(c, k, 4, 1.5);
+      if (f.q < 0.5) K.shut(c, k, 'tight'); else K.wide(c, k, { size: 1.15, lx: keys(f.q, [[0.6, 0.9], [0.66, -0.9], [0.72, -0.9], [0.77, 0.4]]), pupil: 1.2 });
+      K.mouth(c, k, 'wavy', { w: 0.8, t: f.t * 2, open: 1.3 });
+    },
+    hands: (c, r, f, m) => grip(c, r, m, hump(f.q, 0.08, 0.92)),
+  });
+
+  // Twiddles its fingers and can't look you in the eye.
+  const twiddle = capAct(() => ({}), {
+    dur: 2.6,
+    pose: f => ({ x: sin(f.a * 3.6) * 0.06 }),
+    face(c, k, f) {
+      const peek = hump(part(f.q, 0.5, 0.7), 0.15, 0.85);
+      K.blush(c, k, 4, 1.7); K.brows(c, k, 0.33, 0.2, { dy: 0.02 }); K.eyes(c, k, { lx: 1.5 - peek * 1.5, ly: 1.2 - peek * 1.6, blink: hump(part(f.q, 0.72, 0.8)) }); K.mouth(c, k, 'pout', { w: 0.7, dy: -0.07 });
+    },
+    hands(c, r, f) {
+      const a = f.a * 9, e = hump(f.q, 0.1, 0.9);
+      for (const s of [-1, 1]) reach(c, r, s, s * 0.15 + 0.07 * cos(a) * s, 0.88 + s * 0.08 * sin(a), e, -0.2, 0.74);
+    },
+  });
+
+  // The tiniest sneeze, and off comes the cap. Mortifying.
+  const SN_Y = [[0.42, 0], [0.55, -0.6], [0.62, -0.58], [0.72, 0.46], [0.88, 0.46], [1, 0]], SN_R = [[0.42, 0], [0.55, 0.3], [0.72, 0]];
+  const sneeze = capAct(f => ({ y: keys(f.q, SN_Y), rot: keys(f.q, SN_R) }), {
+    dur: 2.5,
+    pose: f => ({ sy: keys(f.q, [[0, 1], [0.12, 1.05], [0.2, 1.03], [0.36, 1.1], [0.43, 0.8], [0.55, 1.04], [0.62, 1], [0.72, 0.94], [0.78, 1]]), sx: keys(f.q, [[0.36, 1], [0.43, 1.12], [0.55, 1]]) }),
+    pink: f => smooth(part(f.q, 0.5, 0.65)),
+    face(c, k, f) {
+      const q = f.q; K.blush(c, k, 4, 1.3 + part(q, 0.5, 0.65) * 0.6);
+      if (q < 0.38) { K.eyes(c, k, { lid: 0.2 + part(q, 0, 0.3) * 0.4, slant: -0.4, ly: -1 }); K.mouth(c, k, 'o', { open: 0.4 + part(q, 0, 0.36) * 0.9 }); }
+      else if (q < 0.5) { K.shut(c, k, 'tight'); K.mouth(c, k, 'o', { w: 1.3, open: 0.8 }); }
+      else { K.wide(c, k, { size: 1.2, ly: -1 }); K.mouth(c, k, 'wavy', { w: 0.8, t: f.t * 2, open: 1.3 }); }
+    },
+    hands: (c, r, f, m) => {
+      const p = part(f.q, 0.4, 0.58); if (p > 0 && p < 1) for (const s of [-1, 1]) K.puff(c, s * (0.3 + p * 0.6) * r, (0.75 + p * 0.1) * r, r * (0.1 + p * 0.12), 1 - p);
+      grip(c, r, m, hump(part(f.q, 0.5, 0.98), 0.25, 0.8));
+    },
+  });
+
+  // ---------- reactions ----------
+  // The knife glints, always up on the right: tips the cap that way like an umbrella and cowers behind the brim.
+  const TIP = [[0, 0], [0.07, -0.2], [0.18, 1], [0.78, 1], [1, 0]];
+  const knife = capAct(f => { const e = keys(f.q, TIP); return { x: 0.12 * e, y: 0.27 * e, rot: 0.48 * e + (e > 0.9 ? sin(f.a * 40) * 0.015 : 0) }; }, {
+    dur: 1.6,
+    pose: f => { const e = hump(f.q, 0.18, 0.78); return { x: -0.1 * e, rot: -0.1 * e, sy: 1 - 0.06 * e }; },
+    face(c, k, f) { K.blush(c, k, 4, 1.3); K.wide(c, k, { size: 1.15, lx: 1, ly: -0.6 }); K.mouth(c, k, 'teeth', { w: 0.8, t: f.t }); },
+    hands: (c, r, f, m) => reach(c, r, -1, m.x - 0.72, m.y - 0.72 * m.rot + 0.04, hump(f.q, 0.15, 0.85), 0.2),
+  });
+
+  // Touched! Goes pink all over, hands to its cheeks, looking anywhere but at you.
+  const picked = capAct(f => ({ y: 0.07 * f.q, x: -sin(f.a * 7) * 0.04 }), {
+    dur: 0.25,
+    pose: f => ({ x: sin(f.a * 7) * 0.08, sy: 1 - 0.04 * f.q }),
+    pink: f => f.q,
+    face(c, k, f) {
+      const s = sin(f.a * 2.5 + 1) > 0 ? 1 : -1;
+      K.blush(c, k, 4, 2); K.eyes(c, k, { size: 1.05, lx: s * 1.3, ly: 1, water: true, blink: abs(sin(f.a * 2.5 + 1)) < 0.25 ? 1 : 0 }); K.mouth(c, k, 'wavy', { w: 0.6, t: f.t * 2, open: 1.3 });
+    },
+    hands: (c, r, f) => { for (const s of [-1, 1]) reach(c, r, s, s * 0.4, 0.62, f.q * f.w, -0.6, 0.8); },
+  });
+
+  // Someone vanished next door: jumps, and the cap comes down crooked over one eye.
+  const bumped = capAct(f => ({ y: keys(f.q, [[0, 0], [0.4, -0.32], [0.8, 0.3], [1, 0.25]]), rot: ((f.seed * 10 | 0) % 2 ? 1 : -1) * keys(f.q, [[0.3, 0], [0.8, 0.26]]) }), {
+    dur: 0.36, mood: 'shock',
+    pose: f => ({ y: -0.1 * hump(f.q, 0.4, 0.5), sy: keys(f.q, [[0, 1], [0.35, 1.08], [0.8, 0.94], [1, 1]]) }),
+  });
+
+  // The chef's awake: nobody here, just an ordinary mushroom. Now and then a pair of eyes checks whether he's gone.
+  const peeking = f => { const c = (f.a + (abs(f.seed || 0) * 1.7) % 1.6) % 3.4; return f.q < 1 ? 0 : hump(part(c, 2, 3.1), 0.2, 0.85); };
+  const hush = capAct(f => ({ y: keys(f.q, [[0, 0], [0.25, -0.12], [0.7, DOWN], [1, DOWN]]) - 0.33 * peeking(f), sy: keys(f.q, [[0.6, 1], [0.75, 0.88], [1, 1]]), sx: keys(f.q, [[0.6, 1], [0.75, 1.06], [1, 1]]) }), {
+    dur: 0.45,
+    face(c, k, f) {
+      if (f.q < 0.55 || (f.q === 1 && f.w < 1)) return false; // dropping, or coming back out
+      if (peeking(f) > 0.05) K.wide(c, k, { dy: 0.48, size: 1.05, pupil: 1.2, lx: sin(f.a * 5) > 0 ? 0.9 : -0.9 });
+    },
+  });
+
+  // He's asleep: up comes the cap in both hands, and out comes a long held breath.
+  const phew = capAct(f => ({ y: keys(f.a, [[0, 0], [0.1, 0.2], [0.3, -0.42], [0.42, -0.3], [0.7, -0.3], [0.9, -0.05]]) }), {
+    dur: 0.9, mood: 'phew',
+    pose: f => ({ sy: keys(f.a, [[0, 1], [0.1, 0.92], [0.3, 1.06], [0.8, 0.96]]) }),
+    hands: (c, r, f, m) => {
+      const p = part(f.a, 0.3, 0.88); grip(c, r, m, hump(part(f.a, 0.02, 0.9), 0.2, 0.85));
+      if (p > 0) K.puff(c, (0.35 + p * 0.5) * r, (0.68 - p * 0.12) * r, r * (0.15 + p * 0.14), 1.2 - p * 1.2);
+    },
+  });
+
+  // Could it be me? A small hand goes up, thinks better of it, and goes up again.
+  const hope = capAct(f => ({ y: -0.06 * f.q * (1 + sin(f.a * 6)), rot: -0.07 * f.q }), {
+    dur: 0.35, mood: 'hope',
+    hands: (c, r, f) => { const up = f.q * (0.7 + 0.3 * smooth(sin(f.a * 2.2) * 1.5 + 0.8)); reach(c, r, 1, 0.93 + sin(f.a * 11) * 0.08, 0.8 - up * 0.52, f.q * f.w, -0.25); },
+  });
+
+  // ---------- escape ----------
+  // Off the board: a perfectly ordinary mushroom, with feet. Stops halfway to lift its cap goodbye.
+  // To the counter: floats up under the cap like a parachute.
+  const STOP = 0.8, GO = 1.45, PACE = 6.5 * PI / STOP; // PACE: stops with both feet on the ground
+  const step = tt => (tt < STOP ? part(tt, 0.2, 0.4) * part(STOP - tt, 0, 0.12) : part(tt, GO, GO + 0.1));
+  const stride = tt => PACE * (min(tt, STOP) + max(0, tt - GO));
+  const escape = capAct(f => (f.fly ? { y: -0.5 * smooth(f.q * 4), sx: 1 + 0.08 * smooth(f.q * 4) } : { y: keys(f.tt, [[0, 0], [0.2, 0.8], [STOP, 0.8], [STOP + 0.16, -0.28], [GO - 0.16, -0.28], [GO, 0.8]]), rot: sin(stride(f.tt)) * 0.05 * step(f.tt) }), {
+    dur: 2.4, mood: 'happy',
+    run(f) {
+      const s = step(f.tt);
+      return { x: keys(f.tt, [[0.2, 0], [STOP, 0.95]]) + 6 * part(f.tt, GO, 2.4) ** 1.4, y: -abs(sin(stride(f.tt))) * 0.05 * s, rot: 0.06 * s, shadow: true };
+    },
+    fly: f => ({ rot: sin(f.q * PI * 2) * 0.3 }),
+    trail: { kind: 'dust', every: 0.12, y: 1.1 },
+    back(c, r, f) {
+      c.translate(0, -0.4 * r * (1 - smooth(f.tt / 0.15))); // out from under the stem
+      if (f.fly) K.legs(c, r, f.a * 18, CREAM, { y: 0.8, stride: 0.15 });
+      else { const s = step(f.tt); K.legs(c, r, stride(f.tt), CREAM, { y: 0.8, stride: 0.42 * s }); }
+    },
+    hands(c, r, f, m) { grip(c, r, m, f.fly ? smooth(f.q * 5) : hump(part(f.tt, STOP, GO), 0.2, 0.8)); },
+  });
+
+  Cast.add(4, {
+    fear: 'hide',
+    faces,
+    idles: [tug, twiddle, sneeze],
+    on: { knife, picked, bumped, hush, phew, hope },
+    escape,
+    // barely more than a breath
+    voice: {
+      eep: S => { S.noise(0.12, 2600, 1500, 0.03, 0, 1.2); S.tone(784, 659, 0.13, 'sine', 0.045, 0.02); },
+      yay: S => { S.noise(0.1, 1600, 2800, 0.03, 0, 1.2); S.tone(523, 587, 0.13, 'sine', 0.05, 0.02); S.tone(659, 784, 0.2, 'sine', 0.05, 0.17); },
+    },
+  });
+})();
+
+/* ===== Lemon: sour, melodramatic, and in floods of tears at anything. Over it a second later. Terrified of being squeezed. ===== */
+{
+  const K = Cast.Kit, { TAU, INK, clamp, smooth, part, hump } = K;
+  const SKIN = '#ffdf4d', TEAR = '#8fd0ff', TEAR_EDGE = '#3f8fd0', JUICE = '#fff27a', JUICE_EDGE = '#d99a00';
+  // The body leans, so the shoulders sit where its slanted sides really are. Hands held up to the face come from
+  // the lower edge instead: arms swung in from the sides look like a big grin at phone size. TIP is the lower pointy end.
+  const SHOULDER = [[-0.7, 0.14], [0.7, 0.1]], ELBOW = [[-0.4, 0.58], [0.46, 0.54]], TIP = [-0.9, 0.33], LEAN = 0.35;
+  const mix = (a, b, q) => a + (b - a) * q;
+
+  // ---------- parts of the face ----------
+  // the most tragic brows on the board
+  const tragic = (c, k, up = 0) => K.brows(c, k, 0.37 + up, 0.17 + up, { weight: 1.1 });
+  // a trembling lip that is about to go
+  const lip = (c, k, f, o = {}) => K.mouth(c, k, 'frown', { w: 1.05 + Math.sin(f.t * 9) * 0.07, dx: Math.sin(f.t * 23) * 0.008, dy: 0.01, ...o });
+  // a wail: narrow at the top, wide and wobbling at the bottom
+  function wail(c, k, f, open = 1) {
+    const w = 0.19 * k, y0 = 0.15 * k, y1 = y0 + 0.3 * k * open, wob = Math.sin(f.t * 31) * 0.02 * k;
+    c.fillStyle = INK; c.beginPath(); c.moveTo(-w, y1); c.bezierCurveTo(-w * 1.05, y0 - 0.02 * k, w * 1.05, y0 - 0.02 * k, w, y1); c.quadraticCurveTo(0, y1 - 0.05 * k + wob, -w, y1); c.fill();
+    c.lineWidth = 0.05 * k; c.lineJoin = 'round'; c.strokeStyle = INK; c.stroke();
+    if (open > 0.5) { c.fillStyle = '#ff7f8f'; c.beginPath(); c.ellipse(0, y1 - 0.075 * k + wob * 0.5, 0.1 * k, 0.05 * k, 0, 0, TAU); c.fill(); }
+  }
+  // a mouth sucked into a knot
+  function knot(c, k, s = 1) {
+    c.strokeStyle = INK; c.lineCap = 'round'; c.lineWidth = 0.06 * k; c.beginPath();
+    for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.52; c.moveTo(Math.cos(a) * 0.03 * k, 0.21 * k + Math.sin(a) * 0.03 * k); c.lineTo(Math.cos(a) * 0.125 * k * s, 0.21 * k + Math.sin(a) * 0.12 * k * s); }
+    c.stroke();
+  }
+  // tears filling the whites of the eyes up to a level (0..1), sloshing
+  function brim(c, k, level, slosh, size = 1) {
+    const w = 0.135 * k * size, h = 0.155 * k * size, a = mix(1.4, -0.45, level);
+    c.fillStyle = 'rgba(110,190,255,0.85)';
+    [-1, 1].forEach(s => { c.beginPath(); c.ellipse(s * 0.25 * k, -0.04 * k, w, h, 0, a + slosh, Math.PI - a + slosh); c.fill(); });
+  }
+  // a fat tear that swells under one eye, then rolls. n: 0..1 through its life
+  function roll(c, k, s, n) {
+    const go = part(n, 0.55, 1);
+    K.drop(c, s * (0.33 + go * 0.05) * k, (0.12 + go * go * 0.3) * k, 0.075 * k * smooth(n / 0.35), 1 - part(n, 0.85, 1));
+  }
+
+  // ---------- floods ----------
+  // One fountain of tears from an eye, out to the side and down: a stream that swells, thins and breaks up into drops.
+  // The water runs from share a to share b of the arc.
+  const arc = (r, s, q, size) => { const p = 1 - q; return [s * (0.24 * p * p * p + 1.5 * p * p * q + 3 * p * q * q + 1.0 * q * q * q) * r, (-0.02 * p * p * p - 2.4 * size * p * p * q - 2.4 * size * p * q * q + 0.88 * q * q * q) * r]; };
+  function water(c, r, s, a, b, t, size, col, fat) {
+    const N = 7, end = Math.min(b, 0.86), right = [];
+    c.fillStyle = col; c.beginPath();
+    if (end > a) {
+      for (let i = 0; i <= N; i++) {
+        const q = mix(a, end, i / N), p = arc(r, s, q, size), n = arc(r, s, q + 0.02, size), dx = n[0] - p[0], dy = n[1] - p[1];
+        const w = ((0.06 + 0.1 * Math.sin(Math.min(1, q * 1.5) * Math.PI / 2) + Math.sin(q * 19 - t * 24) * 0.015) * Math.sqrt(clamp((end - q) / 0.3)) + fat) * r / Math.hypot(dx, dy);
+        c.lineTo(p[0] - dy * w, p[1] + dx * w); right.push(p[0] + dy * w, p[1] - dx * w);
+      }
+      for (let i = N; i >= 0; i--) c.lineTo(right[i * 2], right[i * 2 + 1]);
+      c.closePath();
+    }
+    for (let i = 0; i < 3; i++) {
+      const n = (t * 2.6 + i / 3) % 1, q = 0.72 + n * 0.28; if (q < a || q > b) continue;
+      const p = arc(r, s, q, size), z = (0.1 - n * 0.03 + fat) * r, x = p[0] + (i % 2 ? 0.07 : -0.09) * n * r; c.moveTo(x + z, p[1]); c.ellipse(x, p[1], z, z * 1.3, 0, 0, TAU, true);
+    }
+    c.fill();
+  }
+  function fountain(c, r, s, a, b, t, size = 1) {
+    if (b - a < 0.02) return;
+    // filled twice, the edge a little fatter: much quicker than stroking such a wiggly shape
+    water(c, r, s, a, b, t, size, TEAR_EDGE, 0.05); water(c, r, s, a, b, t, size, TEAR, 0);
+    // light running along it
+    const q = (t * 1.6 % 1) * 0.6; if (q < a || q + 0.1 > b) return;
+    const p = arc(r, s, q, size), n = arc(r, s, q + 0.1, size);
+    c.strokeStyle = '#fff'; c.lineWidth = 0.06 * r; c.lineCap = 'round'; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(n[0], n[1]); c.stroke();
+  }
+  // several plain tears. list: [x, y, size] in units of r
+  function spray(c, r, list) {
+    c.fillStyle = TEAR; c.strokeStyle = TEAR_EDGE; c.lineWidth = 0.08 * r; c.lineJoin = 'round';
+    list.forEach(([x, y, z]) => { if (z < 0.02) return; x *= r; y *= r; z *= r; c.beginPath(); c.moveTo(x, y - z * 1.6); c.quadraticCurveTo(x + z * 1.2, y - z * 0.1, x, y + z); c.quadraticCurveTo(x - z * 1.2, y - z * 0.1, x, y - z * 1.6); c.stroke(); c.fill(); });
+  }
+  // the puddle where it lands, with a splash while the water is still coming
+  function puddle(c, r, s, wet, splash, t) {
+    if (wet <= 0) return;
+    c.fillStyle = TEAR; c.strokeStyle = TEAR_EDGE; c.lineWidth = 0.04 * r; c.beginPath(); c.ellipse(s * 0.9 * r, 0.98 * r, 0.27 * r * wet, 0.09 * r * wet, 0, 0, TAU); c.fill(); c.stroke();
+    if (splash > 0) spray(c, r, [-1, 1].map(d => { const q = (t * 3 + d * 0.25 + 1) % 1; return [s * 0.95 + d * q * 0.13, 0.88 - Math.sin(q * Math.PI) * 0.22, 0.07 * (1 - q)]; }));
+  }
+
+  // ---------- arms and hanky ----------
+  // Both arms, growing out of the body. e: how far out they are. from: where they start. big: larger mittens, for the acts that are all about the hands
+  function arms(c, r, e, L, R, bend = 0.15, from = SHOULDER, big = 1) {
+    if (e <= 0.02) return;
+    [L, R].forEach((h, i) => {
+      if (!h) return;
+      const [x, y] = from[i], hx = h[0] - x, hy = h[1] - y;
+      c.save(); c.translate(x * r, y * r); c.scale(e, e); K.arm(c, r, 0, 0, hx, hy, SKIN, i ? bend : -bend);
+      if (big > 1) { c.beginPath(); c.arc(hx * r, hy * r, 0.125 * big * r, 0, TAU); c.fill(); c.stroke(); }
+      c.restore();
+    });
+  }
+  function hanky(c, r, x, y, s, flap) {
+    c.save(); c.translate(x * r, y * r); c.scale(s, s);
+    c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 0.05 * r; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(-0.24 * r, -0.14 * r); c.quadraticCurveTo(0, -0.2 * r, 0.24 * r, -0.14 * r);
+    c.lineTo((0.31 + flap * 0.07) * r, 0.24 * r); c.lineTo(0.1 * r, (0.16 + flap * 0.05) * r); c.lineTo(0, 0.31 * r); c.lineTo(-0.1 * r, (0.16 - flap * 0.05) * r); c.lineTo((-0.31 - flap * 0.07) * r, 0.24 * r);
+    c.closePath(); c.fill(); c.stroke(); c.restore();
+  }
+
+  // ---------- faces ----------
+  const faces = {
+    // always one wobble away from tears
+    scared(c, k, f) {
+      const j = (f.wob || 0) * 0.012;
+      K.blush(c, k, 5);
+      K.eyes(c, k, { size: 1.02, lx: f.lx, ly: f.ly, blink: f.blink, water: true, dx: Math.sin(f.t * 47) * j, dy: Math.cos(f.t * 53) * j });
+      tragic(c, k); lip(c, k, f);
+      roll(c, k, (f.seed | 0) % 2 ? 1 : -1, (f.t * 0.28) % 1);
+    },
+    shock(c, k, f) {
+      K.blush(c, k, 5); K.wide(c, k, { size: 1.12, lx: (f.lx || 0) * 0.5, ly: (f.ly || 0) * 0.5 }); tragic(c, k, 0.02); wail(c, k, f, 0.8);
+      spray(c, k, [[-0.5, -0.12, 0.08], [0.5, -0.12, 0.08]]);
+    },
+    // the sourest face there is: everything sucked into the middle
+    squeeze(c, k, f) { sour(c, k, 1, f); },
+    // full to the brim and not letting one drop out
+    freeze(c, k, f) { full(c, k, f, 0.7); K.mouth(c, k, 'pout', { w: 1.2 }); },
+    phew(c, k, f) { K.blush(c, k, 5, 1.15); K.shut(c, k, 'rest'); K.brows(c, k, 0.3, 0.2); K.mouth(c, k, 'smile', { w: 1.1 }); K.drop(c, 0.42 * k, 0.1 * k, 0.065 * k); },
+    // tears forgotten, stars in the eyes, lip still going
+    hope(c, k, f) { K.blush(c, k, 5, 1.2); K.eyes(c, k, { size: 1.1, lx: f.lx, ly: f.ly, blink: f.blink, star: true }); tragic(c, k, 0.02); K.mouth(c, k, 'grin', { open: 0.55, w: 0.8 }); K.drop(c, -0.45 * k, 0.12 * k, 0.065 * k); },
+    // weeping, but with joy
+    happy(c, k, f) {
+      K.blush(c, k, 5, 1.25); K.shut(c, k, 'happy'); K.mouth(c, k, 'grin', { w: 1.1 });
+      [-1, 1].forEach(s => K.drop(c, s * 0.44 * k, (-0.02 + Math.sin(f.t * 8 + s) * 0.02) * k, 0.07 * k));
+    },
+    // sulking in its sleep, one tear going in and out with each breath
+    sleep(c, k, f) { K.blush(c, k, 5); K.shut(c, k, 'rest'); K.brows(c, k, 0.3, 0.2); K.mouth(c, k, 'pout'); K.drop(c, -0.33 * k, 0.12 * k, (0.055 + Math.sin(f.t * 1.6) * 0.02) * k); },
+    // when nerves get the better of them: both taps on
+    cry(c, k, f) {
+      K.blush(c, k, 5);
+      [-1, 1].forEach(s => {
+        c.lineCap = 'round'; c.beginPath(); c.moveTo(s * 0.29 * k, 0.03 * k); c.quadraticCurveTo(s * 0.4 * k, 0.16 * k, s * 0.4 * k, 0.46 * k);
+        c.strokeStyle = TEAR_EDGE; c.lineWidth = 0.17 * k; c.stroke(); c.strokeStyle = TEAR; c.lineWidth = 0.11 * k; c.stroke();
+        c.fillStyle = '#fff'; c.beginPath(); c.arc(s * 0.4 * k, (0.12 + ((f.t * 1.6 + (s > 0 ? 0.4 : 0)) % 1) * 0.3) * k, 0.03 * k, 0, TAU); c.fill();
+      });
+      K.shut(c, k, 'tight'); tragic(c, k); wail(c, k, f, 0.85);
+    },
+  };
+  // e: 0 an ordinary face .. 1 fully puckered
+  function sour(c, k, e, f) {
+    c.save(); c.translate(0, 0.03 * e * k); c.scale(1 + e * 0.12, 1); K.blush(c, k, 5, 1 + e * 0.35); K.shut(c, k, 'tight', { dy: 0.02 }); K.brows(c, k, 0.17, 0.3, { weight: 1.25 }); knot(c, k, 1 + Math.sin(f.t * 40) * 0.05);
+    // creases running into the middle
+    c.lineWidth = 0.04 * k; c.beginPath(); [-1, 1].forEach(s => { c.moveTo(s * 0.29 * k, 0.21 * k); c.lineTo(s * 0.2 * k, 0.21 * k); }); c.stroke(); c.restore();
+  }
+  // wide eyes with the tears rising in them
+  function full(c, k, f, level) {
+    K.blush(c, k, 5, 1.3); K.wide(c, k, { size: 1.18, ly: -0.7, pupil: 0.95 }); brim(c, k, level, Math.sin(f.t * 5) * 0.1, 1.12); tragic(c, k, 0.05);
+  }
+
+  // ---------- nervous habits ----------
+  // Wails with two fountains going, stops dead, and checks whether anyone noticed.
+  const flood = {
+    dur: 2.8,
+    pose(f) {
+      const { q } = f;
+      if (q < 0.15) { const e = smooth(q / 0.15); return { sx: 1 - e * 0.06, sy: 1 + e * 0.08 }; }
+      if (q < 0.6) { const e = smooth(part(q, 0.15, 0.22)); return { sx: 0.94 + e * 0.12, sy: 1.08 - e * 0.15 + Math.sin(f.a * 34) * 0.012, x: Math.sin(f.a * 11) * 0.03 }; }
+      const e = smooth(part(q, 0.6, 0.66)); return { sx: mix(1.06, 1, e), sy: mix(0.93, 1, e) };
+    },
+    face(c, k, f) {
+      const { q } = f;
+      K.blush(c, k, 5);
+      if (q < 0.15) { K.eyes(c, k, { size: 1.15, water: true }); tragic(c, k); K.mouth(c, k, 'o', { open: 0.8 }); }
+      else if (q < 0.61) { K.shut(c, k, 'tight'); tragic(c, k); wail(c, k, f, 1.1); }
+      else {
+        const look = q < 0.77 ? -1 : q < 0.92 ? mix(-1, 1, smooth(part(q, 0.77, 0.8))) : mix(1, 0, smooth(part(q, 0.92, 0.95)));
+        K.wide(c, k, { size: 1.15, lx: look, pupil: 1.6 }); K.brows(c, k, 0.3, 0.25); K.mouth(c, k, q < 0.92 ? 'flat' : 'smile', { w: 0.7, dx: look * 0.04 });
+      }
+    },
+    back(c, r, f) { const wet = smooth(part(f.q, 0.24, 0.4)) * (1 - smooth(part(f.q, 0.72, 0.95))); [-1, 1].forEach(s => puddle(c, r, s, wet * f.w, f.q < 0.66 ? 1 : 0, f.t)); },
+    front(c, r, f) { const b = part(f.q, 0.15, 0.25), a = part(f.q, 0.59, 0.67); [-1, 1].forEach(s => fountain(c, r, s, a, b, f.t)); },
+  };
+  // Tastes itself. The whole lemon is sucked in, then pings back out.
+  const pucker = {
+    dur: 1.9,
+    pose(f) {
+      const { q } = f;
+      if (q < 0.62) { const e = smooth(part(q, 0.12, 0.3)); return { sx: 1 - e * 0.27, sy: 1 + e * 0.07 + Math.sin(f.a * 38) * 0.012 * e, x: Math.sin(f.a * 44) * 0.015 * e }; }
+      const p = part(q, 0.62, 1), ring = Math.cos(p * 15) * (1 - p) * (1 - p); return { sx: 1 - ring * 0.22, sy: 1 + ring * 0.12 };
+    },
+    face(c, k, f) {
+      const { q } = f;
+      if (q > 0.12 && q < 0.64) return sour(c, k, smooth(part(q, 0.12, 0.3)), f);
+      if (q <= 0.12) return false;
+      K.blush(c, k, 5, 1.2); K.wide(c, k, { size: 1.1, pupil: 0.9 }); K.brows(c, k, 0.36, 0.3, { arch: 0.04 }); bleh(c, k, f);
+    },
+  };
+  // tongue out
+  function bleh(c, k, f) {
+    c.strokeStyle = INK; c.lineCap = 'round'; c.fillStyle = '#ff7f8f'; c.lineWidth = 0.045 * k; const d = Math.sin(f.t * 30) * 0.012 * k;
+    c.beginPath(); c.moveTo(-0.09 * k, 0.21 * k); c.lineTo(-0.08 * k + d, 0.34 * k); c.quadraticCurveTo(d, 0.47 * k, 0.08 * k + d, 0.34 * k); c.lineTo(0.09 * k, 0.21 * k); c.closePath(); c.fill(); c.stroke();
+    c.lineWidth = 0.055 * k; c.beginPath(); c.moveTo(-0.16 * k, 0.2 * k); c.lineTo(0.16 * k, 0.2 * k); c.stroke();
+  }
+  // Woe! A hand to the brow. And in case you missed it: woe, the other way! Then one eye opens to see how it went down.
+  const woe = {
+    dur: 2.6,
+    side: q => mix(-1, 1, smooth(part(q, 0.4, 0.5))),
+    out: q => smooth(part(q, 0.02, 0.12)) * (1 - smooth(part(q, 0.92, 1))),
+    pose(f) { const s = woe.side(f.q), e = woe.out(f.q), dip = hump(part(f.q, 0.38, 0.52), 0.5, 0.5); return { rot: s * 0.17 * e, x: -s * 0.1 * e, sy: 1 + 0.04 * e - dip * 0.12, sx: 1 + dip * 0.08 }; },
+    face(c, k, f) {
+      const peek = f.q > 0.76;
+      K.blush(c, k, 5);
+      if (peek) { K.shut(c, k, 'rest', { side: 1 }); K.wide(c, k, { side: -1, lx: -0.7, pupil: 1.3 }); K.mouth(c, k, 'pout'); }
+      else { K.shut(c, k, 'rest'); wail(c, k, f, 0.75); }
+      tragic(c, k, 0.02);
+    },
+    front(c, r, f) {
+      const s = woe.side(f.q), e = woe.out(f.q) * f.w, q = (s + 1) / 2, lift = Math.sin(q * Math.PI);
+      // each hand swaps between the brow and being flung wide
+      arms(c, r, e, [mix(-0.2, -0.95, q), -0.48 - lift * 0.15], [mix(1.02, 0.22, q), mix(0.32, -0.48, q) - lift * 0.15], 0.25);
+      if (f.q < 0.76) { const n = (f.a * 1.5) % 1; spray(c, r, [[s * (0.38 + n * 0.1), 0.12 + n * 0.45, 0.1 * e * (1 - n * n)]]); }
+    },
+  };
+
+  // ---------- reactions ----------
+  // The knife glints: straight up in the air, tears flying off in every direction.
+  const knife = {
+    dur: 1.3,
+    pose(f) {
+      const { q } = f;
+      if (q < 0.12) { const e = smooth(q / 0.12); return { sx: 1 + e * 0.12, sy: 1 - e * 0.16 }; }
+      const h = Math.sin(part(q, 0.12, 0.6) * Math.PI), land = hump(part(q, 0.58, 0.78), 0.3, 0.3);
+      return { y: -0.28 * h, sx: 1 - 0.08 * h + land * 0.12, sy: 1 + 0.1 * h - land * 0.14, x: q > 0.7 ? Math.sin(f.a * 50) * 0.02 : 0 };
+    },
+    mood: f => (f.q < 0.72 ? 'shock' : 'cry'),
+    front(c, r, f) {
+      const e = smooth(part(f.q, 0.1, 0.2)) * (1 - smooth(part(f.q, 0.6, 0.74))) * f.w, n = part(f.q, 0.14, 0.55);
+      arms(c, r, e, [-0.76, -0.8 + Math.sin(f.a * 40) * 0.05], [0.55, -0.86 - Math.sin(f.a * 40) * 0.05], -0.1);
+      // they shrink as they fly, so none of them has to fade
+      if (n > 0 && n < 1) spray(c, r, [0, 1, 2, 3, 4, 5].map(i => { const a = Math.PI * (0.9 + i * 0.24), d = mix(0.65, 1.05, 1 - (1 - n) * (1 - n)); return [Math.cos(a) * d, Math.sin(a) * d * 0.9 + n * n * 0.35 + 0.1, 0.15 * (1 - n * n) * f.w]; }));
+    },
+  };
+  // Between finger and thumb: the one thing it always feared. Begs, hands clasped, not to be squeezed.
+  const picked = {
+    dur: 0.25,
+    pose: f => ({ sx: 1 - 0.1 * f.q, sy: 1 + 0.05 * f.q, x: Math.sin(f.a * 11) * 0.07 * f.q }),
+    face(c, k, f) {
+      const z = 1.28 + Math.sin(f.a * 7) * 0.04;
+      K.blush(c, k, 5); K.eyes(c, k, { size: z, water: true, lx: f.lx * 0.4, ly: -0.4, dx: Math.sin(f.a * 41) * 0.008 }); tragic(c, k, 0.05); lip(c, k, f, { w: 0.85, dy: -0.04 });
+      [-1, 1].forEach(s => { const n = (f.a * 1.1 + (s > 0 ? 0.5 : 0)) % 1; roll(c, k, s * 1.12, 0.2 + n * 0.8); });
+    },
+    front(c, r, f) { const y = 0.6 - Math.abs(Math.sin(f.a * 7)) * 0.08, e = smooth(f.q) * f.w; arms(c, r, e, [-0.14, y], [0.14, y], 0, ELBOW, 1.4); },
+  };
+  // Somebody vanished: instant waterworks.
+  const bumped = {
+    dur: 0.22,
+    pose: f => ({ sy: 1 + 0.08 * Math.sin(f.q * Math.PI) - 0.07 * smooth(f.q), sx: 1 + 0.07 * smooth(f.q), x: Math.sin(f.a * 40) * 0.02 }),
+    face(c, k, f) { K.blush(c, k, 5); K.shut(c, k, 'tight'); tragic(c, k); wail(c, k, f, 1.05); },
+    front(c, r, f) { [-1, 1].forEach(s => fountain(c, r, s, f.q < 1 ? 0 : 1 - f.w, 0.2 + 0.8 * smooth(f.q), f.t, 0.85)); },
+  };
+  // The chef is awake: the flood must not get out. Hands over the mouth, eyes filling up, swelling with the effort.
+  const hush = {
+    dur: 0.5,
+    pose(f) { const p = smooth(f.a / 4); return { sx: 1 + 0.03 * f.q + 0.06 * p + Math.sin(f.a * 44) * 0.008 * p, sy: 1 - 0.03 * f.q + 0.05 * p }; },
+    face(c, k, f) { full(c, k, f, 0.15 + 0.7 * smooth(f.a / 2.5)); },
+    front(c, r, f) { const e = smooth(f.q) * f.w; arms(c, r, e, [-0.15, 0.27], [0.15, 0.28], 0, ELBOW, 1.4); },
+  };
+  // He's asleep again: one great honk into a hanky, and all is right with the world.
+  const phew = {
+    dur: 0.85,
+    honk: f => hump(part(f.q, 0.18, 0.62), 0.2, 0.7),
+    pose(f) { const h = phew.honk(f), end = part(f.q, 0.62, 1); return { sy: 1 - h * 0.09 + Math.sin(end * Math.PI) * 0.08, sx: 1 + h * 0.07 - Math.sin(end * Math.PI) * 0.04, y: h * Math.sin(f.a * 70) * 0.015 }; },
+    face(c, k, f) {
+      if (f.q > 0.62) return faces.happy(c, k, f);
+      K.blush(c, k, 5, 1.2); K.shut(c, k, f.q > 0.18 ? 'tight' : 'rest'); tragic(c, k);
+    },
+    front(c, r, f) {
+      const e = smooth(part(f.q, 0, 0.15)) * f.w, off = smooth(part(f.q, 0.6, 0.76)), x = mix(0, 0.86, off), y = mix(0.3, -0.5, off), wave = off * Math.sin(f.a * 22) * 0.06;
+      if (off < 0.5) hanky(c, r, x, y, e * 1.2, phew.honk(f) * Math.sin(f.a * 60));
+      arms(c, r, e, off < 1 ? [mix(-0.2, ELBOW[0][0], off), mix(0.24, ELBOW[0][1], off)] : null, [x + 0.2 * (1 - off) + wave, y - 0.05], 0.05, [ELBOW[0], [mix(ELBOW[1][0], SHOULDER[1][0], off), mix(ELBOW[1][1], SHOULDER[1][1], off)]], 1.2);
+      if (off >= 0.5) hanky(c, r, x + wave, y - 0.14, e * 0.8, Math.sin(f.a * 30));
+    },
+  };
+  // Might it be saved? Arms flung wide, ready for the big embrace.
+  const hope = {
+    dur: 0.35,
+    pose(f) { const b = Math.abs(Math.sin(f.a * 5)); return { y: -0.06 * b * f.q, sy: 1 + 0.05 * b * f.q, sx: 1 - 0.03 * b * f.q }; },
+    mood: 'hope',
+    front(c, r, f) { const e = smooth(f.q) * f.w, u = Math.sin(f.a * 10) * 0.06; arms(c, r, e, [-0.98, -0.44 + u], [1.03, -0.16 + u], -0.12, SHOULDER, 1.1); },
+  };
+
+  // ---------- the escape ----------
+  // It does the very thing it dreads: squeezes itself, and is off on a squirt of its own juice like a balloon let go.
+  // Once round, runs dry, hangs there looking sheepish, then finds one last squirt.
+  const GO = 0.45, DRY = 1.4, LAST = 1.75, END = 2.5;
+  function path(tt) {
+    const u = part(tt, GO, DRY), go = 1 - Math.pow(1 - u, 1.6), a = go * TAU, hang = part(tt, DRY, LAST), z = Math.max(0, tt - LAST);
+    return [1.2 * go + 0.78 * Math.sin(a) + 0.12 * hang + 11 * Math.pow(z, 1.7), -0.45 * go - 0.78 * (1 - Math.cos(a)) + 0.14 * hang * hang - 5 * Math.pow(z, 1.7)];
+  }
+  // how hard the juice is coming, 0..1
+  const jetAt = tt => (tt < GO ? 0 : tt < DRY ? smooth(part(tt, GO, GO + 0.06)) * (1 - 0.8 * part(tt, 1.05, DRY)) : tt < LAST ? 0 : smooth(part(tt, LAST, LAST + 0.05)));
+  // a ragged cone of juice from the back end, straight out behind
+  function jet(c, r, p, t) {
+    if (p <= 0.02) return;
+    c.save(); c.translate(TIP[0] * r, TIP[1] * r); c.rotate(-LEAN);
+    const L = (1.25 + Math.sin(t * 60) * 0.15) * p * r, w = (0.1 + 0.26 * p) * r;
+    c.fillStyle = JUICE; c.strokeStyle = JUICE_EDGE; c.lineWidth = 0.055 * r; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(0.12 * r, -0.07 * r); c.lineTo(-L * 0.8, -w); c.lineTo(-L * 0.7, -w * 0.35); c.lineTo(-L, 0); c.lineTo(-L * 0.7, w * 0.4); c.lineTo(-L * 0.85, w); c.lineTo(0.12 * r, 0.07 * r); c.closePath(); c.fill(); c.stroke();
+    for (let i = 0; i < 3; i++) { const q = (t * 4 + i / 3) % 1; c.globalAlpha = 1 - q; c.beginPath(); c.arc(-L * (0.8 + q * 0.6), (i - 1) * w * (0.8 + q), 0.07 * r, 0, TAU); c.fill(); c.stroke(); }
+    c.restore();
+  }
+  const escape = {
+    dur: END,
+    run(f) {
+      const { tt } = f, [x, y] = path(tt);
+      if (tt < GO) { const e = smooth(part(tt, 0.05, 0.3)); return { x, y, sx: 1 - 0.24 * e + Math.sin(tt * 60) * 0.012 * e, sy: 1 + 0.12 * e, shadow: true }; }
+      const hang = smooth(part(tt, DRY - 0.12, DRY)) * (1 - smooth(part(tt, LAST - 0.06, LAST)));
+      const [x1, y1] = path(tt + 0.01), nose = Math.atan2(y1 - y, x1 - x) + LEAN;
+      const kick = smooth(part(tt, GO, GO + 0.08)), wag = Math.sin(tt * 26) * 0.1 * (1 - hang), st = 0.12 * jetAt(tt);
+      return { x, y, rot: (nose * kick + wag) * (1 - hang) + Math.sin(tt * 9) * 0.08 * hang, sx: 1 + st, sy: 1 - st * 0.8 };
+    },
+    fly: f => ({ rot: f.q * TAU + Math.sin(f.tt * 28) * 0.14, sx: 1.08, sy: 0.93 }),
+    trail: { kind: 'drop', every: 0.05, x: -0.8, y: 0.3, col: JUICE },
+    face(c, k, f) {
+      const { tt } = f;
+      if (f.fly || (tt >= GO && tt < DRY) || tt >= LAST) return faces.happy(c, k, f);
+      if (tt < GO) return sour(c, k, smooth(part(tt, 0.05, 0.25)), f);
+      K.blush(c, k, 5, 1.2); K.wide(c, k, { size: 1.1, lx: 0, ly: 0.35, pupil: 1.2 }); K.brows(c, k, 0.36, 0.28); K.mouth(c, k, 'wavy', { t: f.t });
+    },
+    back(c, r, f) { jet(c, r, f.fly ? 1 - part(f.q, 0.8, 1) * 0.5 : jetAt(f.tt), f.t); },
+    front(c, r, f) {
+      const { tt } = f;
+      if (!f.fly && tt < GO + 0.1) return arms(c, r, smooth(part(tt, 0, 0.15)), [-0.3, 0.5], [0.3, 0.5], -0.35);
+      const u = Math.sin(f.t * 34) * 0.07; arms(c, r, 1, [-0.55, -0.75 + u], [0.95, 0.42 - u], 0.1);
+    },
+  };
+
+  Cast.add(5, {
+    fear: 'cry',
+    faces,
+    idles: [flood, pucker, woe],
+    on: { knife, picked, bumped, hush, phew, hope },
+    escape,
+    voice: {
+      // up, and then a long wail down
+      eep: S => { S.tone(880, 1319, 0.09, 'sine', 0.06); S.tone(1319, 784, 0.22, 'sine', 0.06, 0.09); },
+      // a gulp, then a sob that turns into joy, with a squirt
+      yay: S => { S.tone(1047, 784, 0.1, 'sine', 0.045); S.tone(784, 1319, 0.24, 'sine', 0.07, 0.1); S.noise(0.16, 2600, 1300, 0.03, 0.12, 1.2); },
+    },
+  });
+}
+
+/* ===== Eggplant: a faded star of the stage. Slow, grand and heavy-lidded, faints beautifully, and always checks that it was admired. ===== */
+(() => {
+  const K = Cast.Kit, { TAU, INK, smooth, part } = K;
+  const GLOVE = '#b27fe0', LILAC = '#dcbcf4'; // a mitten, and the eyeshadow that makes ink readable on dark purple
+  const EX = 0.25, EY = -0.04, SHOULDER = 0.62;
+  const mix = (a, b, q) => a + (b - a) * q;
+  const bump = (q, a, b, c, d) => smooth(part(q, a, b)) * (1 - smooth(part(q, c, d))); // up between a and b, down between c and d
+
+  // ---------- the face ----------
+  // Painted lids: pale shadow behind the eye, and a flick of lash at the outer corner.
+  function shadow(c, k, o = {}) {
+    const m = o.size || 1;
+    c.fillStyle = LILAC;
+    [-1, 1].forEach(s => {
+      if (o.side && o.side !== s) return;
+      c.beginPath(); c.ellipse((s * EX + (o.dx || 0)) * k, (EY - 0.03 + (o.dy || 0)) * k, 0.2 * k * m, 0.215 * k * m, 0, 0, TAU); c.fill();
+    });
+  }
+  // y: where the lash leaves the eye, up: how far it flicks (minus droops)
+  function lash(c, k, y = 0, up = 0.07, o = {}) {
+    c.strokeStyle = INK; c.lineWidth = 0.055 * k; c.lineCap = 'round';
+    [-1, 1].forEach(s => {
+      if (o.side && o.side !== s) return;
+      const x = s * (EX + 0.16) + (o.dx || 0), yy = EY + y + (o.dy || 0);
+      c.beginPath(); c.moveTo((x - s * 0.02) * k, yy * k); c.quadraticCurveTo((x + s * 0.06) * k, yy * k, (x + s * 0.1) * k, (yy - up) * k); c.stroke();
+    });
+  }
+  // brows with a pale edge
+  function brows(c, k, inn, out, o = {}) {
+    c.save(); c.translate(0, -0.045 * k); // a touch higher than most, to clear the eyeshadow
+    c.strokeStyle = 'rgba(220,188,244,0.6)'; c.lineWidth = 0.11 * k; c.lineCap = 'round';
+    [-1, 1].forEach(s => {
+      if (o.side && o.side !== s) return;
+      c.beginPath(); c.moveTo(s * (EX + 0.13) * k, (EY - out) * k); c.quadraticCurveTo(s * EX * k, (EY - (inn + out) / 2 - (o.arch || 0)) * k, s * (EX - 0.1) * k, (EY - inn) * k); c.stroke();
+    });
+    K.brows(c, k, inn, out, { weight: 1.1, ...o }); c.restore();
+  }
+  const lidded = (c, k, f, o = {}) => { // the usual look: glossy eyes under heavy lids
+    shadow(c, k, o); K.eyes(c, k, { lx: f.lx, ly: f.ly, blink: f.blink, lid: 0.3, slant: -0.25, ...o });
+    if ((f.blink || 0) < 0.5) lash(c, k, -0.195 + (o.lid == null ? 0.3 : o.lid) * 0.39 + 0.03, 0.04, o);
+  };
+  const closed = (c, k, o = {}) => { shadow(c, k, o); K.shut(c, k, 'rest', { dy: 0.03, ...o }); lash(c, k, 0.06, -0.03, o); };
+  const staring = (c, k, o = {}) => { shadow(c, k, { size: 1.12, ...o }); K.wide(c, k, o); };
+  const tears = (c, k, f) => {
+    if (f.tear) { const p = (f.t * 0.4) % 1; K.drop(c, -0.4 * k, (0.08 + p * 0.3) * k, 0.055 * k, 1 - p * 0.6); }
+    if (f.sweat) K.drop(c, 0.55 * k, -0.24 * k, 0.065 * k, 0.95);
+  };
+
+  const faces = {
+    // at rest: weary lids, tragic brows, a trembling lip
+    scared(c, k, f) {
+      const j = (f.wob || 0) * Math.sin(f.t * 47) * 0.012 * k;
+      K.blush(c, k, 6); c.save(); c.translate(j, 0); lidded(c, k, f, { water: 1, size: 1.08, lid: 0.26 }); c.restore();
+      brows(c, k, 0.4, 0.24); K.mouth(c, k, 'wavy', { t: f.t, w: 0.85, dy: 0.02 }); tears(c, k, f);
+    },
+    shock(c, k, f) {
+      K.blush(c, k, 6); staring(c, k, { lx: (f.lx || 0) * 0.4, ly: (f.ly || 0) * 0.4, size: 1.08 }); lash(c, k, -0.12, 0.07);
+      brows(c, k, 0.36, 0.28, { arch: 0.06 }); K.mouth(c, k, 'o', { open: 1.15, dy: 0.04 });
+    },
+    squeeze(c, k, f) { K.blush(c, k, 6); shadow(c, k); K.shut(c, k, 'tight'); brows(c, k, 0.36, 0.25); K.mouth(c, k, 'wavy', { t: f.t, dy: 0.02 }); },
+    // playing dead, with one peek now and then in case anyone is watching
+    freeze(c, k, f) {
+      const peek = (f.t * 0.45 + (f.seed || 0)) % 1 > 0.78;
+      K.blush(c, k, 6);
+      if (peek) { closed(c, k, { side: -1 }); staring(c, k, { side: 1, squint: 0.25, lx: Math.sin(f.t * 5) }); brows(c, k, 0.3, 0.3, { side: 1, arch: 0.06 }); }
+      else closed(c, k);
+      K.mouth(c, k, 'pout', { dy: 0.02 });
+    },
+    phew(c, k) { K.blush(c, k, 6); closed(c, k); brows(c, k, 0.36, 0.26); K.mouth(c, k, 'o', { open: 0.65, w: 0.8 }); },
+    hope(c, k, f) {
+      K.blush(c, k, 6, 1.15); shadow(c, k, { size: 1.08 }); K.eyes(c, k, { star: 1, size: 1.08, lx: f.lx, ly: -0.7, blink: f.blink }); lash(c, k, -0.1, 0.07);
+      brows(c, k, 0.4, 0.28, { arch: 0.03 }); K.mouth(c, k, 'smile', { dy: 0.02 });
+    },
+    happy(c, k) { K.blush(c, k, 6, 1.25); shadow(c, k); K.shut(c, k, 'happy'); lash(c, k, 0.03, 0.05); K.mouth(c, k, 'grin', { open: 1 }); },
+    sleep(c, k) { K.blush(c, k, 6); closed(c, k); K.mouth(c, k, 'o', { open: 0.45, w: 0.7 }); },
+    // slips into this now and then: a sideways glance down the nose. Did anyone see that?
+    hide(c, k, f) {
+      const look = Math.sin(f.t * 0.9 + (f.seed || 0)) > 0 ? 1 : -1;
+      K.blush(c, k, 6); staring(c, k, { lx: look, ly: 0.2, squint: 0.3, pupil: 1.25 }); lash(c, k, -0.06, 0.05);
+      brows(c, k, 0.36, 0.26); K.mouth(c, k, 'pout', { dx: look * 0.03, dy: 0.02 });
+    },
+  };
+
+  // ---------- arms and props ----------
+  // An arm from the side of the body (s: -1 left, 1 right) to a hand at x, y. It grows out of the body with w, and has a pale edge so it shows on purple.
+  function arm(c, r, f, s, x, y, bend = 0, y0 = 0.3) {
+    const w = f.w; if (w < 0.04) return;
+    const x0 = s * SHOULDER, x1 = mix(x0, x, w), y1 = mix(y0, y, w);
+    const mx = (x0 + x1) / 2 - (y1 - y0) * bend, my = (y0 + y1) / 2 + (x1 - x0) * bend;
+    c.save(); c.globalAlpha *= Math.min(1, w * 2.5);
+    c.strokeStyle = LILAC; c.lineCap = 'round'; c.lineWidth = 0.22 * r; c.beginPath(); c.moveTo(x0 * r, y0 * r); c.quadraticCurveTo(mx * r, my * r, x1 * r, y1 * r); c.stroke();
+    K.arm(c, r, x0, y0, x1, y1, GLOVE, bend); c.restore();
+  }
+  function twinkle(c, r, x, y, s, turn = 0) {
+    if (s < 0.02) return;
+    c.save(); c.translate(x * r, y * r); c.rotate(turn); c.fillStyle = '#fffbe2'; Art.star(c, 0, 0, s * r, s * r * 0.2); c.restore();
+  }
+  // one flat leaf pointing up from 0,0 (Art.leaf without the shading, which is slow to draw while it flutters)
+  function leaf(c, len, wid) {
+    c.lineJoin = c.lineCap = 'round'; c.fillStyle = '#84c955'; c.strokeStyle = '#2f5a22'; c.lineWidth = len * 0.08;
+    c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(wid, -len * 0.5, 0, -len); c.quadraticCurveTo(-wid, -len * 0.5, 0, 0); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = len * 0.045; c.beginPath(); c.moveTo(0, -len * 0.12); c.lineTo(0, -len * 0.8); c.stroke();
+  }
+  // a pale flower
+  function lily(c, r, x, y, s) {
+    if (s < 0.02) return;
+    c.save(); c.translate(x * r, y * r); c.scale(s * r, s * r); c.fillStyle = '#fff'; c.strokeStyle = '#b79ac9'; c.lineWidth = 0.16;
+    for (let i = 0; i < 5; i++) { c.rotate(TAU / 5); c.beginPath(); c.ellipse(0, -0.6, 0.36, 0.55, 0, 0, TAU); c.stroke(); c.fill(); }
+    c.fillStyle = '#ffd24d'; c.beginPath(); c.arc(0, 0, 0.32, 0, TAU); c.fill(); c.restore();
+  }
+
+  // ---------- idles ----------
+  // The swoon: hand to brow, a slow topple, then one eye opens to see how it went.
+  const swoon = {
+    dur: 2.8,
+    lean: q => bump(q, 0.16, 0.42, 0.84, 0.97),
+    pose(f) { const l = swoon.lean(f.q), up = bump(f.q, 0, 0.12, 0.16, 0.3); return { rot: -0.42 * l + 0.07 * up, x: 0.3 * l, sy: 1 + 0.05 * up, sx: 1 - 0.03 * up }; },
+    face(c, k, f) {
+      const q = f.q; if (q < 0.1 || q > 0.94) return false;
+      K.blush(c, k, 6, 1.1);
+      if (q > 0.58 && q < 0.86) { closed(c, k, { side: -1 }); staring(c, k, { side: 1, size: 1.1, lx: q < 0.72 ? 1 : -1, ly: 0.1, pupil: 1.3 }); brows(c, k, 0.32, 0.32, { side: 1, arch: 0.08 }); K.mouth(c, k, 'smirk', { dy: 0.01 }); }
+      else { closed(c, k); brows(c, k, 0.4, 0.24, { side: 1 }); K.mouth(c, k, 'o', { open: 0.9, dy: 0.02 }); }
+    },
+    front(c, r, f) {
+      const up = smooth(part(f.q, 0, 0.16)) * (1 - smooth(part(f.q, 0.88, 1))), l = swoon.lean(f.q);
+      arm(c, r, f, 1, mix(0.8, 0.98, l), mix(0.45, 0.02, l), -0.15);
+      arm(c, r, f, -1, mix(-0.8, -0.16, up), mix(0.4, -0.06, up), 0.45);
+    },
+  };
+
+  // The fan: a leaf from its own cap, plucked, fluttered and put back.
+  const fan = {
+    dur: 2.6,
+    out: q => bump(q, 0.1, 0.26, 0.8, 0.94),
+    pose(f) { const o = fan.out(f.q); return { rot: -0.09 * o + Math.sin(f.a * 3) * 0.02 * o, sy: 1 + 0.02 * Math.sin(f.a * 5) }; },
+    face(c, k, f) {
+      K.blush(c, k, 6, 1.35); lidded(c, k, { lx: 0.4, ly: -0.6 }, { lid: 0.5, slant: -0.15 });
+      brows(c, k, 0.4, 0.25); K.mouth(c, k, 'o', { open: 0.7 + 0.2 * Math.sin(f.a * 5), dy: 0.02 });
+    },
+    front(c, r, f) {
+      const o = fan.out(f.q), flap = Math.sin(f.a * 15) * o, x = mix(0.3, 0.84, o), y = mix(-0.5, 0.42, o);
+      c.save(); c.translate(x * r, y * r); c.rotate(mix(0.5, 0.05, o) + flap * 0.34); leaf(c, r * mix(0.3, 0.95, o) * f.w, r * mix(0.12, 0.52, o)); c.restore();
+      arm(c, r, f, 1, x, y, -0.3);
+    },
+  };
+
+  // The buff: polishes its cheek till it gleams, admires it, then meets its own worried eyes in the shine.
+  const buff = {
+    dur: 2.8,
+    pose(f) { const rub = bump(f.q, 0.05, 0.12, 0.36, 0.42), o = bump(f.q, 0.62, 0.68, 0.9, 1); return { rot: Math.sin(f.a * 16) * 0.03 * rub + 0.12 * o, sy: 1 + 0.04 * bump(f.q, 0.4, 0.48, 0.6, 0.66) }; },
+    face(c, k, f) {
+      const q = f.q; K.blush(c, k, 6);
+      if (q < 0.4) { lidded(c, k, { lx: -1, ly: 0.8 }, { lid: 0.42, slant: 0 }); brows(c, k, 0.28, 0.28); K.mouth(c, k, 'pout', { dx: -0.03 }); }
+      else if (q < 0.64) { closed(c, k); brows(c, k, 0.3, 0.32, { arch: 0.07 }); K.mouth(c, k, 'smirk', { w: 1.2 }); }
+      else { c.translate(0.2 * k * bump(q, 0.64, 0.7, 0.92, 1), 0); staring(c, k, { lx: -1, ly: 0.3, size: 1.08 }); brows(c, k, 0.42, 0.26); K.mouth(c, k, 'wavy', { t: f.t * 2, dy: 0.02 }); }
+    },
+    front(c, r, f) {
+      const rub = 1 - smooth(part(f.q, 0.36, 0.44)), g = bump(f.q, 0.38, 0.46, 0.6, 0.7), a = f.a * 16;
+      const x = mix(-0.86, -0.6 + Math.cos(a) * 0.12, rub), y = mix(0.62, 0.4 + Math.sin(a) * 0.2, rub);
+      if (rub > 0.02) { // a silk handkerchief
+        c.save(); c.translate(x * r, y * r); c.rotate(Math.sin(a) * 0.35); c.scale(rub * f.w * r, rub * f.w * r);
+        c.fillStyle = '#fff6e6'; c.strokeStyle = '#c9a98c'; c.lineWidth = 0.05; Art.rr(c, -0.24, -0.2, 0.48, 0.46, 0.1); c.fill(); c.stroke(); c.restore();
+      }
+      const m = bump(f.q, 0.62, 0.7, 0.92, 1) * f.w;
+      if (m > 0.02) { // the shine, with a small worried face looking back
+        c.save(); c.translate(-0.5 * r, 0.32 * r); c.rotate(0.18); c.scale(m, m);
+        c.fillStyle = '#d6b0f3'; c.beginPath(); c.ellipse(0, 0, 0.24 * r, 0.36 * r, 0, 0, TAU); c.fill();
+        staring(c, 0.4 * r, { lx: 1, size: 1.25, pupil: 1.6 }); K.mouth(c, 0.42 * r, 'frown', { dy: 0.1 }); c.restore();
+      }
+      arm(c, r, f, -1, mix(x, -1.05, m), mix(y, 0.5, m), mix(0.3, 0.1, m), mix(0.3, 0.72, m));
+      twinkle(c, r, -0.52, 0.06, 0.52 * g, f.a * 0.8); twinkle(c, r, 0.5, -0.1, 0.26 * bump(f.q, 0.44, 0.52, 0.58, 0.66), -f.a);
+    },
+  };
+
+  // ---------- reactions ----------
+  const on = {
+    // the knife glints: arms flung up, then clutched to the heart as it sinks
+    knife: {
+      dur: 1.9,
+      pose(f) { const up = bump(f.q, 0, 0.12, 0.3, 0.45), low = bump(f.q, 0.32, 0.5, 0.85, 1); return { rot: -0.14 * up + 0.05 * low * Math.sin(f.a * 30), sy: 1 + 0.07 * up - 0.14 * low, sx: 1 - 0.04 * up + 0.07 * low }; },
+      face(c, k, f) { if (f.q < 0.36) return faces.shock(c, k, f); K.blush(c, k, 6); shadow(c, k); K.shut(c, k, 'tight'); brows(c, k, 0.42, 0.24); K.mouth(c, k, 'frown', { dy: -0.02 }); },
+      front(c, r, f) {
+        const up = smooth(part(f.q, 0, 0.12)), to = smooth(part(f.q, 0.3, 0.45));
+        [-1, 1].forEach(s => arm(c, r, f, s, mix(s * mix(0.8, 1.0, up), s * 0.13, to), mix(mix(0.4, -0.42, up), 0.88, to), s * mix(-0.15, 0.1, to), mix(0.3, 0.68, to)));
+      },
+    },
+    // picked out by a finger: the spotlight at last, and terrible stage fright
+    picked: {
+      dur: 0.5,
+      pose(f) { const p = smooth(f.q); return { sy: 1 + 0.06 * p, sx: 1 - 0.03 * p, rot: 0.05 * Math.sin(f.a * 2.2) * p }; },
+      face(c, k, f) { K.blush(c, k, 6, 1.2); staring(c, k, { size: 1.12, lx: Math.sin(f.a * 3.2), ly: 0.1 }); lash(c, k, -0.1, 0.07); brows(c, k, 0.42, 0.28); K.mouth(c, k, 'teeth', { t: f.t * 0.6, w: 0.95, dy: 0.03 }); },
+      back(c, r, f) {
+        const g = f.w; c.globalAlpha *= 0.75 * g; c.fillStyle = '#fff3b8'; c.beginPath(); c.moveTo(-0.3 * r, -1.35 * r); c.lineTo(0.3 * r, -1.35 * r); c.lineTo(1.1 * r, 0.9 * r); c.lineTo(-1.1 * r, 0.9 * r); c.closePath(); c.fill();
+        c.beginPath(); c.ellipse(0, 0.9 * r, 1.1 * r, 0.24 * r, 0, 0, TAU); c.fill();
+      },
+      front(c, r, f) { const p = smooth(f.q), j = Math.sin(f.a * 34) * 0.012; arm(c, r, f, 1, mix(0.8, 1.02, p), mix(0.4, -0.38, p) + j, -0.2); arm(c, r, f, -1, mix(-0.8, -1.02, p), mix(0.4, -0.38, p) - j, 0.2); },
+    },
+    // a neighbour has gone: a gasp behind the hand
+    bumped: {
+      dur: 0.22,
+      pose(f) { const p = smooth(f.q); return { rot: 0.13 * p, sy: 1 + 0.04 * p }; },
+      face(c, k, f) { K.blush(c, k, 6); staring(c, k, { size: 1.12, lx: -0.8, ly: 0 }); brows(c, k, 0.36, 0.3, { arch: 0.07 }); K.mouth(c, k, 'o', { open: 1.2, dy: 0.05 }); },
+      front(c, r, f) { const p = smooth(f.q); arm(c, r, f, 1, mix(0.8, 0.06, p), mix(0.5, 0.7, p), 0.1, 0.62); },
+    },
+    // the chef is awake: laid out in state, holding one flower. One peek now and then.
+    hush: {
+      dur: 0.7,
+      pose(f) { const p = smooth(f.q); return { rot: -1.12 * p, x: 0.8 * p, y: -0.22 * p }; },
+      mood: 'freeze',
+      front(c, r, f) {
+        const p = smooth(f.q), x = mix(0.8, 0.6, p), y = mix(0.4, 0.66, p), g = smooth(part(f.q, 0.45, 1)) * f.w;
+        if (g > 0.02) { // the stalk is tilted against the lean, so the flower stands straight up from its chest
+          const fx = x + 0.62 * g, fy = y - 0.3 * g;
+          c.strokeStyle = '#3e7a2a'; c.lineWidth = 0.09 * r; c.lineCap = 'round'; c.beginPath(); c.moveTo(x * r, y * r); c.lineTo(fx * r, fy * r); c.stroke();
+          lily(c, r, fx, fy, 0.27 * g);
+        }
+        arm(c, r, f, 1, x, y, -0.5, 0.25);
+      },
+    },
+    // asleep again: the back of the hand across the brow, and a long sigh
+    phew: {
+      dur: 0.6,
+      pose(f) { const p = smooth(f.q); return { sy: 1 + 0.05 * bump(f.q, 0, 0.3, 0.35, 0.8) - 0.07 * p, sx: 1 + 0.04 * p, rot: 0.06 * p }; },
+      mood: 'phew',
+      front(c, r, f) {
+        const p = smooth(part(f.q, 0.25, 1)); arm(c, r, f, 1, mix(-0.2, 0.66, p), mix(-0.04, -0.2, p), -0.45); 
+        K.drop(c, 0.95 * r, (-0.3 + 0.2 * p) * r, 0.13 * r * p);
+        K.puff(c, (-0.2 - 0.65 * p) * r, (0.68 - 0.05 * p) * r, 0.24 * r * p, 1.1 - p * 0.3);
+      },
+    },
+    // could this be its cue? A hand to the heart, the other reaching for the lights
+    hope: {
+      dur: 0.5,
+      pose(f) { const p = smooth(f.q); return { rot: Math.sin(f.a * 2.6) * 0.1 * p, sy: 1 + 0.03 * p }; },
+      mood: 'hope',
+      front(c, r, f) { const p = smooth(f.q); arm(c, r, f, -1, mix(-0.8, -0.1, p), mix(0.5, 0.88, p), -0.1, 0.62); arm(c, r, f, 1, mix(0.85, 0.98, p), mix(0.5, -0.4, p), -0.2); },
+    },
+  };
+
+  // ---------- the escape: a deep bow, then a waltz off into the wings ----------
+  const BOW = 0.75, TURN = 0.92; // seconds for the bow, and for one turn of the waltz
+  // which way it is facing: 0 is towards us. It turns its back quickly and lingers on the audience.
+  const waltz = f => { const th = (f.fly ? smooth(f.q) : Math.max(0, f.tt - BOW) / TURN) * TAU; return th - 0.6 * Math.sin(th); };
+  const bow = f => (f.fly ? 0 : bump(f.tt, 0.05, 0.3, 0.5, BOW));
+  // in the bow one arm sweeps across the waist and the other out behind; in the waltz both are held out, rising and falling
+  function hands(c, r, f, front) {
+    if (front !== (!f.fly && f.tt < BOW)) return;
+    const b = bow(f), open = f.fly ? 1 : smooth(part(f.tt, BOW - 0.2, BOW + 0.15)), sway = Math.sin(waltz(f)) * 0.22;
+    arm(c, r, f, -1, mix(mix(-0.85, -1.05, b), -1.08, open), mix(mix(0.4, -0.3, b), 0.05 + sway, open), 0.2);
+    arm(c, r, f, 1, mix(mix(0.85, -0.05, b), 1.04, open), mix(mix(0.4, 0.84, b), -0.25 - sway, open), -0.15, mix(0.3, 0.6, b));
+  }
+  const escape = {
+    dur: 2.6,
+    run(f) {
+      const g = Math.max(0, f.tt - BOW), b = bow(f), go = smooth(g / 0.5), th = g / TURN * TAU; // rise and fall once a turn
+      return { x: 0.12 * b + go * g * 4.6, y: 0.05 * b - Math.abs(Math.sin(th / 2)) * 0.28 * go, rot: 0.55 * b + Math.sin(th) * 0.13 * go, sy: 1 - 0.1 * b, sx: 1 + 0.04 * b, shadow: true };
+    },
+    fly: f => ({ rot: Math.sin(f.q * Math.PI) * 0.3 }),
+    trail: { kind: 'spark', every: 0.09, x: -0.5, y: 0.7, col: null },
+    back(c, r, f) { 
+      hands(c, r, f, false); if (f.fly) return;
+      c.rotate(-0.55 * bow(f)); K.legs(c, r, f.tt * 9, GLOVE, { stride: 0.3 * smooth(part(f.tt, BOW, BOW + 0.3)) }); // feet stay put in the bow
+    },
+    // it is round, so the face slides across the front as it turns, and is out of sight behind
+    face(c, k, f) {
+      const th = waltz(f), side = Math.cos(th); if (side < 0.15) return;
+      c.globalAlpha *= smooth(part(side, 0.15, 0.55));
+      c.translate(Math.sin(th) * 0.55 * k, 0); c.scale(side, 1);
+      if (bow(f) > 0.4) { K.blush(c, k, 6, 1.25); closed(c, k); K.mouth(c, k, 'smile', { w: 1.2 }); } else faces.happy(c, k, f);
+    },
+    front(c, r, f) { hands(c, r, f, true); },
+  };
+
+  Cast.add(6, {
+    fear: 'hide', faces, idles: [swoon, fan, buff], on, escape,
+    voice: {
+      eep: S => { S.tone(392, 262, 0.3, 'sine', 0.075); }, // a sinking "ohh"
+      yay: S => { S.tone(262, 330, 0.17, 'sine', 0.07); S.tone(330, 392, 0.28, 'sine', 0.08, 0.15); }, // "la-laaa"
+    },
+  });
 })();
 
 </script>
@@ -1406,7 +3502,7 @@ const Art = (() => {
     }
     const PENT = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
     return {
-      wake,
+      wake, tone, noise,
       select: () => { tone(700, 1100, 0.09, 'sine', 0.2); },
       swap: () => { tone(380, 520, 0.12, 'triangle', 0.18); },
       nope: () => { tone(300, 240, 0.11, 'square', 0.07); tone(280, 200, 0.13, 'square', 0.07, 0.12); },
@@ -1438,6 +3534,8 @@ const Art = (() => {
     };
   })();
   window.Sfx = Sfx;
+  // each veg has its own voice; the shared one covers the soy fish
+  const say = (t, what) => { if (!Cast.say(t, what, Sfx, clock)) Sfx[what](); };
 
   // ---------- music slots ----------
   // Drop Cadence's tracks in here (an MP3 path next to this page, or pick files in Sound & music).
@@ -1584,7 +3682,7 @@ const Art = (() => {
   let busy = false, sel = -1, hintCells = null, lastAct = 0, knifeGlint = -1, knifeT = 0;
   let cursor = { x: 3, y: 4, on: false };
   let watching = false, demo = false, botHand = null, shake = 0;
-  let clock = 0, goalEls = [];
+  let clock = 0, goalEls = [], moveN = 0; // moveN counts swaps
 
   function makeSprite(p, x, y) {
     const s = { id: p.id, t: p.t, s: p.s, x, y, ty: y, vy: 0, falling: false, sq: 0, sqv: 0, seed: Math.random() * 100, shock: 0, lx: 0, ly: 0, llx: 0, lly: 0, pop: 0, hop: 0, flash: 0, alpha: 1, sw: null, ox: 0, oy: 0, vox: 0, voy: 0, relief: 0, tilt: 0 };
@@ -1781,7 +3879,7 @@ const Art = (() => {
   // ---------- moves ----------
   async function playMove(a, b) {
     if (busy || mode !== 'play' || !game) return;
-    busy = true; sel = -1; hintCells = null; lastAct = clock;
+    busy = true; sel = -1; hintCells = null; lastAct = clock; moveN++;
     const A = sprites.get(game.c[a].id), B = sprites.get(game.c[b].id);
     const ok = game.swap(a, b);
     const [ax, ay] = [a % game.W, (a / game.W) | 0], [bxx, byy] = [b % game.W, (b / game.W) | 0];
@@ -1867,16 +3965,15 @@ const Art = (() => {
   let scoreTween = null;
   const CHEERS = ['Nice!', 'Lovely!', 'Go, go, go!', 'Great escape!'];
   const buzz = ms => { try { if (save.sfx && !demo && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
-  let escapeStyle = 0; // 0 runs for it, 1 floats off under a leaf, 2 rolls away, 3 leaps
   function escape(sp, chain, k) {
     const [px, py] = cellPx(sp.x, sp.y);
     const target = sp.t >= 0 ? goalTarget(sp.t) : null;
     if (target) pendingGoal[sp.t]++;
     const side = sp.x < game.W / 2 ? -1 : 1;
-    escapers.push({ t: sp.t, s: sp.s, x: px, y: py, x0: px, y0: py, life: 0, seed: sp.seed, target, side, style: reduced ? 3 : escapeStyle++ % 4, rot: 0, done: false, hops: -1, wait: Math.random() * 0.08, pace: 0.85 + Math.random() * 0.35 });
+    escapers.push({ t: sp.t, s: sp.s, x: px, y: py, x0: px, y0: py, life: 0, seed: sp.seed, target, side, own: reduced ? null : Cast.escape(sp.t), move: moveN, done: false, trail: 0, pace: 0.9 + Math.random() * 0.2 });
     burst(px, py, 'spark', 5); burst(px, py, 'drop', 5, TYPE_COL[sp.t] || '#8a5a34');
     if (Math.random() < 0.35) particles.push({ kind: 'heart', x: px, y: py - cs * 0.3, vx: (Math.random() - 0.5) * cs, vy: -cs * 1.6, life: 0, max: 0.9, rot: 0, vr: 0, size: cs * 0.16 });
-    Sfx.pop(chain, k); if (k % 4 === 0) Sfx.yay();
+    Sfx.pop(chain, k); if (k % 4 === 0) say(sp.t, 'yay');
   }
   function startEffect(e) {
     const [x, y] = [e.i % game.W, (e.i / game.W) | 0];
@@ -2008,7 +4105,7 @@ const Art = (() => {
     if (sel >= 0 && sel !== i && isNeighbour(sel, i)) { const a = sel; sel = -1; down = null; playMove(a, i); return; }
     if (sel === i) { sel = -1; down = null; return; }
     sel = i; Sfx.select();
-    const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; Sfx.eep(); }
+    const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; say(sp.t, 'eep'); }
   });
   cv.addEventListener('pointermove', e => {
     if (!down || busy || mode !== 'play') return;
@@ -2051,7 +4148,7 @@ const Art = (() => {
       if (!cursor.on) { cursor.on = true; return; }
       const i = cursor.y * game.W + cursor.x;
       if (!game.inside(cursor.x, cursor.y) || busy) return;
-      if (sel === i) sel = -1; else { sel = i; Sfx.select(); const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; } }
+      if (sel === i) sel = -1; else { sel = i; Sfx.select(); const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; say(sp.t, 'eep'); } }
     } else if (k === 'h') { showHint(); }
   });
   function showHint() { const m = game.findMoves(1)[0]; if (m) { hintCells = m; hintT = clock; } }
@@ -2174,13 +4271,14 @@ const Art = (() => {
     if (sel >= 0) { const [px, py] = cellPx(sel % game.W, (sel / game.W) | 0); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -clock * 20; Art.rr(ctx, px - cs / 2 + 3, py - cs / 2 + 3, cs - 6, cs - 6, cs * 0.22); ctx.stroke(); ctx.setLineDash([]); }
     // knife
     knifeT -= dt;
-    if (knifeT < 0) { knifeT = 5 + Math.random() * 6; knifeGlint = 0; }
+    if (knifeT < 0) { knifeT = 5 + Math.random() * 6; knifeGlint = 0; if (!reduced && !hush && mode !== 'title') Cast.glint(sprites, () => clock, later, s => Math.hypot(game.W - 1.5 - s.x, s.y)); }
     if (knifeGlint >= 0) { knifeGlint += dt * 1.4; if (knifeGlint > 1) knifeGlint = -1; }
     const kx = bx0 + bw - pad - cs * 1.25, ky = by0 + pad * 0.36;
     ctx.save(); ctx.translate(kx, ky); ctx.rotate(-0.02);
     if (knifeGlint >= 0) Art.knife(ctx, cs * 3.3, knifeGlint); else { const kl = cs * 3.3; ctx.drawImage(knifeImg, -kl * 0.85, -kl * 0.2, knifeImg.width / dpr, knifeImg.height / dpr); }
     ctx.restore();
     // pieces
+    Cast.nerves(sprites, clock, reduced || hush);
     ctx.save(); ctx.beginPath(); ctx.rect(bx0, by0 + pad * 0.6, bw, bh); ctx.clip();
     const lookAtKnife = knifeGlint >= 0;
     const order = [...sprites.values()].sort((a, b) => a.y - b.y);
@@ -2198,7 +4296,6 @@ const Art = (() => {
     drawParticles(dt);
     drawPopups(dt);
   }
-  const FEARS = ['chatter', 'cry', 'hide', 'chatter', 'hide'];
   function drawSprite(s, dt, lookKnife, kx, ky) {
     // movement
     if (s.sw) {
@@ -2238,7 +4335,7 @@ const Art = (() => {
     else if (s.relief > 0) mood = 'phew';
     else if (s.shock > 0.05 || (sel >= 0 && game.c[sel] && game.c[sel].id === s.id)) mood = 'shock';
     else if (isHint) mood = 'hope';
-    else if (Math.sin(clock * 0.31 + s.seed * 5) > 0.86) mood = FEARS[(s.seed * 7 | 0) % FEARS.length]; // everyone is scared in their own way
+    else if (!s.act && s.t >= 0 && Math.sin(clock * 0.31 + s.seed * 5) > 0.86) mood = Cast.WHO[s.t].fear || 'scared'; // everyone is scared in their own way
     // lean away from the knife when it glints, and towards each other the rest of the time
     const lean = reduced ? 0 : lookKnife ? clamp((px - kx) / (cs * 6), -1, 1) * 0.12 : mood === 'hide' ? Math.sin(s.seed) * 0.16 : Math.sin(clock * 0.7 + s.seed * 3) * 0.035;
     s.tilt += (lean - s.tilt) * Math.min(1, dt * 7);
@@ -2252,53 +4349,53 @@ const Art = (() => {
     ctx.rotate(s.tilt); const br = reduced ? 0 : Math.sin(clock * 3.1 + s.seed) * 0.014;
     ctx.scale(scale * (1 - s.sq * 0.6 - br), scale * (1 + s.sq + br));
     ctx.translate(0, -r * 0.9);
-    Art.pieceFast(ctx, s.t, s.s, r, { mood, lx: s.lx, ly: s.ly, blink, t: clock + s.seed, wob: shiver, tear: (s.seed | 0) % 5 === 0, sweat: (s.seed | 0) % 4 === 1 }, dpr * scale);
+    const f = { mood, lx: s.lx, ly: s.ly, blink, t: clock + s.seed, seed: s.seed, wob: shiver, tear: (s.seed | 0) % 5 === 0, sweat: (s.seed | 0) % 4 === 1, still: reduced };
+    Cast.direct(s, mood, clock, f, { picked: sel >= 0 && game.c[sel] && game.c[sel].id === s.id });
+    Art.pieceFast(ctx, s.t, s.s, r, f, dpr * scale);
     if (s.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = s.flash * 0.7; ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(0, 0, r * 1.1, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
   }
-  // two little legs, for anyone in a hurry
-  function legs(r, ph, col) {
-    ctx.strokeStyle = '#3b2418'; ctx.lineWidth = r * 0.13; ctx.lineCap = 'round';
-    [0, Math.PI].forEach(o => { const a = Math.sin(ph + o), x0 = (o ? 0.2 : -0.2) * r, x1 = x0 + a * r * 0.42, y1 = r * (1.2 - Math.max(0, Math.cos(ph + o)) * 0.2); ctx.beginPath(); ctx.moveTo(x0, r * 0.7); ctx.lineTo(x1, y1); ctx.stroke(); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x1 + r * 0.08, y1, r * 0.17, r * 0.1, 0, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = r * 0.05; ctx.stroke(); ctx.lineWidth = r * 0.13; });
-  }
+  // Everyone jumps for joy, then leaves in their own way (src/cast/): to the goal counter if they're wanted there, otherwise off the board.
   function drawEscaper(e, dt) {
     e.life += dt;
-    const r = cs * 0.4, joy = 0.26, tt = e.life - joy;
-    let x = e.x0, y = e.y0, sc = 1, sx = 1, sy = 1, rot = 0, a = 1, running = false, floating = false;
-    if (e.life < joy) { // crouch, then spring up with joy
-      const k = e.life / joy; if (k < 0.3) { sy = 1 - k * 0.9; sx = 1 + k * 0.6; y += r * k * 0.5; } else { const q = (k - 0.3) / 0.7; sc = 1 + Math.sin(q * Math.PI) * 0.3; sy = 1 + Math.sin(q * Math.PI) * 0.12; y -= Math.sin(q * Math.PI) * cs * 0.34; }
+    const r = cs * 0.4, joy = 0.26, brisk = e.target ? 1 : 1.3, tt = (e.life - joy) * brisk, own = e.own, face = e.side;
+    const f = { mood: 'happy', t: clock + e.seed, seed: e.seed, tt: Math.max(0, tt), fly: !!e.target, q: 0, a: Math.max(0, tt), w: 1, pace: e.pace };
+    let x = e.x0, y = e.y0, sx = 1, sy = 1, rot = 0, a = 1, shadow = false, gone = false;
+    if (tt < 0) { // crouch, then spring up with joy
+      const k = e.life / joy; if (k < 0.3) { sy = 1 - k * 0.9; sx = 1 + k * 0.6; y += r * k * 0.5; } else { const q = (k - 0.3) / 0.7; sx = 1 + Math.sin(q * Math.PI) * 0.3; sy = 1 + Math.sin(q * Math.PI) * 0.42; y -= Math.sin(q * Math.PI) * cs * 0.34; }
     } else if (e.target) {
-      const k = clamp(tt / 0.58, 0, 1), q = easeIO(k);
+      const k = clamp(tt / 0.58, 0, 1), q = easeIO(k); f.q = k;
       const mx = (e.x0 + e.target.x) / 2 + e.side * cs * 1.2, my = Math.min(e.y0, e.target.y) - cs * 2;
       x = (1 - q) * (1 - q) * e.x0 + 2 * (1 - q) * q * mx + q * q * e.target.x;
       y = (1 - q) * (1 - q) * e.y0 + 2 * (1 - q) * q * my + q * q * e.target.y;
-      sc = 1 - q * 0.45; rot = Math.sin(k * Math.PI) * e.side * 0.9;
+      const p = own && own.fly ? own.fly(f) : { rot: Math.sin(k * Math.PI) * 0.9 }, sc = 1 - q * 0.45;
+      rot = p.rot || 0; sx = sc * (p.sx || 1); sy = sc * (p.sy || 1);
       if (Math.random() < dt * 34 && particles.length < 240) particles.push({ kind: 'spark', x, y, vx: 0, vy: 0, life: 0, max: 0.4, rot: 0, vr: 4, size: cs * 0.07, col: null });
-      if (k >= 1 && !e.done) {
-        e.done = true; goalShown[e.t] = (goalShown[e.t] || 0) + 1; pendingGoal[e.t]--; updateHud();
-        burst(e.target.x, e.target.y, 'spark', 4);
-        e.target.el.classList.add('bump'); setTimeout(() => e.target.el.classList.remove('bump'), 140);
-        return true;
-      }
-    } else if (e.style === 0) { // legs it, hopping over everyone's heads
-      running = true; const sp = cs * 5.2 * e.pace, hop = (tt * 3.4 * e.pace) % 1, n = Math.floor(tt * 3.4 * e.pace);
-      x = e.x0 + e.side * sp * tt; y = e.y0 - Math.sin(hop * Math.PI) * cs * 0.55; rot = e.side * 0.16; const land = hop < 0.16 ? 1 - hop / 0.16 : 0; sy = 1 - land * 0.2; sx = 1 + land * 0.15;
-      if (n !== e.hops) { e.hops = n; if (n && particles.length < 240) for (let j = 0; j < 3; j++) particles.push({ kind: 'dust', x, y: e.y0 + r, vx: -e.side * cs * (0.4 + Math.random()), vy: -cs * Math.random() * 0.8, life: 0, max: 0.4, rot: 0, vr: 0, size: cs * 0.09, col: null }); if (n === 1) Sfx.patter(); }
-      if (x < -cs || x > W + cs || tt > 2.6) return true;
-    } else if (e.style === 1) { // drifts off under a leaf
-      floating = true; y = e.y0 - cs * (2.5 * tt + 1.3 * tt * tt); x = e.x0 + Math.sin(tt * 3.6 + e.seed) * cs * 0.55 + e.side * cs * 0.5 * tt; rot = Math.cos(tt * 3.6 + e.seed) * 0.22;
-      a = clamp(3.4 - tt * 1.8, 0, 1); if (y < -cs * 1.5 || a <= 0) return true;
-    } else if (e.style === 2) { // rolls away, giggling
-      const q = tt * e.pace; x = e.x0 + e.side * cs * (1.2 * q + 4.6 * q * q); y = e.y0 - Math.abs(Math.sin(q * 7)) * cs * 0.22 * Math.max(0, 1 - q * 0.6); rot = e.side * (q * 4 + q * q * 6);
-      if (x < -cs || x > W + cs || tt > 2.6) return true;
-    } else {
-      x = e.x0 + e.side * cs * 3.4 * tt; y = e.y0 - cs * 7 * tt + 0.5 * cs * 24 * tt * tt; rot = e.side * tt * 7; a = clamp(1.5 - tt * 1.5, 0, 1); if (a <= 0) return true;
+      gone = k >= 1;
+    } else if (own) {
+      const d = own.dur || 2.4, p = own.run(f); f.q = clamp(tt / d, 0, 1);
+      x += e.side * (p.x || 0) * cs; y += (p.y || 0) * cs; rot = p.rot || 0; sx = p.sx || 1; sy = p.sy || 1; shadow = p.shadow;
+      a = (p.a == null ? 1 : p.a) * clamp((d - tt) / 0.3, 0, 1);
+      if (sel >= 0 || down || e.move !== moveN) e.dim = Math.min(1, (e.dim || 0) + dt * 6); a *= 1 - (e.dim || 0) * 0.65; // out of the way as soon as the player gets on with it
+      if (tt >= d || x < -cs * 1.5 || x > W + cs * 1.5 || y < -cs * 2.5) return true;
+    } else { // a plain leap: soy fish, and anyone when the player asks for less motion
+      x += e.side * cs * 3.4 * tt; y += -cs * 7 * tt + 0.5 * cs * 24 * tt * tt; rot = tt * 7; a = clamp(1.5 - tt * 1.5, 0, 1); if (a <= 0) return true;
     }
-    if (tt > 0 && (running || e.style === 2) && !e.target) { ctx.fillStyle = 'rgba(50,25,10,0.22)'; ctx.beginPath(); ctx.ellipse(x, e.y0 + r * 1.1, r * 0.5, r * 0.13, 0, 0, Math.PI * 2); ctx.fill(); }
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc * sx, sc * sy);
-    if (running) legs(r, tt * 24, TYPE_COL[e.t] || '#c98b55');
-    if (floating) { ctx.strokeStyle = 'rgba(60,90,40,0.8)'; ctx.lineWidth = r * 0.05; [-0.5, 0, 0.5].forEach(k => { ctx.beginPath(); ctx.moveTo(k * r * 0.5, -r * 0.75); ctx.lineTo(k * r * 2, -r * 1.75); ctx.stroke(); }); ctx.fillStyle = '#7fc254'; ctx.strokeStyle = '#3f7a2c'; ctx.lineWidth = r * 0.07; ctx.beginPath(); ctx.moveTo(-r * 1.25, -r * 1.6); ctx.quadraticCurveTo(0, -r * 2.9, r * 1.25, -r * 1.6); ctx.quadraticCurveTo(0, -r * 1.95, -r * 1.25, -r * 1.6); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-r * 1.1, -r * 1.65); ctx.quadraticCurveTo(0, -r * 2.5, r * 1.1, -r * 1.65); ctx.globalAlpha = a * 0.5; ctx.stroke(); ctx.globalAlpha = a; }
-    Art.pieceFast(ctx, e.t < 0 ? 0 : e.t, e.t < 0 ? SP.FISH : 0, r, { mood: 'happy', t: clock + e.seed }, dpr);
+    if (gone && !e.done) {
+      e.done = true; goalShown[e.t] = (goalShown[e.t] || 0) + 1; pendingGoal[e.t]--; updateHud();
+      burst(e.target.x, e.target.y, 'spark', 4);
+      e.target.el.classList.add('bump'); setTimeout(() => e.target.el.classList.remove('bump'), 140);
+      return true;
+    }
+    // what they leave behind them: dust, drops of juice, sparks
+    if (own && own.trail && tt >= 0 && particles.length < 200 && (e.trail += dt) >= (own.trail.every || 0.08)) {
+      e.trail = 0; const q = own.trail;
+      particles.push({ kind: q.kind || 'dust', x: x + face * (q.x || 0) * r, y: y + (q.y == null ? 0.95 : q.y) * r, vx: -face * cs * (0.4 + Math.random()), vy: -cs * Math.random() * 0.8, life: 0, max: 0.4, rot: 0, vr: 3, size: cs * 0.08, col: q.col || TYPE_COL[e.t] });
+    }
+    if (shadow) { ctx.fillStyle = 'rgba(50,25,10,0.22)'; ctx.globalAlpha = a; ctx.beginPath(); ctx.ellipse(x, e.y0 + r * 1.15, r * 0.5, r * 0.13, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(face, 1); ctx.rotate(rot); ctx.scale(sx, sy); // each escape is written as if heading right
+    if (own && tt >= 0) f.act = own;
+    Art.pieceFast(ctx, e.t < 0 ? 0 : e.t, e.t < 0 ? SP.FISH : 0, r, f, dpr);
     ctx.restore();
     return false;
   }
