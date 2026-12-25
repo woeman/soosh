@@ -208,6 +208,14 @@ button:focus-visible{outline:3px solid #f4cc81;outline-offset:3px}
 .screen{grid-template-rows:minmax(0,1fr)}
 .panel{max-height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 
+.panel>[data-back]{position:sticky;bottom:0;flex:none}
+/* a phone held sideways: the text and buttons sit in a column beside the board */
+.side #hud{right:auto;margin:0;width:var(--side);padding-left:max(12px,env(safe-area-inset-left))}
+.side #brief{left:max(12px,env(safe-area-inset-left));right:auto;width:calc(var(--side) - 24px);margin-top:min(6vh,24px)}
+.side #refuge{left:calc(var(--side)/2);width:min(calc(var(--side) - 24px),380px)}
+.side #watchPill{left:calc(var(--side)/2)}
+@media (max-height:680px){#watchPill{bottom:calc(env(safe-area-inset-bottom) + 60px)}}
+
 :root{--cold-plate:url('src/cool-room.webp')}</style>
 </head>
 <body>
@@ -1476,14 +1484,22 @@ const Art = (() => {
     const gw = game ? game.W : 8, gh = game ? game.H : 8;
     const hud = $('#hud');
     const titleMode = hud.hidden;
+    // a phone held sideways: the board takes the full height on the right, everything else sits beside it
+    const side = !titleMode && H < 560 && W > H * 1.25;
+    const app = $('#app'); app.classList.toggle('side', side);
+    const vent = game && levelIdx === 1 && !demo ? 1 : 0; // Shiitake waits above the board, so keep a row free
+    if (side) {
+      cs = Math.max(12, Math.floor(Math.min((H - 28) / (gh + 0.84 + vent), (W - 280) / (gw + 0.84), 67)));
+      app.style.setProperty('--side', Math.floor(W - gw * cs - Math.round(cs * 0.42) * 2 - 24) + 'px');
+    }
     if (!titleMode) $('#brief').style.top = hud.getBoundingClientRect().bottom + 'px'; // goals can wrap onto a second row
     const top = titleMode ? Math.min(150,H*.15) : Math.max(hud.getBoundingClientRect().bottom, $('#brief').getBoundingClientRect().bottom) + 14;
     const bottom = titleMode ? Math.min(230,H*.25) : (H<680?64:83) + (watching ? 48 : 0);
-    cs = Math.max(12,Math.floor(Math.min((W - 16) / (gw + 0.84), (H - top - bottom) / (gh + 0.84), 67)));
+    if (!side) cs = Math.max(12,Math.floor(Math.min((W - 16) / (gw + 0.84), (H - top - bottom) / (gh + 0.84 + vent), 67)));
     pad = Math.round(cs * 0.42);
     bw = gw * cs + pad * 2; bh = gh * cs + pad * 2;
-    bx0 = Math.round((W - bw) / 2);
-    by0 = Math.round(top + Math.max(0, (H - top - bottom - bh) / 2));
+    bx0 = Math.round(side ? W - bw - 12 : (W - bw) / 2);
+    by0 = Math.round(vent * cs + (side ? 8 + Math.max(0, (H - 28 - bh - vent * cs) / 2) : top + Math.max(0, (H - top - bottom - bh - vent * cs) / 2)));
     bx = bx0 + pad; by = by0 + pad;
     bgCanvas = document.createElement('canvas'); bgCanvas.width = cv.width; bgCanvas.height = cv.height;
     const b = bgCanvas.getContext('2d'); b.scale(dpr, dpr); Art.counter(b, W, H, cs); b.fillStyle='#191811a0'; b.fillRect(0,0,W,H); const glow=b.createRadialGradient(W*.56,H*.34,10,W*.49,H*.42,Math.max(W,H)*.64); glow.addColorStop(0,'#b3723b4d'); glow.addColorStop(.7,'#19141b45'); glow.addColorStop(1,'#080c10c9'); b.fillStyle=glow; b.fillRect(0,0,W,H);
@@ -1522,6 +1538,7 @@ const Art = (() => {
     const kx = knifeImg.getContext('2d'); kx.scale(dpr, dpr); kx.translate(kl * 0.85, kl * 0.2); Art.knife(kx, kl, 0);
   }
   let knifeImg = null;
+  const ventPx = () => [bx + cs * 2.5, by0 - cs * .5]; // above the board, clear of the pieces and the knife
   const cellPx = (x, y) => [bx + (x + 0.5) * cs, by + (y + 0.5) * cs];
 
   // ---------- state ----------
@@ -1919,8 +1936,8 @@ const Art = (() => {
     const stars = frac >= 0.35 ? 3 : frac >= 0.15 ? 2 : 1;
     save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, stars); persist();
     Sfx.win(); Music.sting('win');
-    if (levelIdx===1) { const [x,y]=cellPx(4,.45); escapers.push({t:4,s:0,x0:x,y0:y,life:0,seed:.33,target:null,side:1}); }
-    popups.push({ x: W / 2, y: by0 + bh / 2, text: levelIdx===1?'Shiitake is free!':'All free!', life: 0, big: true, banner: true });
+    if (levelIdx===1) { const [x,y]=ventPx(); escapers.push({t:4,s:0,x0:x,y0:y,life:0,seed:.33,target:null,side:1}); }
+    popups.push({ x: bx0 + bw / 2, y: by0 + bh / 2, text: levelIdx===1?'Shiitake is free!':'All free!', life: 0, big: true, banner: true });
     await wait(.62);
     // bonus: each move left wakes a roller
     let n = 0;
@@ -1931,7 +1948,7 @@ const Art = (() => {
       await wait(0.12);
       await resolve();
     }
-    if (game.movesLeft > 0) { const extra = game.movesLeft * 300; game.score += extra; popups.push({ x: W / 2, y: by0 + bh / 2, text: '+' + extra, life: 0, big: true }); scoreTween = { from: shownScore, to: game.score, t0: clock }; }
+    if (game.movesLeft > 0) { const extra = game.movesLeft * 300; game.score += extra; popups.push({ x: bx0 + bw / 2, y: by0 + bh / 2, text: '+' + extra, life: 0, big: true }); scoreTween = { from: shownScore, to: game.score, t0: clock }; }
     game.movesLeft = 0; updateHud();
     await wait(0.4);
     const lv = LEVELS[levelIdx];
@@ -2081,7 +2098,7 @@ const Art = (() => {
 
   // ---------- menus ----------
   function openPause() { if (mode !== 'play' || demo || ending) return; down = null; mode = 'pause'; showScreen('pause'); }
-  $('#menuBtn').onclick = () => { Sfx.wake(); if (watching) setWatching(false); openPause(); };
+  $('#menuBtn').onclick = () => { Sfx.wake(); openPause(); }; // watching carries on after Resume
   $('#resumeBtn').onclick = () => { hideScreens(); mode = 'play'; lastAct = clock; if (!busy) afterSettle(); }; // the last move may have finished meanwhile
   $('#restartBtn').onclick = () => { hideScreens(); enterLevel(levelIdx); };
   $('#pLevelsBtn').onclick = () => { openLevels(); };
@@ -2202,8 +2219,8 @@ const Art = (() => {
     drawEffects(dt);
     // The board's brass-edged escape chute, between board and hideout.
     if(levelIdx===1 && !demo && !game.won()){
-      const [x,y]=cellPx(4,1);
-      ctx.save();ctx.translate(x,y-cs*.58);
+      const [x,y]=ventPx();
+      ctx.save();ctx.translate(x,y);
       ctx.fillStyle='#152422';Art.rr(ctx,-cs*.38,-cs*.47,cs*.76,cs*.83,cs*.14);ctx.fill();
       ctx.strokeStyle='#add8d6';ctx.lineWidth=1.25;ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([]);
       Art.pieceFast(ctx,4,0,cs*.29,{mood:'scared',t:clock},dpr);
