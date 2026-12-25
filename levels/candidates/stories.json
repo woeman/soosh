@@ -1,0 +1,1128 @@
+[
+ {
+  "id": "stories-winding-tunnel",
+  "name": "The tunnel",
+  "idea": "A frosty tunnel winds from the top corner to the way out at the bottom right. Follow the bends, or sweep the long straights with rollers.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "111.....",
+   ".11.....",
+   ".111111.",
+   ".....11.",
+   ".....11.",
+   ".111111.",
+   ".11.....",
+   ".1111111"
+  ]
+ },
+ {
+  "id": "stories-keyhole-peek",
+  "name": "Keyhole",
+  "idea": "A frozen keyhole to peek through. The narrow middle is thick, so a tall roller down the slot is worth saving.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "2": 20
+   },
+   "frost": true
+  },
+  "frost": [
+   "........",
+   "..1221..",
+   "..2222..",
+   "..1221..",
+   "...22...",
+   "...22...",
+   "..1111..",
+   "..1111.."
+  ]
+ },
+ {
+  "id": "stories-ladder-up",
+  "name": "The ladder",
+  "idea": "A frosty ladder leans on the wall. Rails want tall rollers, rungs want flat ones.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   3,
+   4,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   ".1....1.",
+   ".111111.",
+   ".1....1.",
+   ".1....1.",
+   ".111111.",
+   ".1....1.",
+   ".1....1.",
+   ".111111."
+  ]
+ },
+ {
+  "id": "stories-rowing-boat",
+  "name": "Rowing boat",
+  "idea": "Two carrots sit up in a little frozen rowing boat. Melt the thick hull and free the carrot crew.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   3,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "1": 16
+   },
+   "frost": true
+  },
+  "frost": [
+   "........",
+   "........",
+   "..1..1..",
+   "..1..1..",
+   "11111111",
+   ".122221.",
+   "..1111..",
+   "........"
+  ]
+ },
+ {
+  "id": "stories-open-door",
+  "name": "Open door",
+  "idea": "A dark room with one open doorway on the right. The doorstep only lines up sideways, so the mushrooms and eggplants mostly gather indoors.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   3,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "4": 20,
+    "6": 20
+   }
+  },
+  "mask": [
+   "......  ",
+   "......  ",
+   "......  ",
+   "........",
+   "........",
+   "......  ",
+   "......  ",
+   "......  "
+  ]
+ },
+ {
+  "id": "stories-tiptoe-past-chef",
+  "name": "Tiptoe",
+  "idea": "The chef snoozes in the middle, and frosty footprints creep past on both sides to meet at the door. Wake nobody.",
+  "w": 8,
+  "h": 9,
+  "types": [
+   0,
+   1,
+   3,
+   4
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "........",
+   "........",
+   "........",
+   "...  ...",
+   "...  ...",
+   "...  ...",
+   "........",
+   "........",
+   "........"
+  ],
+  "frost": [
+   "........",
+   "11...11.",
+   "11...11.",
+   "...  ...",
+   ".11  11.",
+   ".11  11.",
+   "........",
+   "..1111..",
+   "..1111.."
+  ]
+ },
+ {
+  "id": "stories-lonely-lemon",
+  "name": "Lonely lemon",
+  "idea": "Six kinds of veg came along, and only the lemons matter. Tidy the others away until the shy lemons find each other.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "5": 15
+   }
+  },
+  "mask": [
+   " ...... ",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   " ...... "
+  ]
+ },
+ {
+  "id": "stories-eggplant-reunion",
+  "name": "Eggplant reunion",
+  "idea": "Two eggplant families live either side of a wall with one hallway between. Bring them together in the hallway or work each side.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "6": 34
+   }
+  },
+  "mask": [
+   "...  ...",
+   "...  ...",
+   "...  ...",
+   "...  ...",
+   "........",
+   "........",
+   "...  ...",
+   "...  ..."
+  ]
+ },
+ {
+  "id": "stories-chef-snores",
+  "name": "Snoring",
+  "idea": "Two big frosty Zs drift up from the sleeping chef. The flat strokes suit rollers and the slants need patience.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "11111...",
+   "...1....",
+   "..1.....",
+   "11111...",
+   "...11111",
+   "......1.",
+   ".....1..",
+   "...11111"
+  ]
+ },
+ {
+  "id": "stories-mouse-hole",
+  "name": "Mouse hole",
+  "idea": "A cosy mouse hole in the skirting board with a frosty arch. Slim cucumbers go first while you melt around the gap.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   4
+  ],
+  "goal": {
+   "collect": {
+    "0": 22
+   },
+   "frost": true
+  },
+  "mask": [
+   "........",
+   "........",
+   "........",
+   "........",
+   "...  ...",
+   "...  ...",
+   "...  ...",
+   "...  ..."
+  ],
+  "frost": [
+   "........",
+   "........",
+   "..1111..",
+   ".112211.",
+   ".11  11.",
+   ".11  11.",
+   "...  ...",
+   "...  ..."
+  ]
+ },
+ {
+  "id": "stories-drawbridge",
+  "name": "Drawbridge",
+  "idea": "Two towers and one frozen bridge. Flat rollers thaw the bridge in a sweep, but they are easiest to build out on it.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "3": 20
+   },
+   "frost": true
+  },
+  "mask": [
+   "...  ...",
+   "...  ...",
+   "...  ...",
+   "........",
+   "........",
+   "........",
+   "...  ...",
+   "...  ..."
+  ],
+  "frost": [
+   "...  ...",
+   "...  ...",
+   "...  ...",
+   "11111111",
+   ".122221.",
+   "........",
+   "...  ...",
+   "...  ..."
+  ]
+ },
+ {
+  "id": "stories-tiny-stairs",
+  "name": "Down the stairs",
+  "idea": "One frosty step after another, top left to bottom right. No single roller does it, so take the stairs a few at a time.",
+  "w": 7,
+  "h": 7,
+  "types": [
+   1,
+   2,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "11.....",
+   "111....",
+   ".111...",
+   "..111..",
+   "...111.",
+   "....111",
+   ".....11"
+  ]
+ },
+ {
+  "id": "stories-hot-air-balloon",
+  "name": "Balloon ride",
+  "idea": "A frosty balloon carries a tiny basket over the board. The balloon goes quickly, then steer clears down into the basket.",
+  "w": 8,
+  "h": 9,
+  "types": [
+   0,
+   1,
+   3,
+   6,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "5": 14
+   },
+   "frost": true
+  },
+  "mask": [
+   " ...... ",
+   " ...... ",
+   " ...... ",
+   " ...... ",
+   " ...... ",
+   " ...... ",
+   " ...... ",
+   " ...... ",
+   " ...... "
+  ],
+  "frost": [
+   " ..11.. ",
+   " .1111. ",
+   " 111111 ",
+   " 111111 ",
+   " .1111. ",
+   " ..11.. ",
+   " ...... ",
+   " ..11.. ",
+   " ..11.. "
+  ]
+ },
+ {
+  "id": "stories-night-boat-crossing",
+  "name": "Two riverbanks",
+  "idea": "Avocados and cucumbers wait on two banks joined by a narrow ford. Clears on the lower bank tumble everything along.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   4,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "2": 20,
+    "0": 20
+   }
+  },
+  "mask": [
+   "........",
+   "........",
+   "........",
+   "  ....  ",
+   "  ....  ",
+   "........",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "stories-under-the-cup",
+  "name": "Under the cup",
+  "idea": "A shy mushroom hides in the middle of a frosty teacup. Puffs are just the right size for the thick part.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   3,
+   4,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "4": 12
+   },
+   "frost": true
+  },
+  "frost": [
+   "........",
+   ".11111..",
+   ".1222111",
+   ".12221.1",
+   ".1222111",
+   ".11111..",
+   "..111...",
+   "........"
+  ]
+ },
+ {
+  "id": "stories-conga-line",
+  "name": "Conga line",
+  "idea": "Carrots, radishes and lemons dance out in a zigzag line. Keep all three in step so none is left at the end.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   4,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "1": 22,
+    "3": 22,
+    "5": 22
+   }
+  },
+  "mask": [
+   "........",
+   "........",
+   "......  ",
+   "......  ",
+   "  ......",
+   "  ......",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "stories-first-snowflake",
+  "name": "Snowed in",
+  "idea": "A snowflake has landed on the only path out. Rollers along the middle rows and columns reach all of its arms.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "...11...",
+   ".1.11.1.",
+   "..1221..",
+   "11222211",
+   "11222211",
+   "..1221..",
+   ".1.11.1.",
+   "...11..."
+  ]
+ },
+ {
+  "id": "stories-last-radish",
+  "name": "One bunch of radishes",
+  "idea": "Just nine radishes to free from a frosty fence with a frozen gate in the middle. The fence is the long job, so let radishes help with it.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "3": 9
+   },
+   "frost": true
+  },
+  "frost": [
+   "........",
+   "..1111..",
+   ".1....1.",
+   ".1.22.1.",
+   ".1.22.1.",
+   ".1....1.",
+   "..1111..",
+   "........"
+  ]
+ },
+ {
+  "id": "stories-chimney-climb",
+  "name": "Up the chimney",
+  "idea": "Slim cucumbers squeeze up a frozen chimney above the warm hearth. Tall rollers clear the flue in one go.",
+  "w": 8,
+  "h": 9,
+  "types": [
+   0,
+   1,
+   2,
+   3,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "0": 16
+   },
+   "frost": true
+  },
+  "mask": [
+   "  ....  ",
+   "  ....  ",
+   "  ....  ",
+   "  ....  ",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........"
+  ],
+  "frost": [
+   "  .11.  ",
+   "  .22.  ",
+   "  .22.  ",
+   "  .11.  ",
+   "........",
+   "........",
+   "..1111..",
+   "..1111..",
+   "........"
+  ]
+ },
+ {
+  "id": "stories-home-at-last",
+  "name": "Home at last",
+  "idea": "A snowy little house with a big roof. Melt the roof first and the falling veg help with the rooms below.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   2,
+   3,
+   4,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "...11...",
+   "..1111..",
+   ".111111.",
+   "11111111",
+   ".1.11.1.",
+   ".1.11.1.",
+   ".1.11.1.",
+   ".111111."
+  ]
+ },
+ {
+  "id": "stories-moonlit-path",
+  "name": "Moonlit path",
+  "idea": "A frosty crescent moon, and a few lemons to match. The back of the moon wants tall rollers.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "5": 18
+   },
+   "frost": true
+  },
+  "frost": [
+   "..1111..",
+   ".11.....",
+   "11......",
+   "11......",
+   "11......",
+   "11......",
+   ".11.....",
+   "..1111.."
+  ]
+ },
+ {
+  "id": "stories-periscope",
+  "name": "Periscope",
+  "idea": "The eggplants have a submarine and its periscope is up. The thick deck sits low, so drop things onto it.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   4,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "6": 16
+   },
+   "frost": true
+  },
+  "frost": [
+   "........",
+   "..1111..",
+   "..1111..",
+   "....11..",
+   "....11..",
+   ".111111.",
+   ".122221.",
+   "..1111.."
+  ]
+ },
+ {
+  "id": "stories-three-little-rooms",
+  "name": "Three little rooms",
+  "idea": "Three floors joined by a tiny stairwell. Clears on the bottom floor stir up every room above.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "1": 24,
+    "5": 24
+   }
+  },
+  "mask": [
+   "........",
+   "........",
+   "   ..   ",
+   "........",
+   "........",
+   "   ..   ",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "stories-umbrella-hop",
+  "name": "Umbrella",
+  "idea": "Everyone fits under one frosty umbrella. The canopy is wide and easy, the curled handle needs aim.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "...11...",
+   ".111111.",
+   "11111111",
+   "11.11.11",
+   "...11...",
+   "...11...",
+   ".1.11...",
+   ".1111..."
+  ]
+ },
+ {
+  "id": "stories-cat-flap",
+  "name": "Cat flap",
+  "idea": "The way out is a frozen cat flap set into the door. Flat clears are easy inside, and tall rollers reach in from outside.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   4,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "2": 28
+   },
+   "frost": true
+  },
+  "mask": [
+   "........",
+   "........",
+   ". .... .",
+   ". .... .",
+   ". .... .",
+   ". .... .",
+   "........",
+   "........"
+  ],
+  "frost": [
+   "........",
+   "........",
+   ". .... .",
+   ". 1111 .",
+   ". 1221 .",
+   ". 1111 .",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "stories-parachute-drop",
+  "name": "Parachute",
+  "idea": "One brave carrot floats down on a frosty parachute. The canopy clears fast, then follow the strings down to the carrot.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   4,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "1": 14
+   },
+   "frost": true
+  },
+  "frost": [
+   "..1111..",
+   ".111111.",
+   "11111111",
+   "1..11..1",
+   ".1....1.",
+   "..1111..",
+   "...22...",
+   "...22..."
+  ]
+ },
+ {
+  "id": "stories-fork-in-road",
+  "name": "Fork in the road",
+  "idea": "Two frosty paths meet and become one. Take the left or the right, but both end in the thick lane.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   2,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "11....11",
+   "11....11",
+   ".11..11.",
+   "..1111..",
+   "...22...",
+   "...22...",
+   "...22...",
+   "...22..."
+  ]
+ },
+ {
+  "id": "stories-tent-for-two",
+  "name": "Tent for two",
+  "idea": "Mushrooms camp in a frosty tent with a thick door flap. The slanted sides are slow, the door is quick with a tall roller.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   4
+  ],
+  "goal": {
+   "collect": {
+    "4": 20
+   },
+   "frost": true
+  },
+  "mask": [
+   "...  ...",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........"
+  ],
+  "frost": [
+   "...  ...",
+   "...11...",
+   "..1111..",
+   ".11..11.",
+   ".1.22.1.",
+   "11.22.11",
+   "11.22.11",
+   "........"
+  ]
+ },
+ {
+  "id": "stories-steam-train",
+  "name": "Little train",
+  "idea": "Cucumbers and carrots ride a frosty train. Clear the engine and cab in big sweeps, then mind the thick wheels.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "0": 20,
+    "1": 20
+   },
+   "frost": true
+  },
+  "frost": [
+   "........",
+   "........",
+   ".1..111.",
+   ".1..111.",
+   "1111111.",
+   "1111111.",
+   ".22.22..",
+   "........"
+  ]
+ },
+ {
+  "id": "stories-island-hop",
+  "name": "Island hop",
+  "idea": "Avocados and mushrooms hop from two high islands towards one wide beach. Nothing can cross up top, so work the beach.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   4,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "2": 26,
+    "4": 26
+   }
+  },
+  "mask": [
+   "...  ...",
+   "...  ...",
+   "...  ...",
+   "...  ...",
+   "   ..   ",
+   "........",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "stories-rope-of-sheets",
+  "name": "Rope of sheets",
+  "idea": "Bedsheets knotted into a rope hang from the window. The knots are thick, and one tall roller slides down the whole thing.",
+  "w": 8,
+  "h": 9,
+  "types": [
+   0,
+   1,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "frost": [
+   "...11...",
+   "..1111..",
+   "..1111..",
+   "...22...",
+   "..1111..",
+   "..1111..",
+   "...22...",
+   "..1111..",
+   "..1111.."
+  ]
+ },
+ {
+  "id": "stories-candle-left-on",
+  "name": "Night light",
+  "idea": "A frosty candle glows by the sleeping chef. Free the lemon flame at the top and melt the thick wax below.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   3,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "5": 15
+   },
+   "frost": true
+  },
+  "frost": [
+   "...11...",
+   "...11...",
+   "........",
+   "..1111..",
+   "..1221..",
+   "..1221..",
+   "..1221..",
+   ".111111."
+  ]
+ },
+ {
+  "id": "stories-rare-mushroom",
+  "name": "The shy mushroom",
+  "idea": "Eight shy mushrooms hide under one big frosty mushroom. The cap is thick in the middle, just where a puff does the most good.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "goal": {
+   "collect": {
+    "4": 8
+   },
+   "frost": true
+  },
+  "frost": [
+   "........",
+   "..1111..",
+   ".112211.",
+   ".112211.",
+   "...11...",
+   "...11...",
+   "..1111..",
+   "........"
+  ]
+ },
+ {
+  "id": "stories-all-aboard-raft",
+  "name": "All aboard the raft",
+  "idea": "Carrots, avocados and lemons share a little raft with a notch at each end. It is a small crowd, so balance all three.",
+  "w": 8,
+  "h": 7,
+  "types": [
+   0,
+   1,
+   2,
+   3,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "1": 18,
+    "2": 18,
+    "5": 18
+   }
+  },
+  "mask": [
+   "...  ...",
+   "...  ...",
+   "........",
+   "........",
+   "........",
+   "........",
+   "...  ..."
+  ]
+ },
+ {
+  "id": "stories-welcome-mat",
+  "name": "Welcome mat",
+  "idea": "A doorway above and a thick frosty welcome mat below. Rain eggplants down either side of the door and sweep the mat with flat rollers.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "6": 14
+   },
+   "frost": true
+  },
+  "mask": [
+   "...  ...",
+   "..    ..",
+   "..    ..",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........"
+  ],
+  "frost": [
+   "...  ...",
+   "..    ..",
+   "..    ..",
+   "........",
+   "........",
+   "12222221",
+   "12222221",
+   "........"
+  ]
+ },
+ {
+  "id": "stories-whale-lift",
+  "name": "A lift from a whale",
+  "idea": "A friendly frosty whale offers the radishes a ride. The round body goes quickly, so start with the spout and the tail.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   3,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "3": 14
+   },
+   "frost": true
+  },
+  "frost": [
+   ".1.1....",
+   "..1.....",
+   "..1...11",
+   "11111.11",
+   "1111111.",
+   "1111111.",
+   ".11111..",
+   "........"
+  ]
+ }
+]

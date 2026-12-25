@@ -1,0 +1,909 @@
+{
+ "animals-eyes-shut": {
+  "s": 5,
+  "why": "Sweet idea, but the droopy lids take a moment to see"
+ },
+ "animals-fox": {
+  "s": 3,
+  "why": "The fox is hard to find among scattered garnish"
+ },
+ "animals-ladybird": {
+  "s": 7,
+  "why": "Four neat spots, clear and cheerful, quick to finish"
+ },
+ "animals-moon-star": {
+  "s": 5,
+  "why": "Moon reads, star looks like a small blob"
+ },
+ "animals-octopus": {
+  "s": 5,
+  "why": "Clear arms, but no octopus without the name"
+ },
+ "animals-panda": {
+  "s": 6,
+  "why": "Ear and eye patches make a cute, friendly panda"
+ },
+ "animals-penguin": {
+  "s": 5,
+  "why": "Neat round tummy, though the penguin is mostly imagined"
+ },
+ "animals-pig": {
+  "s": 8,
+  "why": "Snout with two nostrils is instantly funny"
+ },
+ "animals-smile": {
+  "s": 9,
+  "why": "A smiley face; anyone gets it and smiles back"
+ },
+ "animals-snail": {
+  "s": 5,
+  "why": "Pretty curl, but shell and foot blur together"
+ },
+ "animals-snake": {
+  "s": 6,
+  "why": "Winding snake is easy to follow, rather a lot of frost"
+ },
+ "animals-turtle": {
+  "s": 7,
+  "why": "Shell and four feet read well, cute but longish"
+ },
+ "animals-wink": {
+  "s": 7,
+  "why": "Cheeky wink and smile, slightly muddled closed eye"
+ },
+ "animals-yawn": {
+  "s": 8,
+  "why": "Big open mouth is funny and the goal is simple"
+ },
+ "expert-chequered-cloth": {
+  "s": 6,
+  "why": "Tidy patches look inviting, three goals to juggle"
+ },
+ "expert-folding-fan": {
+  "s": 5,
+  "why": "Fan shape reads, but big numbers put me off"
+ },
+ "expert-garden-wall": {
+  "s": 6,
+  "why": "One plain wall to knock down, obvious where to aim"
+ },
+ "expert-harbour": {
+  "s": 4,
+  "why": "Just a U shape; three large goals feel heavy"
+ },
+ "expert-high-low": {
+  "s": 5,
+  "why": "Two clear bands, tidy but not charming"
+ },
+ "expert-hourglass": {
+  "s": 5,
+  "why": "Hourglass pinch is clear, frosty neck looks daunting"
+ },
+ "expert-moth-window": {
+  "s": 3,
+  "why": "Moth is hard to see and goals are big"
+ },
+ "expert-mountain-path": {
+  "s": 3,
+  "why": "Path looks like random frost, with huge counts"
+ },
+ "expert-pagoda": {
+  "s": 6,
+  "why": "Three widening roofs read nicely, goals a bit much"
+ },
+ "expert-pillow-fort": {
+  "s": 4,
+  "why": "Box inside a box; fort is not obvious"
+ },
+ "expert-puddle-jump": {
+  "s": 3,
+  "why": "Plain patches with frightening counts of 48"
+ },
+ "expert-sleepy-tortoise": {
+  "s": 6,
+  "why": "Tortoise is recognisable and cute, but many goals"
+ },
+ "expert-snail-shell": {
+  "s": 4,
+  "why": "Spiral looks broken, and three goals confuse"
+ },
+ "expert-snowy-cat": {
+  "s": 9,
+  "why": "Pointy ears and eyes: a cat, instantly lovable"
+ },
+ "expert-split-bamboo": {
+  "s": 3,
+  "why": "Fifty of each is daunting, bamboo hardly shows"
+ },
+ "expert-stepping-stones": {
+  "s": 5,
+  "why": "Clear slanting trail, though not really stones"
+ },
+ "expert-tea-table": {
+  "s": 6,
+  "why": "Table with two legs is plain to see"
+ },
+ "expert-teacups": {
+  "s": 4,
+  "why": "Cups look like letters, not teacups"
+ },
+ "expert-terraces": {
+  "s": 3,
+  "why": "Untidy slope, big numbers, long game"
+ },
+ "expert-three-streams": {
+  "s": 5,
+  "why": "Three clean lines, easy to grasp, little charm"
+ },
+ "frost-chequers": {
+  "s": 5,
+  "why": "Obvious pattern, but looks busy and fiddly"
+ },
+ "frost-icicles": {
+  "s": 7,
+  "why": "Hanging icicles read at once, nice wintry look"
+ },
+ "frost-lantern": {
+  "s": 4,
+  "why": "Cramped board with garnish everywhere, lantern half visible"
+ },
+ "frost-river-stones": {
+  "s": 6,
+  "why": "Four chunky stones, clear and pleasant"
+ },
+ "frost-snail": {
+  "s": 6,
+  "why": "Clean spiral you want to trace with a finger"
+ },
+ "frost-snow-hare": {
+  "s": 9,
+  "why": "Long bunny ears are unmistakable and adorable"
+ },
+ "frost-snowfall": {
+  "s": 6,
+  "why": "Scattered flakes look pretty and feel light"
+ },
+ "frost-snowman": {
+  "s": 9,
+  "why": "Everyone knows a snowman; round and friendly"
+ },
+ "frost-snowy-roof": {
+  "s": 6,
+  "why": "Snowy roof is clear and cosy"
+ },
+ "frost-staircase": {
+  "s": 6,
+  "why": "Diagonal stairs are obvious at a glance"
+ },
+ "frost-teacup": {
+  "s": 7,
+  "why": "Cup with handle is clear, lemon tea is charming"
+ },
+ "frost-tramlines": {
+  "s": 5,
+  "why": "Two rails, instantly clear but plain"
+ },
+ "garden-autumn-basket": {
+  "s": 4,
+  "why": "No picture, three goals, basket not visible"
+ },
+ "garden-bridge": {
+  "s": 3,
+  "why": "Scattered corner patches, bridge is hard to spot"
+ },
+ "garden-first-frost": {
+  "s": 6,
+  "why": "Frosty border is simple and tidy"
+ },
+ "garden-hedge-maze": {
+  "s": 3,
+  "why": "No maze to see, just odd frosty pairs"
+ },
+ "garden-icicles": {
+  "s": 7,
+  "why": "Roof edge with dangling icicles, quick and clear"
+ },
+ "garden-kite": {
+  "s": 7,
+  "why": "Kite with a trailing tail, playful picture"
+ },
+ "garden-narrow-gate": {
+  "s": 5,
+  "why": "Gate shape clear, frost low down feels awkward"
+ },
+ "garden-puddles": {
+  "s": 4,
+  "why": "Messy blotches everywhere, nowhere obvious to start"
+ },
+ "garden-snow-drift": {
+  "s": 5,
+  "why": "Corner drift is clear but looks lopsided and plain"
+ },
+ "garden-snowman": {
+  "s": 8,
+  "why": "Tall proper snowman, big smile, slightly crowded board"
+ },
+ "garden-soft-rain": {
+  "s": 5,
+  "why": "Streaks of rain are gentle, slightly random"
+ },
+ "garden-sunrise": {
+  "s": 5,
+  "why": "Sun and rays get muddled, and it is long"
+ },
+ "garden-topiary": {
+  "s": 6,
+  "why": "Tree-shaped board is fun, goal simple"
+ },
+ "garden-two-lawns": {
+  "s": 5,
+  "why": "Easy split and simple goal, no surprise"
+ },
+ "garden-two-tulips": {
+  "s": 7,
+  "why": "Two pretty tulips, clear enough and sweet"
+ },
+ "gentle-big-diamond": {
+  "s": 4,
+  "why": "Easy, but it hardly looks like a kite"
+ },
+ "gentle-frost-cloud": {
+  "s": 7,
+  "why": "Little cloud, clear and calm, good early level"
+ },
+ "gentle-frost-duck": {
+  "s": 9,
+  "why": "Bath duck is adorable and quick to free"
+ },
+ "gentle-frost-fish": {
+  "s": 10,
+  "why": "Obvious fish, single goal, short; perfect first picture"
+ },
+ "gentle-frost-moon": {
+  "s": 8,
+  "why": "Clean crescent, short and soothing"
+ },
+ "gentle-frost-mushroom": {
+  "s": 9,
+  "why": "Clear mushroom, matches the shiitake, quick win"
+ },
+ "gentle-frost-smile": {
+  "s": 9,
+  "why": "Smiley face says hello; goal needs no words"
+ },
+ "gentle-frost-wheel": {
+  "s": 6,
+  "why": "Wheel reads quite well, quick and friendly"
+ },
+ "gentle-one-lane": {
+  "s": 8,
+  "why": "One lane to clear: the simplest possible lesson"
+ },
+ "gentle-three-shelves": {
+  "s": 7,
+  "why": "Three neat shelves, clear target, quick finish"
+ },
+ "kitchen-cake-stand": {
+  "s": 7,
+  "why": "Three tiers of cake look tempting and clear"
+ },
+ "kitchen-chopsticks": {
+  "s": 3,
+  "why": "Chopsticks get lost among the garnish"
+ },
+ "kitchen-egg-pan": {
+  "s": 5,
+  "why": "Pan with handle is visible, edge looks fiddly"
+ },
+ "kitchen-ladle": {
+  "s": 3,
+  "why": "Odd shape, ladle not seen, lots of empty wood"
+ },
+ "kitchen-lantern": {
+  "s": 6,
+  "why": "Lantern shape and ribs are pretty and clear"
+ },
+ "kitchen-mortar": {
+  "s": 3,
+  "why": "Frost V in a bowl does not explain itself"
+ },
+ "kitchen-noren": {
+  "s": 3,
+  "why": "Curtain unclear, small patches drag on"
+ },
+ "kitchen-rice-paddle": {
+  "s": 5,
+  "why": "Paddle shape visible, rice dab less so"
+ },
+ "kitchen-rice-tub": {
+  "s": 5,
+  "why": "Two hoops are clear, tub is so-so"
+ },
+ "kitchen-serving-tray": {
+  "s": 4,
+  "why": "Broken rim looks untidy and takes long"
+ },
+ "kitchen-sink": {
+  "s": 3,
+  "why": "No tap or sink I could recognise"
+ },
+ "kitchen-soy-bottle": {
+  "s": 7,
+  "why": "Bottle with label is clear and fits sushi"
+ },
+ "kitchen-steam-basket": {
+  "s": 6,
+  "why": "Two rows of buns, simple and quick"
+ },
+ "kitchen-teapot": {
+  "s": 5,
+  "why": "Teapot is fun once spotted, handle looks confusing"
+ },
+ "kitchen-window-herbs": {
+  "s": 6,
+  "why": "Two little pots, small friendly goal"
+ },
+ "original-2": {
+  "s": 6,
+  "why": "Plain board, but collect two colours is crystal clear"
+ },
+ "original-3": {
+  "s": 3,
+  "why": "Just points; nothing to look at or picture"
+ },
+ "original-4": {
+  "s": 5,
+  "why": "Frosty blob in the middle, clear but forgettable"
+ },
+ "original-9": {
+  "s": 2,
+  "why": "Lemons plus points is dull and long"
+ },
+ "sizes-coat-button": {
+  "s": 9,
+  "why": "Tiny button with four holes, clever and charming"
+ },
+ "sizes-egg-timer": {
+  "s": 5,
+  "why": "Timer shape reads, but the neck looks hard"
+ },
+ "sizes-front-steps": {
+  "s": 4,
+  "why": "Steps visible, but small corners look awkward"
+ },
+ "sizes-giraffe": {
+  "s": 7,
+  "why": "Giraffe with spots makes me laugh, neck looks tricky"
+ },
+ "sizes-ladder": {
+  "s": 8,
+  "why": "Three rungs on a tall board, instantly understood"
+ },
+ "sizes-love-letter": {
+  "s": 9,
+  "why": "Envelope flap is clear, small, quick and sweet"
+ },
+ "sizes-low-bridge": {
+  "s": 2,
+  "why": "Two cramped feet and a very long hunt"
+ },
+ "sizes-pinwheel": {
+  "s": 6,
+  "why": "Spinning sails look jolly and tidy"
+ },
+ "sizes-postage-stamp": {
+  "s": 4,
+  "why": "Just a diagonal, no stamp to see"
+ },
+ "sizes-round-trip": {
+  "s": 6,
+  "why": "Clear loop to follow, small friendly board"
+ },
+ "sizes-side-pocket": {
+  "s": 3,
+  "why": "Hidden pocket puzzles me and looks frustrating"
+ },
+ "sizes-slide": {
+  "s": 3,
+  "why": "Slide is not visible, frost sits in awkward corners"
+ },
+ "sizes-two-lifts": {
+  "s": 3,
+  "why": "Lifts unclear, two blocks and scattered gaps"
+ },
+ "sizes-under-the-stairs": {
+  "s": 4,
+  "why": "Steps show, but shape feels lopsided"
+ },
+ "sizes-zigzag": {
+  "s": 2,
+  "why": "Cramped, confusing board with nooks and no picture"
+ },
+ "split-bow-tie": {
+  "s": 6,
+  "why": "Bow tie is fairly clear and jaunty"
+ },
+ "split-butterfly": {
+  "s": 9,
+  "why": "Butterfly shines out, pretty wings and small goal"
+ },
+ "split-corner-to-corner": {
+  "s": 4,
+  "why": "Slanted split is odd, no picture to enjoy"
+ },
+ "split-four-rooms": {
+  "s": 5,
+  "why": "Icy middle is clear, rooms look cluttered"
+ },
+ "split-hourglass": {
+  "s": 5,
+  "why": "Neat hourglass, frost at both ends, plain enough"
+ },
+ "split-lantern-string": {
+  "s": 6,
+  "why": "Three lanterns stacked, pretty but a tight board"
+ },
+ "split-little-table": {
+  "s": 3,
+  "why": "Broken-looking frost, no table, small space"
+ },
+ "split-market-stalls": {
+  "s": 3,
+  "why": "No stalls to see and three things to collect"
+ },
+ "split-overlap": {
+  "s": 2,
+  "why": "Strange offset boards leave me lost"
+ },
+ "split-rope-bridge": {
+  "s": 6,
+  "why": "Bridge between two ledges is easy to see"
+ },
+ "split-skylight": {
+  "s": 5,
+  "why": "Frosty cross is clear, skylights are not"
+ },
+ "split-snail": {
+  "s": 2,
+  "why": "No snail visible, frost stuck in far corners"
+ },
+ "split-tower-and-pond": {
+  "s": 2,
+  "why": "Lopsided board, broken ring, no clear picture"
+ },
+ "split-two-banks": {
+  "s": 4,
+  "why": "Split is clear, frost arrangement is not"
+ },
+ "stories-cat-flap": {
+  "s": 7,
+  "why": "Frozen little door to open, cute and quick"
+ },
+ "stories-chef-snores": {
+  "s": 6,
+  "why": "Zs are funny, but tangled and long"
+ },
+ "stories-chimney-climb": {
+  "s": 6,
+  "why": "Chimney and hearth are clear, tight at the top"
+ },
+ "stories-conga-line": {
+  "s": 3,
+  "why": "No conga line visible, three counts to watch"
+ },
+ "stories-drawbridge": {
+  "s": 5,
+  "why": "Clear icy bridge, simple if a bit plain"
+ },
+ "stories-fork-in-road": {
+  "s": 6,
+  "why": "Big Y is obvious, but it drags on"
+ },
+ "stories-moonlit-path": {
+  "s": 5,
+  "why": "Crescent reads as moon, where is the path?"
+ },
+ "stories-open-door": {
+  "s": 3,
+  "why": "Door not visible, two counts, nothing to picture"
+ },
+ "stories-rare-mushroom": {
+  "s": 9,
+  "why": "Mushroom picture hunting mushrooms; lovely joke"
+ },
+ "stories-tent-for-two": {
+  "s": 6,
+  "why": "Tent shape is cosy, sleepers inside unclear"
+ },
+ "stories-three-little-rooms": {
+  "s": 4,
+  "why": "Rooms are plain boxes, goal is simple"
+ },
+ "stories-tiptoe-past-chef": {
+  "s": 7,
+  "why": "Footprints across the board, sneaky and funny"
+ },
+ "stories-welcome-mat": {
+  "s": 5,
+  "why": "Clear mat of frost, thick and plodding"
+ },
+ "stories-winding-tunnel": {
+  "s": 6,
+  "why": "Winding path is fun to follow"
+ },
+ "water-anchor": {
+  "s": 8,
+  "why": "Anchor is crisp and quick to clear"
+ },
+ "water-bottle-note": {
+  "s": 6,
+  "why": "Note in a bottle is sweet, frost looks blocky"
+ },
+ "water-bubbles": {
+  "s": 5,
+  "why": "Little bubbles are cute, rather scattered"
+ },
+ "water-deep-dive": {
+  "s": 4,
+  "why": "Frost at the bottom, diver story not visible"
+ },
+ "water-duckling": {
+  "s": 8,
+  "why": "Big duckling, clearly cute, quick despite much frost"
+ },
+ "water-jellyfish": {
+  "s": 7,
+  "why": "Dome and dangling legs make a friendly jellyfish"
+ },
+ "water-little-raft": {
+  "s": 6,
+  "why": "Two chunky planks, small board, easy to grasp"
+ },
+ "water-porthole": {
+  "s": 5,
+  "why": "Round window with a waterline, pleasant enough"
+ },
+ "water-ripples": {
+  "s": 3,
+  "why": "Rings look like a messy maze, very long"
+ },
+ "water-rowing-boat": {
+  "s": 7,
+  "why": "Boat shape is clear and cheerful"
+ },
+ "water-sailboat": {
+  "s": 9,
+  "why": "Sailboat is unmistakable, inviting and quick"
+ },
+ "water-scallop": {
+  "s": 7,
+  "why": "Pretty shell fan, big and quick to melt"
+ },
+ "water-stepping-stones": {
+  "s": 5,
+  "why": "Three diagonal stones, clear but edges look cluttered"
+ },
+ "water-tide-in": {
+  "s": 5,
+  "why": "Rising wave is clear enough, plain"
+ },
+ "water-two-koi": {
+  "s": 6,
+  "why": "Two fish are sweet, though small and blocky"
+ },
+ "water-two-ponds": {
+  "s": 3,
+  "why": "Ponds look like stripes, thin and dull"
+ },
+ "water-whale": {
+  "s": 9,
+  "why": "Spouting whale with a tail; I grinned"
+ },
+ "expert-market-aisles": {
+  "s": 3,
+  "why": "Seventy-eight veg and three counts feels daunting; aisles hardly show"
+ },
+ "garden-four-leaf-clover": {
+  "s": 6,
+  "why": "Lucky clover is a sweet idea, notches just about show"
+ },
+ "garden-mole-hills": {
+  "s": 4,
+  "why": "Random holes look messy; the mole story helps a little"
+ },
+ "gentle-hello-carrot": {
+  "s": 8,
+  "why": "One friendly carrot goal, short, everything pops: ideal first level"
+ },
+ "gentle-avocado-first": {
+  "s": 7,
+  "why": "Small cosy board and just avocados; very easy to grasp"
+ },
+ "gentle-two-by-two": {
+  "s": 6,
+  "why": "Two clear goals and small numbers, but a plain board"
+ },
+ "gentle-lemon-and-eggplant": {
+  "s": 7,
+  "why": "Bright yellow and purple are easy for a child to spot"
+ },
+ "gentle-three-queues": {
+  "s": 4,
+  "why": "Hundred-odd veg in ten moves looks scary, though everything counts"
+ },
+ "gentle-doughnut": {
+  "s": 7,
+  "why": "One hole in the middle: a doughnut, funny and simple"
+ },
+ "gentle-round-table": {
+  "s": 6,
+  "why": "Trimmed corners look neat and friendly; two easy goals"
+ },
+ "gentle-doorstep": {
+  "s": 6,
+  "why": "Little doorway is easy to see; two simple goals"
+ },
+ "gentle-window-sill": {
+  "s": 7,
+  "why": "Small low board, one purple goal, over quickly"
+ },
+ "gentle-tall-party": {
+  "s": 6,
+  "why": "Tall board and big tumbles are fun; numbers look large"
+ },
+ "kitchen-three-panels": {
+  "s": 5,
+  "why": "Hanging panels are clear enough; two goals, nothing cute"
+ },
+ "kitchen-bamboo-mat": {
+  "s": 4,
+  "why": "Little holes in rows puzzle me; mat hardly shows"
+ },
+ "original-1": {
+  "s": 8,
+  "why": "Twenty carrots, plain board: clear, kind and hard to fail"
+ },
+ "sizes-bento-for-one": {
+  "s": 8,
+  "why": "Tiny tray and just carrots; cute name, easy start"
+ },
+ "sizes-little-gathering": {
+  "s": 5,
+  "why": "Small board and small counts, but three things to watch"
+ },
+ "sizes-long-lunch": {
+  "s": 4,
+  "why": "Three counts on a plain board; fine, not exciting"
+ },
+ "stories-eggplant-reunion": {
+  "s": 6,
+  "why": "Two families meeting is sweet; one goal, clear wall"
+ },
+ "stories-night-boat-crossing": {
+  "s": 6,
+  "why": "Two banks and a crossing are clear; small counts"
+ },
+ "stories-island-hop": {
+  "s": 5,
+  "why": "Islands and beach make sense, but garnish clutters them"
+ },
+ "stories-all-aboard-raft": {
+  "s": 4,
+  "why": "Raft is hard to see and three goals to juggle"
+ },
+ "water-harbour-gates": {
+  "s": 5,
+  "why": "Two halves are clear, though a harbour is hard to see"
+ },
+ "hand-contest-1": {
+  "s": 6,
+  "why": "One goal, clear target, though empty board says little"
+ },
+ "hand-contest-2": {
+  "s": 7,
+  "why": "Frost both sides makes his melting palm easy to discover"
+ },
+ "hand-contest-3": {
+  "s": 2,
+  "why": "Hidden middle, many gaps and frost everywhere feel confusing"
+ },
+ "hand-stories-teacup": {
+  "s": 9,
+  "why": "A big frosty cup he is reaching for; lovely"
+ },
+ "hand-stories-shelf": {
+  "s": 5,
+  "why": "Two counts and an unexplained hand; shelf is half clear"
+ },
+ "hand-stories-pond": {
+  "s": 7,
+  "why": "Fingers dipping in a pond read nicely; forty-two sounds big"
+ },
+ "hand-stories-curtain": {
+  "s": 6,
+  "why": "Nice to see him pull frost away, but much ice"
+ },
+ "hand-stories-snooze": {
+  "s": 8,
+  "why": "Hand on an alarm clock is funny and quick"
+ },
+ "hand-stories-pillow": {
+  "s": 7,
+  "why": "Cosy pillow under his palm; easy to understand"
+ },
+ "hand-stories-blanket": {
+  "s": 6,
+  "why": "Tucked-in hand is sweet; two jobs are manageable"
+ },
+ "hand-stories-cat": {
+  "s": 7,
+  "why": "Petting a cat is adorable, though its face is blurry"
+ },
+ "hand-stories-doorway": {
+  "s": 5,
+  "why": "Easy matches, but thirty-six twice feels a lot"
+ },
+ "hand-stories-piano": {
+  "s": 8,
+  "why": "Playing frosty piano keys with him is a delight"
+ },
+ "hand-stories-moon": {
+  "s": 8,
+  "why": "Big moon hanging from his hand; pretty and quick"
+ },
+ "hand-stories-tin": {
+  "s": 4,
+  "why": "Three jobs and a hidden tin; much at once"
+ },
+ "hand-stories-lantern": {
+  "s": 4,
+  "why": "Three jobs, gaps and hidden thick frost overwhelm"
+ },
+ "hand-stories-jar": {
+  "s": 5,
+  "why": "Arm stuck in a honey jar is funny, but long"
+ },
+ "hand-stories-globe": {
+  "s": 7,
+  "why": "Snow globe is recognisable, though three jobs"
+ },
+ "hand-stories-mitten": {
+  "s": 6,
+  "why": "Lost mitten is sweet, shape needs a second look"
+ },
+ "hand-tickle-fingertips": {
+  "s": 9,
+  "why": "Two tickles and he is gone; perfect introduction"
+ },
+ "hand-tickle-roll-over": {
+  "s": 8,
+  "why": "He rolls over the frost beside him; rule shows itself"
+ },
+ "hand-tickle-wall-nap": {
+  "s": 7,
+  "why": "Any tickle works, so nobody can get it wrong"
+ },
+ "hand-tickle-one-knuckle": {
+  "s": 7,
+  "why": "Tiny board and peeping fingers are cute"
+ },
+ "hand-tickle-warm-bowl": {
+  "s": 8,
+  "why": "Little frosty bowl under his fingers; quick rewards"
+ },
+ "hand-tickle-keyhole": {
+  "s": 3,
+  "why": "Gaps look messy and the goal feels fiddly"
+ },
+ "hand-tickle-chimney": {
+  "s": 5,
+  "why": "Fingertips only is clear, but seventy-two veg is lots"
+ },
+ "hand-tickle-doughnut": {
+  "s": 3,
+  "why": "Why fingertips do not work will puzzle beginners"
+ },
+ "hand-tickle-lighthouse": {
+  "s": 6,
+  "why": "Tall tower and long arm are fun, slightly intimidating"
+ },
+ "hand-tickle-bunk": {
+  "s": 8,
+  "why": "Tiny board, everything near him, finished quickly"
+ },
+ "hand-tickle-low-loft": {
+  "s": 4,
+  "why": "Cramped low space and a long arm look hard"
+ },
+ "hand-tickle-warm-spot": {
+  "s": 7,
+  "why": "Frost peeps from under him; curious and clear"
+ },
+ "hand-tickle-see-saw": {
+  "s": 5,
+  "why": "Two ponds are fun, but three goals crowd it"
+ },
+ "hand-tickle-long-walk": {
+  "s": 5,
+  "why": "Far frost gives direction, three jobs less so"
+ },
+ "hand-tickle-empty-pillow": {
+  "s": 3,
+  "why": "Gaps and tumbling rule need too much explaining"
+ },
+ "hand-tickle-stairs": {
+  "s": 5,
+  "why": "Stairs are visible, but many gaps look busy"
+ },
+ "hand-wiper-wiper": {
+  "s": 9,
+  "why": "He wipes a frosty window; instantly funny and clear"
+ },
+ "hand-wiper-cold-pillow": {
+  "s": 9,
+  "why": "Two nudges to a cool patch; everyone understands"
+ },
+ "hand-wiper-budge-up": {
+  "s": 6,
+  "why": "Hogging hand is funny, two small counts are fine"
+ },
+ "hand-wiper-wash-dry": {
+  "s": 7,
+  "why": "Sharing the washing up is easy to grasp"
+ },
+ "hand-wiper-dusty-shelf": {
+  "s": 7,
+  "why": "Short hand sweeping a shelf is quick and clear"
+ },
+ "hand-wiper-parking-bay": {
+  "s": 4,
+  "why": "Parking him on gaps is not obvious"
+ },
+ "hand-wiper-ironing": {
+  "s": 3,
+  "why": "Thirty-three moves of repeated rolling is tiring"
+ },
+ "hand-wiper-under-him": {
+  "s": 6,
+  "why": "Hidden frost makes a good question; long answer"
+ },
+ "hand-wiper-tiptoe-line": {
+  "s": 5,
+  "why": "Avoiding his fingertips is subtle for a beginner"
+ },
+ "hand-wiper-snow-angel": {
+  "s": 8,
+  "why": "Hand in snow angel wings is adorable"
+ },
+ "hand-wiper-long-way": {
+  "s": 4,
+  "why": "Long arm and distant frost can feel slow"
+ },
+ "hand-wiper-one-finger": {
+  "s": 9,
+  "why": "Tiny fingers sliding along ice; adorable and clear"
+ },
+ "hand-wiper-last-wall": {
+  "s": 4,
+  "why": "Final wall rule is not visible to newcomers"
+ },
+ "hand-wiper-four-panes": {
+  "s": 5,
+  "why": "Window is visible, though many edges look laborious"
+ },
+ "hand-wiper-patchwork": {
+  "s": 7,
+  "why": "Pretty blanket and friendly lemons, slightly busy"
+ },
+ "hand-wiper-wipe-wave": {
+  "s": 6,
+  "why": "Wipe then goodbye is easy, though frost is thick"
+ },
+ "_notes": [
+  "One goal plus one frosty picture welcomes newcomers best; big double counts with frost feel daunting.",
+  "Use only one from each pair: gentle-frost-smile or animals-smile, frost-snowman or garden-snowman, gentle-frost-duck or water-duckling, gentle-frost-mushroom or stories-rare-mushroom.",
+  "The icicles pair, the spiral snails (frost-snail, expert-snail-shell, animals-snail), the moons, the hourglasses and the stepping stones also repeat.",
+  "Boards with many gaps look cluttered, because garnish hides the shape it should draw.",
+  "Some names promise pictures that cannot be seen, such as conga line, split snail and tap and sink."
+ ]
+}

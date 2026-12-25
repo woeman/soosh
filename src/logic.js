@@ -531,30 +531,9 @@ const Logic = (() => {
     }
   }
 
-  // Levels. mask: '.' cell, ' ' no cell. frost: digits per cell. hand: { x: left column, reach: rows it covers from the top }. Type ids are TYPES' order.
-  const LEVELS = [
-    { n: 5, moves: 18, goal: { collect: { 1: 20 } }, scene: 'intro' },
-    { n: 5, moves: 18, goal: { collect: { 0: 28, 3: 28 } } },
-    { n: 5, moves: 20, goal: { score: 12000 }, tip: 'specials' },
-    { n: 5, moves: 20, goal: { frost: true }, scene: 'restock',
-      frost: ['........', '........', '..1111..', '.111111.', '.111111.', '..1111..', '........', '........'] },
-    { n: 6, moves: 24, goal: { collect: { 2: 18, 5: 18 } },
-      mask: ['........', '........', '........', '...  ...', '...  ...', '........', '........', '........'] },
-    { n: 6, moves: 25, goal: { collect: { 4: 20, 1: 20, 0: 20 } }, scene: 'sleep' },
-    { n: 5, moves: 26, goal: { frost: true },
-      frost: ['11....11', '12....21', '........', '...22...', '...22...', '........', '12....21', '11....11'] },
-    { types: [0, 2, 3, 4, 5, 6], moves: 26, goal: { collect: { 6: 20, 3: 20 } }, scene: 'restock',
-      mask: [' ...... ', '........', '........', '........', '........', '........', '........', ' ...... '] },
-    { n: 6, moves: 22, goal: { score: 13000, collect: { 5: 16 } } },
-    { n: 6, moves: 30, goal: { frost: true }, scene: 'sleep',
-      mask: ['  ....  ', ' ...... ', '........', '........', '........', '........', ' ...... ', '  ....  '],
-      frost: ['  ....  ', ' .1..1. ', '..1111..', '.112211.', '.112211.', '..1111..', ' .1..1. ', '  ....  '] },
-    { n: 6, moves: 30, goal: { collect: { 0: 18, 4: 18 }, frost: true },
-      frost: ['........', '........', '........', '11222211', '11222211', '........', '........', '........'] },
-    { types: [1, 2, 3, 4, 5, 6], moves: 30, goal: { collect: { 1: 22, 3: 22, 6: 22 } }, scene: 'restock', end: true,
-      mask: ['.. .. ..', '........', '........', ' ...... ', ' ...... ', '........', '........', '.. .. ..'] },
-  ];
+  // The levels live in src/levels.js, which levels/pick.mjs writes.
+  const { list: LEVELS, chapters: CHAPTERS } = typeof SOOSH_LEVELS !== 'undefined' ? SOOSH_LEVELS : require('./levels.js');
 
-  return { TYPES, SP, Game, LEVELS, HAND_W, mulberry };
+  return { TYPES, SP, Game, LEVELS, CHAPTERS, HAND_W, mulberry };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;

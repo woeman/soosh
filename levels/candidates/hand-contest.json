@@ -1,0 +1,5 @@
+[
+{"id":"hand-contest-1","name":"Heavy hand","idea":"His hand lies across the middle of the board. Tickle his fingertips to send it back up.","n":5,"goal":{"hand":true},"hand":{"x":3,"reach":3}},
+{"id":"hand-contest-2","name":"Warm palm","idea":"Frost waits on both sides of the hand, and wherever he rolls his palm melts it.","n":5,"goal":{"frost":true,"hand":true},"hand":{"x":3,"reach":4},"frost":[".11..11.",".11..11.",".11..11.",".11..11.","........","........","........","........"]},
+{"id":"hand-contest-3","name":"Arm rest","idea":"Never mind the hand itself: steer it over the frost while you gather carrots.","n":6,"goal":{"frost":true,"collect":{"1":14}},"hand":{"x":3,"reach":5},"mask":["........","........","........","........","........"," ...... ","  ....  ","  ....  "],"frost":["112..211","112..211","112..211","........","........","........","........","........"]}
+]

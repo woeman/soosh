@@ -1,0 +1,909 @@
+{
+ "animals-eyes-shut": {
+  "s": 5,
+  "why": "Lids read once told; the mouth is only a square."
+ },
+ "animals-fox": {
+  "s": 4,
+  "why": "Pointed outline hints at a fox, but the frost is a block."
+ },
+ "animals-ladybird": {
+  "s": 5,
+  "why": "Tidy four spots, but no ladybird outline to carry them."
+ },
+ "animals-moon-star": {
+  "s": 8,
+  "why": "Crescent and plus-shaped star read at once; charming pair."
+ },
+ "animals-octopus": {
+  "s": 4,
+  "why": "Four stripes only; the head does not show without frost."
+ },
+ "animals-panda": {
+  "s": 7,
+  "why": "Ears and eye patches make a sweet, recognisable panda."
+ },
+ "animals-penguin": {
+  "s": 4,
+  "why": "A round blob; nothing says penguin except the name."
+ },
+ "animals-pig": {
+  "s": 9,
+  "why": "Oval snout with two nostrils: funny, simple and instantly clear."
+ },
+ "animals-smile": {
+  "s": 8,
+  "why": "Clean, thick smile and eyes; very friendly but duplicated."
+ },
+ "animals-snail": {
+  "s": 6,
+  "why": "Shell and foot are there, though the curl looks broken."
+ },
+ "animals-snake": {
+  "s": 7,
+  "why": "Bold winding ribbon reads well, though it has no head."
+ },
+ "animals-turtle": {
+  "s": 7,
+  "why": "Domed shell and four corner feet; clear from above."
+ },
+ "animals-wink": {
+  "s": 6,
+  "why": "Cute idea, but open and shut eyes look uneven."
+ },
+ "animals-yawn": {
+  "s": 8,
+  "why": "Garnish mouth ringed in frost is witty and distinct."
+ },
+ "expert-chequered-cloth": {
+  "s": 7,
+  "why": "Five neat patches make a handsome cloth pattern."
+ },
+ "expert-folding-fan": {
+  "s": 8,
+  "why": "Flared fan and narrow handle read nicely; fits the theme."
+ },
+ "expert-garden-wall": {
+  "s": 3,
+  "why": "Just a two-wide stripe; nothing wall-like about it."
+ },
+ "expert-harbour": {
+  "s": 4,
+  "why": "A plain U shape; harbour needs explaining."
+ },
+ "expert-high-low": {
+  "s": 3,
+  "why": "Two plain bands, no picture, forgettable name."
+ },
+ "expert-hourglass": {
+  "s": 7,
+  "why": "Clear pinched outline with frost neatly held at the neck."
+ },
+ "expert-moth-window": {
+  "s": 8,
+  "why": "Graceful wings above and below; a proper little moth."
+ },
+ "expert-mountain-path": {
+  "s": 5,
+  "why": "Zigzag is pleasant but fragmented; mountain is not visible."
+ },
+ "expert-pagoda": {
+  "s": 8,
+  "why": "Three widening roofs stack handsomely; elegant and on theme."
+ },
+ "expert-pillow-fort": {
+  "s": 6,
+  "why": "Lovely name; the picture is only nested boxes."
+ },
+ "expert-puddle-jump": {
+  "s": 4,
+  "why": "Three plain blocks; good name, weak picture."
+ },
+ "expert-sleepy-tortoise": {
+  "s": 7,
+  "why": "Rounded shell and stubby feet; sweet, close to the turtle."
+ },
+ "expert-snail-shell": {
+  "s": 6,
+  "why": "Spiral partly reads, but the middle is muddled."
+ },
+ "expert-snowy-cat": {
+  "s": 10,
+  "why": "Pointed ears and bare eyes: a cat at first glance."
+ },
+ "expert-split-bamboo": {
+  "s": 3,
+  "why": "Two frosty blocks and a gap; no bamboo here."
+ },
+ "expert-stepping-stones": {
+  "s": 4,
+  "why": "Reads as a thick diagonal smear, not separate stones."
+ },
+ "expert-tea-table": {
+  "s": 7,
+  "why": "Tabletop and two legs are plain and unmistakable."
+ },
+ "expert-teacups": {
+  "s": 4,
+  "why": "Cups look like two U shapes above a bar."
+ },
+ "expert-terraces": {
+  "s": 4,
+  "why": "Stepped line is muddled; terraces hardly show."
+ },
+ "expert-three-streams": {
+  "s": 3,
+  "why": "Three upright stripes; dull to look at."
+ },
+ "frost-chequers": {
+  "s": 7,
+  "why": "Crisp chequer pattern, pretty and exactly as named."
+ },
+ "frost-icicles": {
+  "s": 7,
+  "why": "Uneven hanging columns read as icicles; simple and wintry."
+ },
+ "frost-lantern": {
+  "s": 6,
+  "why": "Good rounded lantern outline, but the garnish is busy."
+ },
+ "frost-river-stones": {
+  "s": 6,
+  "why": "Four separate thick stones zigzag; the best stepping stones."
+ },
+ "frost-snail": {
+  "s": 7,
+  "why": "Bold clean spiral, though it says maze before snail."
+ },
+ "frost-snow-hare": {
+  "s": 9,
+  "why": "Two tall ears and a round face; adorable and clear."
+ },
+ "frost-snowfall": {
+  "s": 7,
+  "why": "Scattered single flakes feel light and truly snowy."
+ },
+ "frost-snowman": {
+  "s": 8,
+  "why": "Round head and tummy read well; lacks the tall charm."
+ },
+ "frost-snowy-roof": {
+  "s": 6,
+  "why": "Sloping roof shows, though it could be a hat."
+ },
+ "frost-staircase": {
+  "s": 7,
+  "why": "Clean climbing diagonal; clear stairs and a plain name."
+ },
+ "frost-teacup": {
+  "s": 9,
+  "why": "Cup and looped handle are unmistakable; witty lemony name."
+ },
+ "frost-tramlines": {
+  "s": 5,
+  "why": "Two rails, exactly as named, but very plain."
+ },
+ "garden-autumn-basket": {
+  "s": 4,
+  "why": "Outline does not read as a basket; colours are pleasant."
+ },
+ "garden-bridge": {
+  "s": 4,
+  "why": "Scattered corners and a small block; confusing picture."
+ },
+ "garden-first-frost": {
+  "s": 7,
+  "why": "Neat frosty border and a lovely gentle name."
+ },
+ "garden-hedge-maze": {
+  "s": 3,
+  "why": "Too few hedges; looks like stray blocks, not a maze."
+ },
+ "garden-icicles": {
+  "s": 6,
+  "why": "Shed roof with drips reads, but icicles are too thin."
+ },
+ "garden-kite": {
+  "s": 8,
+  "why": "Diamond with trailing tail; lively, off-centre and clear."
+ },
+ "garden-narrow-gate": {
+  "s": 4,
+  "why": "Pinched board is fine; frost adds no picture."
+ },
+ "garden-puddles": {
+  "s": 4,
+  "why": "Scattered lumps look messy rather than like puddles."
+ },
+ "garden-snow-drift": {
+  "s": 7,
+  "why": "Sloping drift deepens into the corner; natural and pretty."
+ },
+ "garden-snowman": {
+  "s": 9,
+  "why": "Tall plump snowman with good proportions; the better snowman."
+ },
+ "garden-soft-rain": {
+  "s": 6,
+  "why": "Staggered streaks suggest rain; gentle name."
+ },
+ "garden-sunrise": {
+  "s": 7,
+  "why": "Half sun with rays mostly reads; cheerful."
+ },
+ "garden-topiary": {
+  "s": 5,
+  "why": "Tree outline shows, but heavy garnish clutters it."
+ },
+ "garden-two-lawns": {
+  "s": 3,
+  "why": "A split board with no picture; bland to look at."
+ },
+ "garden-two-tulips": {
+  "s": 9,
+  "why": "Twin cups on stems; pretty, balanced and quickly read."
+ },
+ "gentle-big-diamond": {
+  "s": 3,
+  "why": "A hexagon rather than a kite; no frost, no charm."
+ },
+ "gentle-frost-cloud": {
+  "s": 7,
+  "why": "Puffy top and flat base make a tidy cloud."
+ },
+ "gentle-frost-duck": {
+  "s": 9,
+  "why": "Beak, neck and upturned tail: a perfect bath duck."
+ },
+ "gentle-frost-fish": {
+  "s": 9,
+  "why": "Round body and forked tail; instantly a fish."
+ },
+ "gentle-frost-moon": {
+  "s": 8,
+  "why": "Handsome full crescent; soft name and clean curve."
+ },
+ "gentle-frost-mushroom": {
+  "s": 7,
+  "why": "Good wide cap and stalk; name is a bit obscure."
+ },
+ "gentle-frost-smile": {
+  "s": 9,
+  "why": "Clear eyes and big curved smile; warm, natural name."
+ },
+ "gentle-frost-wheel": {
+  "s": 6,
+  "why": "Rim and hub show, though spokes are muddled."
+ },
+ "gentle-one-lane": {
+  "s": 3,
+  "why": "One stripe across the board; no picture at all."
+ },
+ "gentle-three-shelves": {
+  "s": 5,
+  "why": "Three tidy shelves; clear but plain."
+ },
+ "kitchen-cake-stand": {
+  "s": 6,
+  "why": "Tiers read well; \"Sweet stand\" is an awkward name."
+ },
+ "kitchen-chopsticks": {
+  "s": 7,
+  "why": "Two slanting gap lines read as chopsticks; clever and unusual."
+ },
+ "kitchen-egg-pan": {
+  "s": 7,
+  "why": "Rim and side handle make a clear little pan."
+ },
+ "kitchen-ladle": {
+  "s": 6,
+  "why": "Scoop and handle visible, though half the board is garnish."
+ },
+ "kitchen-lantern": {
+  "s": 7,
+  "why": "Nicely tapered lantern with three even ribs."
+ },
+ "kitchen-mortar": {
+  "s": 4,
+  "why": "V ridges and bowl do not explain each other."
+ },
+ "kitchen-noren": {
+  "s": 5,
+  "why": "Slit curtain is a nice idea; crest looks like blocks."
+ },
+ "kitchen-rice-paddle": {
+  "s": 8,
+  "why": "Wide paddle, slim handle and a rice dab; delightful."
+ },
+ "kitchen-rice-tub": {
+  "s": 6,
+  "why": "Handles and hoops are there; needs the name to land."
+ },
+ "kitchen-serving-tray": {
+  "s": 5,
+  "why": "Rounded rim reads as a tray; odd handles spoil it."
+ },
+ "kitchen-sink": {
+  "s": 3,
+  "why": "The tap is lost and the sink is a block."
+ },
+ "kitchen-soy-bottle": {
+  "s": 8,
+  "why": "Neck, shoulders and label: a handsome bottle outline."
+ },
+ "kitchen-steam-basket": {
+  "s": 4,
+  "why": "Tiny notches and two bars; baskets hardly show."
+ },
+ "kitchen-teapot": {
+  "s": 7,
+  "why": "Spout, belly and looped handle emerge; charming but cluttered."
+ },
+ "kitchen-window-herbs": {
+  "s": 4,
+  "why": "Two small blocks; hooks and window do not read."
+ },
+ "original-2": {
+  "s": 2,
+  "why": "Plain board, no picture, purely descriptive name."
+ },
+ "original-3": {
+  "s": 1,
+  "why": "Plain board with a name that sounds like an instruction."
+ },
+ "original-4": {
+  "s": 3,
+  "why": "Rounded frost blob; the name has no picture behind it."
+ },
+ "original-9": {
+  "s": 1,
+  "why": "Plain board and the flattest name in the set."
+ },
+ "sizes-coat-button": {
+  "s": 9,
+  "why": "Round button, four holes: tiny, perfect and original."
+ },
+ "sizes-egg-timer": {
+  "s": 7,
+  "why": "Slim waist and settled sand tell the story well."
+ },
+ "sizes-front-steps": {
+  "s": 6,
+  "why": "Three clear steps, though the garnish fills much space."
+ },
+ "sizes-giraffe": {
+  "s": 8,
+  "why": "Long neck, broad body and spots; funny and original."
+ },
+ "sizes-ladder": {
+  "s": 6,
+  "why": "Three even rungs on a tall board; clear, a little plain."
+ },
+ "sizes-love-letter": {
+  "s": 9,
+  "why": "Envelope flap on a letter-shaped board; tender and clever."
+ },
+ "sizes-low-bridge": {
+  "s": 6,
+  "why": "Deck and two feet make a clear, simple bridge."
+ },
+ "sizes-pinwheel": {
+  "s": 7,
+  "why": "Four sails spin neatly; bright, balanced composition."
+ },
+ "sizes-postage-stamp": {
+  "s": 3,
+  "why": "A diagonal band; nothing suggests a stamp."
+ },
+ "sizes-round-trip": {
+  "s": 5,
+  "why": "Plain oval track; pleasant name, ordinary picture."
+ },
+ "sizes-side-pocket": {
+  "s": 3,
+  "why": "A room with a stray block; not a pocket."
+ },
+ "sizes-slide": {
+  "s": 4,
+  "why": "Slanted board and two blocks; slide is hard to see."
+ },
+ "sizes-two-lifts": {
+  "s": 3,
+  "why": "Two square blocks; the lifts exist only in words."
+ },
+ "sizes-under-the-stairs": {
+  "s": 5,
+  "why": "Stepped floor reads as stairs; frost adds little."
+ },
+ "sizes-zigzag": {
+  "s": 3,
+  "why": "Notched tower looks patchy; zigzag is weak."
+ },
+ "split-bow-tie": {
+  "s": 5,
+  "why": "Loops too square and the pinch too shallow."
+ },
+ "split-butterfly": {
+  "s": 8,
+  "why": "Paired wings with a gap between; clear and pretty."
+ },
+ "split-corner-to-corner": {
+  "s": 5,
+  "why": "Neat slanting split; graphic but not a picture."
+ },
+ "split-four-rooms": {
+  "s": 4,
+  "why": "Tidy symmetry, but only a central blob shows."
+ },
+ "split-hourglass": {
+  "s": 6,
+  "why": "Good waisted outline; frost bands are plain."
+ },
+ "split-lantern-string": {
+  "s": 5,
+  "why": "Tall lumpy column; separate lanterns do not quite show."
+ },
+ "split-little-table": {
+  "s": 3,
+  "why": "A broken ring on the side; no table visible."
+ },
+ "split-market-stalls": {
+  "s": 2,
+  "why": "Two plain halves; nothing says market."
+ },
+ "split-overlap": {
+  "s": 3,
+  "why": "Offset blocks and scattered garnish; trays do not read."
+ },
+ "split-rope-bridge": {
+  "s": 7,
+  "why": "Two ledges and a slim crossing; clear and dramatic."
+ },
+ "split-skylight": {
+  "s": 4,
+  "why": "Lone garnishes do not look like windows."
+ },
+ "split-snail": {
+  "s": 2,
+  "why": "Neither curl nor shell is visible; misleading name."
+ },
+ "split-tower-and-pond": {
+  "s": 4,
+  "why": "Tower and ringed pond present, but lopsided and busy."
+ },
+ "split-two-banks": {
+  "s": 6,
+  "why": "Garnish stream between banks is clear and pretty."
+ },
+ "stories-cat-flap": {
+  "s": 6,
+  "why": "Framed little door is clear; cute, funny name."
+ },
+ "stories-chef-snores": {
+  "s": 8,
+  "why": "Big and small Z tell the joke instantly."
+ },
+ "stories-chimney-climb": {
+  "s": 7,
+  "why": "Chimney rising from a hearth reads well; good story."
+ },
+ "stories-conga-line": {
+  "s": 4,
+  "why": "Fun name, but the zigzag board shows no dancers."
+ },
+ "stories-drawbridge": {
+  "s": 7,
+  "why": "Two towers joined by a span; clear and sturdy."
+ },
+ "stories-fork-in-road": {
+  "s": 8,
+  "why": "Bold Y shape reads immediately; natural name."
+ },
+ "stories-moonlit-path": {
+  "s": 5,
+  "why": "Handsome crescent, but the name promises a path."
+ },
+ "stories-open-door": {
+  "s": 3,
+  "why": "A small bump on one side; doorway is not evident."
+ },
+ "stories-rare-mushroom": {
+  "s": 9,
+  "why": "Big domed cap and stalk, perfect name, lovely joke."
+ },
+ "stories-tent-for-two": {
+  "s": 8,
+  "why": "Peaked tent with a door flap; cosy and clear."
+ },
+ "stories-three-little-rooms": {
+  "s": 5,
+  "why": "Three floors and stairwells are visible; plain but sweet name."
+ },
+ "stories-tiptoe-past-chef": {
+  "s": 6,
+  "why": "Charming story; footprints look like loose blocks."
+ },
+ "stories-welcome-mat": {
+  "s": 6,
+  "why": "Doorway and mat make sense together; warm name."
+ },
+ "stories-winding-tunnel": {
+  "s": 6,
+  "why": "Clear bending path, less handsome than the snake."
+ },
+ "water-anchor": {
+  "s": 10,
+  "why": "Ring, crossbar and curved arms: the strongest silhouette here."
+ },
+ "water-bottle-note": {
+  "s": 7,
+  "why": "Slim neck and note inside; good story, chunky outline."
+ },
+ "water-bubbles": {
+  "s": 4,
+  "why": "Small squares scattered on a slope; weak bubbles."
+ },
+ "water-deep-dive": {
+  "s": 4,
+  "why": "Frosty floor is plain; the dive is not visible."
+ },
+ "water-duckling": {
+  "s": 8,
+  "why": "Good head, beak and body; second to the bath duck."
+ },
+ "water-jellyfish": {
+  "s": 8,
+  "why": "Round dome and three trailing tentacles; graceful."
+ },
+ "water-little-raft": {
+  "s": 4,
+  "why": "Two thick bars; planks but hardly a raft."
+ },
+ "water-porthole": {
+  "s": 7,
+  "why": "Round window with a frosty horizon; simple and elegant."
+ },
+ "water-ripples": {
+  "s": 7,
+  "why": "Ring round a deep centre reads as a ripple."
+ },
+ "water-rowing-boat": {
+  "s": 6,
+  "why": "Hull shape shows, though it looks like a bowl."
+ },
+ "water-sailboat": {
+  "s": 9,
+  "why": "Tall sail over a broad hull; crisp and jolly."
+ },
+ "water-scallop": {
+  "s": 7,
+  "why": "Handsome fan shell; ribs are hard to make out."
+ },
+ "water-stepping-stones": {
+  "s": 5,
+  "why": "Three clear stones, but the third version of this idea."
+ },
+ "water-tide-in": {
+  "s": 6,
+  "why": "Sloping waterline is natural but quiet."
+ },
+ "water-two-koi": {
+  "s": 7,
+  "why": "Two small opposite fish; sweet and well balanced."
+ },
+ "water-two-ponds": {
+  "s": 3,
+  "why": "Two thin bars look nothing like ponds."
+ },
+ "water-whale": {
+  "s": 9,
+  "why": "Big body, raised tail and spout; full of character."
+ },
+ "expert-market-aisles": {
+  "s": 3,
+  "why": "Two scattered gaps look accidental; no market to see."
+ },
+ "garden-four-leaf-clover": {
+  "s": 6,
+  "why": "Notched outline suggests a clover once named; lovely title."
+ },
+ "garden-mole-hills": {
+  "s": 4,
+  "why": "Mole story is charming, but the gaps look like random holes."
+ },
+ "gentle-hello-carrot": {
+  "s": 3,
+  "why": "Plain board; the cheerful name is the only charm."
+ },
+ "gentle-avocado-first": {
+  "s": 3,
+  "why": "Plain square, no picture; name is mildly cute."
+ },
+ "gentle-two-by-two": {
+  "s": 2,
+  "why": "Plain board with a counting name; nothing to look at."
+ },
+ "gentle-lemon-and-eggplant": {
+  "s": 3,
+  "why": "Good colour pairing, but a plain board and plain name."
+ },
+ "gentle-three-queues": {
+  "s": 2,
+  "why": "Plain board; no queues visible anywhere."
+ },
+ "gentle-doughnut": {
+  "s": 6,
+  "why": "Single central hole gives a simple, witty doughnut."
+ },
+ "gentle-round-table": {
+  "s": 4,
+  "why": "Only the corners go; tidy, but hardly round."
+ },
+ "gentle-doorstep": {
+  "s": 5,
+  "why": "Small arch at the foot is neat but modest."
+ },
+ "gentle-window-sill": {
+  "s": 3,
+  "why": "Plain low rectangle; the name is nicer than the picture."
+ },
+ "gentle-tall-party": {
+  "s": 3,
+  "why": "Tall plain rectangle; cheerful name, no picture."
+ },
+ "kitchen-three-panels": {
+  "s": 5,
+  "why": "Rail and three panels show, but garnish muddies the curtain."
+ },
+ "kitchen-bamboo-mat": {
+  "s": 5,
+  "why": "Regular stitches are orderly, though a bamboo mat needs explaining."
+ },
+ "original-1": {
+  "s": 2,
+  "why": "Plain board with no picture; name is pleasant."
+ },
+ "sizes-bento-for-one": {
+  "s": 4,
+  "why": "Neat little square and charming name, but no picture."
+ },
+ "sizes-little-gathering": {
+  "s": 3,
+  "why": "Plain small board; friendly name, nothing drawn."
+ },
+ "sizes-long-lunch": {
+  "s": 3,
+  "why": "Low plain rectangle; soft name, no picture."
+ },
+ "stories-eggplant-reunion": {
+  "s": 5,
+  "why": "Clear H shape; tender name, though garnish crowds the wall."
+ },
+ "stories-night-boat-crossing": {
+  "s": 6,
+  "why": "Two banks and a narrow ford read clearly and balance well."
+ },
+ "stories-island-hop": {
+  "s": 5,
+  "why": "Islands and beach are there, half buried in garnish."
+ },
+ "stories-all-aboard-raft": {
+  "s": 4,
+  "why": "Notched block hardly suggests a raft; sweet name."
+ },
+ "water-harbour-gates": {
+  "s": 5,
+  "why": "Symmetrical and tidy, but more a window than a harbour."
+ },
+ "hand-contest-1": {
+  "s": 3,
+  "why": "Only a hand on a plain board; name fits"
+ },
+ "hand-contest-2": {
+  "s": 5,
+  "why": "Two tidy frosty banks, no real picture"
+ },
+ "hand-contest-3": {
+  "s": 3,
+  "why": "Garnish and frost jumble; armrest does not show"
+ },
+ "hand-stories-teacup": {
+  "s": 9,
+  "why": "Cup, handle and reaching hand tell one sweet story"
+ },
+ "hand-stories-shelf": {
+  "s": 4,
+  "why": "Garnish line suggests a plank, only just"
+ },
+ "hand-stories-pond": {
+  "s": 7,
+  "why": "Arm over the bank, ragged pond below; charming"
+ },
+ "hand-stories-curtain": {
+  "s": 6,
+  "why": "Solid icy half suggests a curtain; tidy and simple"
+ },
+ "hand-stories-snooze": {
+  "s": 7,
+  "why": "Rounded clock under a sleepy hand; excellent name"
+ },
+ "hand-stories-pillow": {
+  "s": 6,
+  "why": "Plump square pillow, simple but well suited"
+ },
+ "hand-stories-blanket": {
+  "s": 6,
+  "why": "Blanket band across the wrist reads once named"
+ },
+ "hand-stories-cat": {
+  "s": 6,
+  "why": "Ears and head show faintly; lovely name helps"
+ },
+ "hand-stories-doorway": {
+  "s": 4,
+  "why": "Small gap cluster is no wall; doorway is weak"
+ },
+ "hand-stories-piano": {
+  "s": 8,
+  "why": "Evenly spaced keys under a playing hand; delightful"
+ },
+ "hand-stories-moon": {
+  "s": 9,
+  "why": "Bold crescent hangs from his fingers; handsome picture"
+ },
+ "hand-stories-tin": {
+  "s": 5,
+  "why": "Narrow neck half reads; arm inside is funny"
+ },
+ "hand-stories-lantern": {
+  "s": 6,
+  "why": "Tapered lantern with bright heart, somewhat cluttered"
+ },
+ "hand-stories-jar": {
+  "s": 6,
+  "why": "Tall narrow board and deep arm sell the jar"
+ },
+ "hand-stories-globe": {
+  "s": 8,
+  "why": "Round globe with snow drift; clear and pretty"
+ },
+ "hand-stories-mitten": {
+  "s": 7,
+  "why": "Thumb and mitten emerge beside a bare hand; sweet"
+ },
+ "hand-tickle-fingertips": {
+  "s": 3,
+  "why": "Plain board; short hand and honest name"
+ },
+ "hand-tickle-roll-over": {
+  "s": 5,
+  "why": "Neat frosty shelf beside him, nothing more"
+ },
+ "hand-tickle-wall-nap": {
+  "s": 4,
+  "why": "Snug against the wall; cute name, plain board"
+ },
+ "hand-tickle-one-knuckle": {
+  "s": 6,
+  "why": "Peeping fingers on a small board are quietly funny"
+ },
+ "hand-tickle-warm-bowl": {
+  "s": 7,
+  "why": "Rounded bowl beneath dipping fingers reads clearly"
+ },
+ "hand-tickle-keyhole": {
+  "s": 4,
+  "why": "Narrow waist hides among garnish; not quite a keyhole"
+ },
+ "hand-tickle-chimney": {
+  "s": 5,
+  "why": "Flue gaps frame the arm, garnish muddies it"
+ },
+ "hand-tickle-doughnut": {
+  "s": 3,
+  "why": "Two-cell hole makes no doughnut; name overpromises"
+ },
+ "hand-tickle-lighthouse": {
+  "s": 5,
+  "why": "Tall board suggests a tower, but no light"
+ },
+ "hand-tickle-bunk": {
+  "s": 4,
+  "why": "Small square and dangling hand; bunk is only implied"
+ },
+ "hand-tickle-low-loft": {
+  "s": 4,
+  "why": "Low wide attic suits the name, otherwise plain"
+ },
+ "hand-tickle-warm-spot": {
+  "s": 5,
+  "why": "Hidden frosty column is witty more than pretty"
+ },
+ "hand-tickle-see-saw": {
+  "s": 4,
+  "why": "Two small patches and stray gaps; no see-saw"
+ },
+ "hand-tickle-long-walk": {
+  "s": 4,
+  "why": "Small far patch, amusing journey, no picture"
+ },
+ "hand-tickle-empty-pillow": {
+  "s": 3,
+  "why": "Garnish corner looks cluttered, not like a pillow"
+ },
+ "hand-tickle-stairs": {
+  "s": 5,
+  "why": "Staircase is real, though garnish competes with it"
+ },
+ "hand-wiper-wiper": {
+  "s": 8,
+  "why": "Clean pane beside him; joke and name match perfectly"
+ },
+ "hand-wiper-cold-pillow": {
+  "s": 6,
+  "why": "One neat cold patch; the joke is relatable"
+ },
+ "hand-wiper-budge-up": {
+  "s": 4,
+  "why": "Small board, big arm; amusing but bare"
+ },
+ "hand-wiper-wash-dry": {
+  "s": 5,
+  "why": "Two opposite patches explain the chore, not a picture"
+ },
+ "hand-wiper-dusty-shelf": {
+  "s": 6,
+  "why": "Low shelf and frosty top row suit the name"
+ },
+ "hand-wiper-parking-bay": {
+  "s": 3,
+  "why": "Loose garnish, no visible parking bay"
+ },
+ "hand-wiper-ironing": {
+  "s": 4,
+  "why": "Four creases look like stray little blocks"
+ },
+ "hand-wiper-under-him": {
+  "s": 5,
+  "why": "Funny question, but the frost is mostly concealed"
+ },
+ "hand-wiper-tiptoe-line": {
+  "s": 5,
+  "why": "Neat band level with his fingers, but plain"
+ },
+ "hand-wiper-snow-angel": {
+  "s": 8,
+  "why": "Balanced wings around him; pretty, slightly abstract"
+ },
+ "hand-wiper-long-way": {
+  "s": 3,
+  "why": "Far block of frost; no cupboard to see"
+ },
+ "hand-wiper-one-finger": {
+  "s": 8,
+  "why": "Little fingers on an icy ledge; elegant and funny"
+ },
+ "hand-wiper-last-wall": {
+  "s": 5,
+  "why": "Two frosty walls look balanced but plain"
+ },
+ "hand-wiper-four-panes": {
+  "s": 6,
+  "why": "Four panes nearly read; missing cross weakens it"
+ },
+ "hand-wiper-patchwork": {
+  "s": 8,
+  "why": "Chequered blanket is handsome and rightly named"
+ },
+ "hand-wiper-wipe-wave": {
+  "s": 4,
+  "why": "Same plain corner block, though the name charms"
+ },
+ "_notes": [
+  "Single bold silhouettes on a clean board read best; mask pictures often drown in garnish.",
+  "Pick one each: Good morning over Little smile, Bath duck over Duckling, tall garden Snowman over frost Snowman, Snowy cat over other round faces.",
+  "Pick one each of the stepping stones (frost-river-stones), turtles, icicles, paper lanterns, hourglasses and puddles.",
+  "Of four snails keep frost-snail; split-snail does not read. Shy mushroom beats Cold cap; Sleepy moon beats Moonlit path.",
+  "Plain stripes, blocks and the original boards have no picture, so their names do all the work."
+ ]
+}

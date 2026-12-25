@@ -61,10 +61,17 @@ h2 { margin: 0; font-size: 28px; font-weight: 700; }
 .titleCard .small { background: rgba(255, 246, 230, .95); }
 .keys { margin: 0; color: rgba(255, 246, 230, .7); font-size: 13px; }
 .note { margin: 0; font-size: 14px; opacity: .75; }
-#levelGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+#levelGrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px 10px; max-height: min(100vh - 210px, 560px); overflow-y: auto; overscroll-behavior: contain; padding: 8px 8px 10px; margin: 0 -8px; }
+#levelGrid h3 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 17px; font-weight: 600; }
 .lvl { aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f6dcae, #c98f4f); box-shadow: var(--shadow); font-size: 22px; font-weight: 700; display: grid; place-items: center; align-content: center; line-height: 1; position: relative; }
-.lvl small { display: block; font-size: 11px; color: #f2a700; letter-spacing: 1px; height: 12px; }
-.lvl canvas { position: absolute; width: 26px; height: 26px; right: -4px; top: -6px; }
+.lvl.next { box-shadow: 0 0 0 4px #f2563f, var(--shadow); }
+#levels h2 small, #levelGrid h3 small { font-size: .72em; font-weight: 600; color: #8a4b00; margin-left: 6px; white-space: nowrap; }
+.lvl small { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); background: #4a2410; border-radius: 9px; padding: 2px 5px 3px; font-size: 11px; line-height: 1; letter-spacing: 1px; color: #94694c; white-space: nowrap; }
+.lvl small b { color: #ffd54a; }
+@media (max-width: 350px) { .lvl { font-size: 17px; padding-bottom: 6px; } .lvl small { font-size: 9px; } }
+.lvl .goals { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); display: flex; }
+.lvl canvas { width: 22px; height: 22px; margin: 0 -1px; }
+.lvl canvas.ice { width: 16px; height: 16px; margin: 3px 1px 0; }
 .toggle { display: flex; gap: 10px; align-items: center; justify-content: center; font-size: 18px; min-height: 40px; }
 .toggle input { width: 22px; height: 22px; accent-color: #f2563f; }
 .slot { display: flex; gap: 8px; align-items: center; background: #fff; border-radius: 14px; padding: 6px 8px; font-size: 15px; text-align: left; }
@@ -146,7 +153,7 @@ h1 { white-space: nowrap; }
 /* a phone on its side: cards must fit in about 340 px */
 @media (min-aspect-ratio: 115/100) and (max-height: 520px) {
   .screen { padding: 8px 20px; }
-  #cardBody { gap: 6px !important; } #cardBody .big { min-height: 46px; } #cardBody .small { min-height: 38px; } #cardBody .tipRow canvas { zoom: .8; } #cardBody .cardChef { width: 96px; height: 96px; }
+  #cardBody { gap: 6px !important; } #cardBody .big { min-height: 46px; } #cardBody .small { min-height: 38px; } #cardBody .tipRow canvas { zoom: .8; } #cardBody .cardChef { width: 96px; height: 96px; } #cardBody .cardGoals canvas { width: 48px; height: 48px; } #cardBody .cardGoals span { line-height: 1.1; } #cardBody .tipRow canvas { height: 44px; }
 }
 
 /* saying things plainly */
@@ -178,8 +185,7 @@ details { display: grid; gap: 8px; } summary { cursor: pointer; font-weight: 600
 .helper { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center; text-align: left; } .helper > div { display: grid; justify-items: center; gap: 4px; } .helper .say { font-size: 15px; line-height: 1.25; }
 .tipRow canvas { max-width: 60%; }
 /* stars won, and levels left half way, on the level buttons */
-.lvl small { background: #3b2418; color: #ffd04a; border-radius: 8px; padding: 1px 5px; height: auto; margin-top: 2px; } .lvl small:empty { display: none; }
-.lvl.going::after { content: '…'; position: absolute; left: -3px; top: -5px; width: 22px; height: 22px; border-radius: 50%; background: #f2563f; color: #fff; font-size: 16px; line-height: 14px; text-align: center; }
+.lvl.going::after { content: '…'; position: absolute; left: -7px; top: 36%; width: 22px; height: 22px; border-radius: 50%; background: #f2563f; color: #fff; font-size: 16px; line-height: 14px; text-align: center; }
 @media (pointer: coarse) { .keys { display: none; } }
 @media (max-height: 700px) { #cardBody { gap: 8px; padding-top: 16px; } #cardBody > div { gap: 8px !important; } }
 /* on its side, How to play lays the three helpers next to each other */
