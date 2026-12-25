@@ -435,7 +435,7 @@
     try {
       await window.Scenes.play(name, {
         W: game.W, H: game.H, cs, pad, rect: { x: bx0, y: by0, w: bw, h: bh }, board: surf.canvas, frost: game.frost.slice(), active: game.active.slice(),
-        pieces, pieceTex: (t, s, mood) => Art.pieceCanvas(t, s, mood, 128), auto: watching, ...extra,
+        pieces, pieceTex: (t, s, mood) => Art.pieceCanvas(t, s, mood, 256), auto: watching, ...extra,
       });
     } catch (e) { console.warn('scene failed', e); }
     $('#skip').hidden = true;
@@ -695,6 +695,7 @@
     const target = sp.t >= 0 ? goalTarget(sp.t) : null;
     if (target) pendingGoal[sp.t]++;
     const side = sp.x < game.W / 2 ? -1 : 1;
+    Produce.flare(px, py, cs * 1.3);
     escapers.push({ t: sp.t, s: sp.s, x: px, y: py, x0: px, y0: py, life: 0, seed: sp.seed, target, side, own: reduced ? null : Cast.escape(sp.t), move: moveN, done: false, trail: 0, pace: 0.9 + Math.random() * 0.2 });
     burst(px, py, 'spark', 5); burst(px, py, 'drop', 5, TYPE_COL[sp.t] || '#8a5a34');
     if (Math.random() < 0.35) particles.push({ kind: 'heart', x: px, y: py - cs * 0.3, vx: (Math.random() - 0.5) * cs, vy: -cs * 1.6, life: 0, max: 0.9, rot: 0, vr: 0, size: cs * 0.16 });
@@ -1085,7 +1086,7 @@
     if (!kitchen() || !game) return;
     titleLive = true; layout();
     const pieces = [...sprites.values()].map(s => ({ x: s.x, y: s.ty, t: Math.max(0, s.t), s: 0 }));
-    window.Scenes.live({ ...liveView(), title: true, still: false, board: { W: game.W, H: game.H, cs, pad, rect: { x: bx0, y: by0, w: bw, h: bh }, board: surf.canvas, frost: [], active: game.active.slice(), pieces, pieceTex: (t, s, mood) => Art.pieceCanvas(t, s, mood, 128) } });
+    window.Scenes.live({ ...liveView(), title: true, still: false, board: { W: game.W, H: game.H, cs, pad, rect: { x: bx0, y: by0, w: bw, h: bh }, board: surf.canvas, frost: [], active: game.active.slice(), pieces, pieceTex: (t, s, mood) => Art.pieceCanvas(t, s, mood, 256) } });
   }
   // until the kitchen has loaded, the title screen plays a slow demo behind itself
   function demoTick() {
@@ -1163,6 +1164,7 @@
     coachHand = null;
     ctx.restore();
     drawParticles(dt);
+    Produce.shine(ctx, dt);
     drawPopups(dt);
   }
   // The sleeping hand: breathing slowly, sleeve running up past the edge of the board towards the chef.
@@ -1346,6 +1348,7 @@
           const g = ctx.createLinearGradient(-dir * cs * 2, 0, 0, 0); g.addColorStop(0, 'rgba(255,250,200,0)'); g.addColorStop(1, 'rgba(255,250,200,0.75)');
           ctx.fillStyle = g; ctx.fillRect(dir > 0 ? -cs * 2 : 0, -cs * 0.3, cs * 2, cs * 0.6);
           // rolling bamboo mat
+          if (Produce.on) { ctx.rotate(Math.PI / 2 + Math.sin(age * 40) * 0.08); Produce.mat(ctx, cs * (1.15 + Math.sin(age * 50) * 0.05), dpr); ctx.restore(); return; }
           ctx.rotate(dir * age * 18);
           ctx.fillStyle = '#c9dd6a'; ctx.strokeStyle = '#5f7a1e'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.arc(0, 0, cs * 0.34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -1407,7 +1410,7 @@
       ctx.save(); ctx.globalAlpha = q < 0.8 ? 1 : 1 - (q - 0.8) / 0.2;
       const sc = p.banner ? 0.6 + ease(q * 4) * 0.4 : p.cheer ? 0.4 + Math.min(1, q * 7) * 0.6 + Math.sin(Math.min(1, q * 4) * Math.PI) * 0.22 : 1;
       ctx.translate(p.x, p.y - (p.banner ? 0 : q * cs * (p.cheer ? 0.5 : 1))); ctx.scale(sc, sc); if (p.cheer) ctx.rotate(-0.05);
-      ctx.font = `700 ${p.banner ? cs * 1.0 : p.cheer ? cs * 0.95 : p.big ? cs * 0.62 : cs * 0.45}px Fredoka, sans-serif`;
+      ctx.font = `700 ${p.banner ? cs * 1.0 : p.cheer ? cs * 0.95 : p.big ? cs * 0.62 : cs * 0.45}px "Baloo 2", Fredoka, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.lineWidth = p.banner ? 8 : 5; ctx.strokeStyle = p.banner ? '#b5562c' : '#3b2418'; ctx.lineJoin = 'round'; ctx.strokeText(p.text, 0, 0);
       ctx.fillStyle = p.banner ? '#fff6e6' : '#ffe27a'; ctx.fillText(p.text, 0, 0);
@@ -1444,6 +1447,5 @@
     redraw: () => draw(0), cell: cellPx,
   };
 
-  toTitle();
-  requestAnimationFrame(frame);
+  Produce.ready.then(() => { toTitle(); requestAnimationFrame(frame); }); // once the pictures of the veg are in
 })();

@@ -1,0 +1,14 @@
+/* Lantern Light: warm wood, cream and brass */
+body { font-family: 'Baloo 2', Fredoka, 'Trebuchet MS', system-ui, sans-serif; }
+@media (max-aspect-ratio: 114/100) { #title { background: linear-gradient(rgba(24,10,6,.7), rgba(24,10,6,0) 26%, rgba(24,10,6,0) 56%, rgba(24,10,6,.86) 80%); } }
+h1, h1 span:nth-child(n) { color: #fff1d2; }
+h1 { white-space: nowrap; font-weight: 800; text-shadow: 0 2px 0 #e0a050, 0 4px 0 #a55f22, 0 7px 0 #5b2c0d, 0 14px 34px #000, 0 0 60px rgba(255,170,70,.7); }
+.panel, .round, .goal, #watchPill, #skip { background: linear-gradient(#fff6e2, #f6dfb6); color: #3d1d0a; border: 1px solid #ffe9bd; box-shadow: 0 5px 14px rgba(0,0,0,.45); }
+.panel { box-shadow: 0 18px 60px rgba(0,0,0,.55); }
+#moves, .lvl { background: radial-gradient(circle at 35% 28%, #ffe3a6, #c8792c); color: #3d1a06; border: 1px solid #ffe9bd; box-shadow: 0 5px 14px rgba(0,0,0,.45); }
+.big, .small, .titleCard .small { background: linear-gradient(#fff4dc, #efd2a0); color: #3d1d0a; border: 1px solid #ffe9bd; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+.big.primary { background: linear-gradient(#ffb347, #d8521c); color: #fff; text-shadow: 0 1px 3px rgba(90,25,0,.6); box-shadow: 0 6px 22px rgba(0,0,0,.45); }
+.titleCard .small { white-space: nowrap; }
+.after-hours-entry { color: #ffe3a6; text-shadow: 0 2px 6px #000; }
+.cardButtons { background: linear-gradient(rgba(246,223,182,0), #f6dfb6 14px); }
+.panel > [data-back] { box-shadow: 0 6px 18px rgba(0,0,0,.3), 0 0 0 12px #f6dfb6; }
