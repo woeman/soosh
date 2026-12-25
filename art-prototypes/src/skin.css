@@ -1,0 +1,42 @@
+/* Each look has its own lettering, buttons and cards. */
+:root { --face: Fredoka; }
+body { font-family: var(--face), Fredoka, 'Trebuchet MS', system-ui, sans-serif; }
+#title { background: none; justify-content: space-between; }
+#title .titleCard { width: min(380px, 100%); }
+.after-hours-entry { color: #fff8ea; text-shadow: 0 2px 6px #000; padding: 6px 8px; font-weight: 600; }
+.keys { text-shadow: 0 1px 4px #000; color: #fff4de; }
+h1 span:nth-child(n) { color: var(--logo); }
+h1 { color: var(--logo); text-shadow: var(--logoShade); -webkit-text-stroke: 0; }
+.panel, .round, .goal, #watchPill { background: var(--card); color: var(--cardInk); }
+.panel { border: var(--line); box-shadow: 0 18px 60px rgba(0,0,0,.55); }
+.round, .goal { border: var(--line); box-shadow: 0 5px 14px rgba(0,0,0,.45); }
+#moves, .lvl { background: var(--coin); color: var(--coinInk); border: var(--line); box-shadow: 0 5px 14px rgba(0,0,0,.45); }
+.big, .small, .titleCard .small { background: var(--btn); color: var(--btnInk); border: var(--line); box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+.big.primary { background: var(--go); color: var(--goInk); box-shadow: 0 6px 22px rgba(0,0,0,.45); }
+.goal.done b { color: var(--done, #2f9a55); }
+
+[data-art=lantern] { --face: 'Baloo 2'; --logo: #fff1d2; --logoShade: 0 2px 0 #e0a050, 0 4px 0 #a55f22, 0 7px 0 #5b2c0d, 0 14px 34px #000, 0 0 60px rgba(255,170,70,.7); --card: linear-gradient(#fff6e2, #f6dfb6); --cardInk: #3d1d0a; --line: 1px solid #ffe9bd; --coin: radial-gradient(circle at 35% 28%, #ffe3a6, #c8792c); --coinInk: #3d1a06; --btn: linear-gradient(#fff4dc, #efd2a0); --btnInk: #3d1d0a; --go: linear-gradient(#ffb347, #d8521c); --goInk: #fff; }
+[data-art=felt] { --face: Sniglet; --logo: #fbeed8; --logoShade: 0 1px 0 #d9c4a2, 0 3px 0 #b99e78, 0 6px 0 #7d5d47, 0 12px 26px rgba(0,0,0,.75); --card: #efe2ca; --cardInk: #33284a; --line: 2.5px dashed #5b6db0; --coin: #d9803f; --coinInk: #fff6e4; --btn: #f1e6d0; --btnInk: #33284a; --go: #c03a52; --goInk: #fff4e4; }
+[data-art=felt] .primary, [data-art=felt] #moves, [data-art=felt] .lvl { border-color: #ffe6c4; }
+[data-art=print] { --face: 'Potta One'; --logo: #f6e8c9; --logoShade: 3px 3px 0 #1c2436, -2px -2px 0 #1c2436, 2px -2px 0 #1c2436, -2px 2px 0 #1c2436, 6px 7px 0 #c8351f; --card: #f4e6c8; --cardInk: #1c2436; --line: 3px solid #1c2436; --coin: #d8402c; --coinInk: #fff3da; --btn: #f4e6c8; --btnInk: #1c2436; --go: #d8402c; --goInk: #fff3da; }
+[data-art=print] .panel, [data-art=print] .big, [data-art=print] .small, [data-art=print] .goal { border-radius: 6px; }
+[data-art=print] .big, [data-art=print] .small, [data-art=print] .goal, [data-art=print] .round, [data-art=print] #moves { box-shadow: 4px 5px 0 rgba(20,26,42,.75); }
+[data-art=print] .big, [data-art=print] .goal b, [data-art=print] #moves b, [data-art=print] h1, [data-art=print] h2, [data-art=print] .cardTitle { font-weight: 400; }
+[data-art=giant] { --face: 'Berkshire Swash'; --logo: #fff3c8; --logoShade: 0 2px 0 #f0b64e, 0 5px 0 #7a3b8e, 0 0 40px rgba(255,200,90,.9), 0 0 90px rgba(120,220,255,.6), 0 12px 30px #0a0420; --card: linear-gradient(#3b2a72, #241a4e); --cardInk: #fff2d2; --line: 1.5px solid #e8bd6a; --coin: radial-gradient(circle at 35% 28%, #ffe9a6, #d8902e); --coinInk: #35184f; --btn: linear-gradient(rgba(70,52,130,.95), rgba(40,28,86,.95)); --btnInk: #fff2d2; --go: linear-gradient(#ffd873, #e8902c); --goInk: #35184f; --done: #8df0a8; }
+[data-art=giant] .slot, [data-art=giant] .slot label { background: #fff2d2; color: #241a4e; }
+.big.primary { text-shadow: none; }
+#movesN, .goal b, #scoreN { font-variant-numeric: lining-nums; }
+
+@media (min-aspect-ratio: 115/100) { /* on a computer the painting is the title, so everything keeps to its edges */
+  #title { align-items: stretch; padding: 2.5vh 4vw 3vh; }
+  #title .titleTop { text-align: left; }
+  #title h1 { font-size: clamp(56px, 17vh, 170px); }
+  #title .titleCard { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+  #title .titleCard .big { min-width: 210px; } #title .titleCard .row { flex: none; } #title .titleCard .small { min-width: 130px; min-height: 56px; }
+  .after-hours-entry, #title .keys { flex: none; }
+}
+h1 { white-space: nowrap; }
+@media (max-aspect-ratio: 115/100) { [data-art=giant] #title .titleTop { margin-top: 19vh; } } /* below his face, not on it */
+@media (min-aspect-ratio: 115/100) and (max-height: 520px) { #title .titleCard .small, #title .titleCard .big { min-height: 44px; min-width: 0; font-size: 16px; } #title .keys { display: none; } }
+.titleCard .small { white-space: nowrap; font-size: 15px; }
+#title .titleCard .small { flex: 1 0 auto; padding: 0 14px; } #title .titleCard .row { flex-wrap: nowrap; }
