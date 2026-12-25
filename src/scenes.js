@@ -326,6 +326,9 @@ function liveCam(t) {
   cam.fov = clamp((2 * Math.atan((spanV * innerHeight) / v.h / 2 / dist) * 180) / Math.PI, 8, 100); L.zoom = wide ? 0.8 : 1;
   cam.position.copy(pos); cam.up.set(0, 1, 0); cam.setViewOffset(innerWidth, innerHeight, innerWidth / 2 - (v.x + v.w / 2), innerHeight / 2 - (v.y + v.h / 2), innerWidth, innerHeight); cam.lookAt(look);
 }
+// while his hand lies on the board, that arm is off the counter: he lets it drop out of sight, so he never shows three
+let away = 0;
+const ARM_DOWN = V(-0.34, 0.5, -1.3);
 let liveRaf = 0, liveLast = 0, liveT = 0, slow = 0, fast = 0, step = 1 / 31;
 function liveLoop(now) {
   if (!L) return; liveRaf = requestAnimationFrame(liveLoop);
@@ -343,7 +346,7 @@ function pace(el, limit) {
 }
 let shade = 0;
 function drawLive(dt) {
-  K.tick(liveT, dt, 0); K.chef.pose(livePose(liveT, dt), liveT, dt); if (L.st) { shiver(L.st, liveT); }
+  K.tick(liveT, dt, 0); const p = livePose(liveT, dt); away = L.still ? +!!L.armAway : clamp(away + (L.armAway ? dt : -dt) * 1.6, 0, 1); if (away) { p.right = ARM_DOWN; p.hold = smooth(away); } K.chef.pose(p, liveT, dt); if (L.st) { shiver(L.st, liveT); }
   liveCam(liveT);
   R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = live.state !== 'nap' || L.dirty || !(shade++ % 2); // asleep, his shadow hardly moves
   const c = L.clip; if (c) { R.setScissorTest(true); R.setScissor(c.x, innerHeight - c.y - c.h, c.w, c.h); } else R.setScissorTest(false);
@@ -362,7 +365,7 @@ const Scenes = {
     K.setNight(true); K.crate.visible = false; K.chef.root.position.copy(ROOM.nap); K.chef.root.rotation.set(0, 0, 0); K.clearBubbles();
     if (o.board) { L.st = setupPlay('live', o.board); tint(L.st, 0); }
     if (!o.keep) { live.state = 'nap'; live.noise = 0; live.hold = false; }
-    resize(); K.chef.pose(napPose(liveT), liveT, 0, true); drawLive(0);
+    away = o.armAway ? 1 : 0; resize(); K.chef.pose(napPose(liveT), liveT, 0, true); drawLive(0);
     canvas.classList.add('cut', 'live', 'on'); canvas.offsetWidth; canvas.classList.remove('cut');
     liveLast = performance.now(); liveRaf = requestAnimationFrame(liveLoop); return true;
   },
