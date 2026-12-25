@@ -221,7 +221,7 @@
   let busy = false, sel = -1, hintCells = null, lastAct = 0, knifeGlint = -1, knifeT = 0;
   let cursor = { x: 3, y: 4, on: false };
   let watching = false, demo = false, botHand = null, shake = 0;
-  let clock = 0, goalEls = [];
+  let clock = 0, goalEls = [], moveN = 0; // moveN counts swaps
 
   function makeSprite(p, x, y) {
     const s = { id: p.id, t: p.t, s: p.s, x, y, ty: y, vy: 0, falling: false, sq: 0, sqv: 0, seed: Math.random() * 100, shock: 0, lx: 0, ly: 0, llx: 0, lly: 0, pop: 0, hop: 0, flash: 0, alpha: 1, sw: null, ox: 0, oy: 0, vox: 0, voy: 0, relief: 0, tilt: 0 };
@@ -418,7 +418,7 @@
   // ---------- moves ----------
   async function playMove(a, b) {
     if (busy || mode !== 'play' || !game) return;
-    busy = true; sel = -1; hintCells = null; lastAct = clock;
+    busy = true; sel = -1; hintCells = null; lastAct = clock; moveN++;
     const A = sprites.get(game.c[a].id), B = sprites.get(game.c[b].id);
     const ok = game.swap(a, b);
     const [ax, ay] = [a % game.W, (a / game.W) | 0], [bxx, byy] = [b % game.W, (b / game.W) | 0];
@@ -509,7 +509,7 @@
     const target = sp.t >= 0 ? goalTarget(sp.t) : null;
     if (target) pendingGoal[sp.t]++;
     const side = sp.x < game.W / 2 ? -1 : 1;
-    escapers.push({ t: sp.t, s: sp.s, x: px, y: py, x0: px, y0: py, life: 0, seed: sp.seed, target, side, own: reduced ? null : Cast.escape(sp.t), done: false, trail: 0, pace: 0.9 + Math.random() * 0.2 });
+    escapers.push({ t: sp.t, s: sp.s, x: px, y: py, x0: px, y0: py, life: 0, seed: sp.seed, target, side, own: reduced ? null : Cast.escape(sp.t), move: moveN, done: false, trail: 0, pace: 0.9 + Math.random() * 0.2 });
     burst(px, py, 'spark', 5); burst(px, py, 'drop', 5, TYPE_COL[sp.t] || '#8a5a34');
     if (Math.random() < 0.35) particles.push({ kind: 'heart', x: px, y: py - cs * 0.3, vx: (Math.random() - 0.5) * cs, vy: -cs * 1.6, life: 0, max: 0.9, rot: 0, vr: 0, size: cs * 0.16 });
     Sfx.pop(chain, k); if (k % 4 === 0) say(sp.t, 'yay');
@@ -895,7 +895,7 @@
   // Everyone jumps for joy, then leaves in their own way (src/cast/): to the goal counter if they're wanted there, otherwise off the board.
   function drawEscaper(e, dt) {
     e.life += dt;
-    const r = cs * 0.4, joy = 0.26, tt = e.life - joy, own = e.own, face = e.side;
+    const r = cs * 0.4, joy = 0.26, brisk = e.target ? 1 : 1.3, tt = (e.life - joy) * brisk, own = e.own, face = e.side;
     const f = { mood: 'happy', t: clock + e.seed, seed: e.seed, tt: Math.max(0, tt), fly: !!e.target, q: 0, a: Math.max(0, tt), w: 1, pace: e.pace };
     let x = e.x0, y = e.y0, sx = 1, sy = 1, rot = 0, a = 1, shadow = false, gone = false;
     if (tt < 0) { // crouch, then spring up with joy
@@ -913,6 +913,7 @@
       const d = own.dur || 2.4, p = own.run(f); f.q = clamp(tt / d, 0, 1);
       x += e.side * (p.x || 0) * cs; y += (p.y || 0) * cs; rot = p.rot || 0; sx = p.sx || 1; sy = p.sy || 1; shadow = p.shadow;
       a = (p.a == null ? 1 : p.a) * clamp((d - tt) / 0.3, 0, 1);
+      if (sel >= 0 || down || e.move !== moveN) e.dim = Math.min(1, (e.dim || 0) + dt * 6); a *= 1 - (e.dim || 0) * 0.65; // out of the way as soon as the player gets on with it
       if (tt >= d || x < -cs * 1.5 || x > W + cs * 1.5 || y < -cs * 2.5) return true;
     } else { // a plain leap: soy fish, and anyone when the player asks for less motion
       x += e.side * cs * 3.4 * tt; y += -cs * 7 * tt + 0.5 * cs * 24 * tt * tt; rot = tt * 7; a = clamp(1.5 - tt * 1.5, 0, 1); if (a <= 0) return true;

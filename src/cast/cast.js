@@ -88,7 +88,7 @@ const Cast = (() => {
     blush(c, k, t, m = 1) { c.fillStyle = Art.BLUSH[t]; both(s => { c.beginPath(); c.ellipse(s * 0.42 * k, 0.16 * k, 0.12 * k * m, 0.075 * k * m, 0, 0, TAU); c.fill(); }); },
     drop: (c, x, y, s, a = 1) => Art.tearDrop(c, x, y, s, a),
     // a little puff of steam or breath
-    puff(c, x, y, s, a = 0.8, col = '255,255,255') { c.save(); c.globalAlpha *= clamp(a); c.fillStyle = `rgba(${col},0.95)`; c.strokeStyle = 'rgba(90,60,40,0.35)'; c.lineWidth = s * 0.16; c.beginPath(); c.arc(-s * 0.55, s * 0.1, s * 0.55, 0, TAU); c.arc(s * 0.55, s * 0.12, s * 0.5, 0, TAU); c.arc(0, -s * 0.3, s * 0.65, 0, TAU); c.fill(); c.restore(); },
+    puff(c, x, y, s, a = 0.8, col = '255,255,255') { c.save(); c.translate(x, y); c.globalAlpha *= clamp(a); c.fillStyle = `rgba(${col},0.95)`; c.strokeStyle = 'rgba(90,60,40,0.35)'; c.lineWidth = s * 0.16; c.beginPath(); c.arc(-s * 0.55, s * 0.1, s * 0.55, 0, TAU); c.arc(s * 0.55, s * 0.12, s * 0.5, 0, TAU); c.arc(0, -s * 0.3, s * 0.65, 0, TAU); c.fill(); c.restore(); },
     // an arm from the body to a round mitten hand, in units of r
     arm(c, r, x0, y0, x1, y1, col, bend = 0) {
       const mx = (x0 + x1) / 2 - (y1 - y0) * bend, my = (y0 + y1) / 2 + (x1 - x0) * bend;
