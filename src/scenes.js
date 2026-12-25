@@ -3,12 +3,12 @@
 const canvas = document.getElementById('three');
 const sfx = (n, a) => { try { window.Sfx && window.Sfx[n] && window.Sfx[n](a); } catch (e) {} };
 
-let R = null, scene, cam, K = null, ready = false, failed = false;
+let R = null, scene, cam, K = null, assets = null, ready = false, failed = false;
 let quality = Math.min(window.devicePixelRatio || 1, 1.75);
 const loading = (async () => {
   try {
     R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    const assets = await loadAssets();
+    assets = await loadAssets();
     R.setPixelRatio(quality);
     R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
     R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
@@ -374,6 +374,8 @@ const Scenes = {
   get isLive() { return !!L; },
   // a match was made: 0.1 is a quiet one, 1 wakes him by itself
   noise(k) { if (L && live.state === 'nap') live.noise += k; },
+  // someone poked him: first he only grumbles, the third poke wakes him
+  poke() { if (!L || (live.state !== 'nap' && live.state !== 'stir')) return; live.noise += 0.45; live.stirFrom = -9; sfx('snort'); },
   wakeUp(hold) { if (!L) return; live.hold = !!hold; live.state = 'wake'; live.since = liveT; sfx('snort'); },
   settle() { live.hold = false; },
   play(name, o) {
@@ -400,6 +402,8 @@ const Scenes = {
   // for tests: jump a scene to a moment, or draw one live picture
   _at(t) { cancelAnimationFrame(raf); cancelAnimationFrame(liveRaf); if (P) { let k = P.t; while (k < t) { k = Math.min(t, k + 0.05); P.t = k; step3(0.05, k < t); } return P.t; } },
   _live(sec, st) { cancelAnimationFrame(liveRaf); if (st) { live.state = st; live.since = liveT; live.hold = st === 'wake'; } for (let k = 0; k < sec * 15; k++) { liveT += 1 / 15; K.tick(liveT, 1 / 15, 0); K.chef.pose(livePose(liveT, 1 / 15), liveT, 1 / 15); } drawLive(0.01); return live.state; },
+  // the back garden (garden.js) is drawn with the same renderer, chef and props
+  share: () => ({ R, K, scene, assets }),
   _K: () => K, _three: () => ({ R, scene, cam }),
 };
 function dispose(st) { scene.remove(st.group); st.group.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); st.tex.dispose(); st.mask.dispose(); }
@@ -438,7 +442,7 @@ function step3(dt, noDraw) {
 }
 function loop(now) {
   if (!P) return;
-  const el = (now - lastT) / 1000, dt = Math.min(0.05, el); lastT = now; const st = P; st.t += dt;
+  const el = (now - lastT) / 1000, dt = Math.min(0.05, el); lastT = now; const st = P; st.t += dt * (st.skipped ? 1.9 : 1); // after Skip the camera hurries down to the board
   if (el > 0 && el < 1) pace(el, 1 / 22);
   step3(dt);
   if (st.t >= st.def.dur) { Scenes.active = false; const hold = () => { if (P !== st) return; R.render(scene, cam); raf = requestAnimationFrame(hold); }; K.lamps.forEach(h => (h.visible = true)); K.lanterns.forEach(h => (h.visible = true)); st.res(); return; }

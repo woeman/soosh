@@ -5,7 +5,7 @@ const Produce = (() => {
   const TAU = Math.PI * 2, C = 256, img = {};
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const ROW = { happy: 1, hope: 1, phew: 1, squeeze: 2, cry: 2, sleep: 2 }; // every other mood is the scared face
+  const ROW = { happy: 1, hope: 1, phew: 1, sleep: 1, squeeze: 2, cry: 2 }; // every other mood is the scared face
   const SIZE = [[1.13, 1.05], [1.1, 1.06], [1.03, 1.03], [1.08, 1.06], [1.02, 1.04], [1.04, 1.04], [1.06, 1.04]]; // evens out thin and leafy veg
   const load = k => new Promise((ok, no) => { const i = new Image(); i.onload = () => { img[k] = i; ok(); }; i.onerror = () => no(new Error('art/' + k)); i.src = `art/${k}.webp`; });
 
@@ -22,7 +22,7 @@ const Produce = (() => {
   }
   function glow(c, r, a, col) {
     c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= clamp(a, 0, 1);
-    const g = c.createRadialGradient(0, 0, r * 0.1, 0, 0, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r); c.restore();
+    const g = c.createRadialGradient(0, 0, r * 0.1, 0, 0, r); g.addColorStop(0, col); g.addColorStop(1, col + '00'); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r); c.restore();
   }
   function veg(c, t, r, mood, blink, dpr) {
     const row = ROW[mood] || (blink > 0.5 ? 2 : 0), w = 2.62 * r * SIZE[t][0], h = 2.62 * r * SIZE[t][1];

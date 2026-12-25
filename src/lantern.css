@@ -11,3 +11,4 @@ h1 { white-space: nowrap; font-weight: 800; text-shadow: 0 2px 0 #e0a050, 0 4px 
 .titleCard .small { white-space: nowrap; }
 .after-hours-entry { color: #ffe3a6; text-shadow: 0 2px 6px #000; }
 .cardButtons { background: linear-gradient(rgba(246,223,182,0), #f6dfb6 14px); }
+.panel > [data-back] { box-shadow: 0 6px 18px rgba(0,0,0,.3), 0 0 0 12px #f6dfb6; }

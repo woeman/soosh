@@ -1,0 +1,1270 @@
+[
+ {
+  "id": "kitchen-teapot",
+  "name": "Teapot",
+  "idea": "A teapot with a spout and a looped handle. The round belly makes easy lines, so use rollers to reach the thin handle and spout.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "0": 24,
+    "5": 24
+   }
+  },
+  "mask": [
+   "   ..   ",
+   "  ....  ",
+   ". ......",
+   "...... .",
+   "...... .",
+   " .......",
+   " .....  ",
+   " .....  "
+  ]
+ },
+ {
+  "id": "kitchen-rice-bowl",
+  "name": "Heaped rice bowl",
+  "idea": "A mound of frosty rice sits on top of a bowl. Work up from the roomy bowl, or send an upright roller through the peak.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   4,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "   ..   ",
+   "  ....  ",
+   " ...... ",
+   "........",
+   "........",
+   " ...... ",
+   " ...... ",
+   "  ....  "
+  ],
+  "frost": [
+   "   11   ",
+   "  1111  ",
+   " 111111 ",
+   "........",
+   "........",
+   " ...... ",
+   " ...... ",
+   "  ....  "
+  ]
+ },
+ {
+  "id": "kitchen-chopsticks",
+  "name": "Chopsticks",
+  "idea": "Two long chopsticks lean together and split the board into three. The full rows at the bottom are where long lines happen.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "1": 28,
+    "6": 28
+   }
+  },
+  "mask": [
+   " ...... ",
+   " ...... ",
+   ". .... .",
+   ". .... .",
+   ".. .. ..",
+   ".. .. ..",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "kitchen-bento",
+  "name": "Bento box",
+  "idea": "Low walls divide a box into three compartments, joined along the top and bottom rims. Clear the frost in the long rice side while picking radishes from everywhere.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "3": 20
+   },
+   "frost": true
+  },
+  "mask": [
+   "........",
+   ".... ...",
+   ".... ...",
+   "....    ",
+   ".... ...",
+   ".... ...",
+   ".... ...",
+   "........"
+  ],
+  "frost": [
+   "........",
+   ".... ...",
+   ".11. ...",
+   ".11.    ",
+   ".11. ...",
+   ".11. ...",
+   ".... ...",
+   "........"
+  ]
+ },
+ {
+  "id": "kitchen-noren",
+  "name": "Noren curtain",
+  "idea": "A curtain with a slit up the middle and half a frosty crest on each side. Each half has to be cleared on its own.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "........",
+   "........",
+   "........",
+   "...  ...",
+   "...  ...",
+   "...  ...",
+   "...  ...",
+   "...  ..."
+  ],
+  "frost": [
+   "........",
+   "........",
+   "........",
+   "...  ...",
+   "...  ...",
+   ".22  22.",
+   ".11  11.",
+   "...  ..."
+  ]
+ },
+ {
+  "id": "kitchen-three-panels",
+  "name": "Three panel curtain",
+  "idea": "Three narrow cloth panels hang from a wide rail. Only upright lines work in the panels, while the rail above has room for long ones.",
+  "w": 8,
+  "h": 7,
+  "types": [
+   0,
+   2,
+   4,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "0": 26,
+    "4": 26
+   }
+  },
+  "mask": [
+   "........",
+   "........",
+   "........",
+   "........",
+   ".. .. ..",
+   ".. .. ..",
+   ".. .. .."
+  ]
+ },
+ {
+  "id": "kitchen-bamboo-mat",
+  "name": "Bamboo mat",
+  "idea": "Two rows of stitches run down a rolling mat. Full slats and broken slats take turns, so look along the full ones for longer lines.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   4,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "0": 26,
+    "2": 26
+   }
+  },
+  "mask": [
+   "........",
+   ". .... .",
+   "........",
+   ". .... .",
+   "........",
+   ". .... .",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "kitchen-rice-cooker",
+  "name": "Rice cooker",
+  "idea": "A round-lidded rice cooker with a button in the middle. Break the frosty ring around the button.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   3,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "1": 16
+   },
+   "frost": true
+  },
+  "mask": [
+   "  ....  ",
+   " ...... ",
+   "........",
+   "........",
+   "........",
+   "...  ...",
+   "........",
+   " ...... "
+  ],
+  "frost": [
+   "  ....  ",
+   " ...... ",
+   "........",
+   "........",
+   "..1111..",
+   "..1  1..",
+   "..1111..",
+   " ...... "
+  ]
+ },
+ {
+  "id": "kitchen-lantern",
+  "name": "Paper lantern",
+  "idea": "A paper lantern with three frosty ribs. Each rib is part of one row, so sideways rollers light it up quickly.",
+  "w": 8,
+  "h": 9,
+  "types": [
+   0,
+   1,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "   ..   ",
+   "  ....  ",
+   " ...... ",
+   " ...... ",
+   " ...... ",
+   " ...... ",
+   " ...... ",
+   "  ....  ",
+   "   ..   "
+  ],
+  "frost": [
+   "   ..   ",
+   "  ....  ",
+   " .1111. ",
+   " ...... ",
+   " .1111. ",
+   " ...... ",
+   " .1111. ",
+   "  ....  ",
+   "   ..   "
+  ]
+ },
+ {
+  "id": "kitchen-two-shelves",
+  "name": "Two shelves",
+  "idea": "Two shelves with nothing between them. The frost sits at opposite ends, and an upright roller sweeps both shelves at once.",
+  "w": 8,
+  "h": 7,
+  "types": [
+   0,
+   2,
+   3,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "........",
+   "........",
+   "........",
+   "        ",
+   "........",
+   "........",
+   "........"
+  ],
+  "frost": [
+   "........",
+   "........",
+   ".111....",
+   "        ",
+   "....111.",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "kitchen-steps-shelf",
+  "name": "Step shelves",
+  "idea": "Shelves step in and out around a narrow middle. Pieces from the middle pass through the waist, so keep it moving.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "2": 26,
+    "5": 26
+   }
+  },
+  "mask": [
+   "...  ...",
+   "...  ...",
+   "........",
+   "........",
+   "  ....  ",
+   "  ....  ",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "kitchen-serving-tray",
+  "name": "Serving tray",
+  "idea": "A frosty rim runs around a tray with one handle on each side. Rollers sweep along a whole side of the rim.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   3,
+   4,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   " ...... ",
+   " ...... ",
+   " .......",
+   " .......",
+   "....... ",
+   "....... ",
+   " ...... ",
+   " ...... "
+  ],
+  "frost": [
+   " .1111. ",
+   " 1....1 ",
+   " 1......",
+   " 1......",
+   "......1 ",
+   "......1 ",
+   " 1....1 ",
+   " .1111. "
+  ]
+ },
+ {
+  "id": "kitchen-two-cups",
+  "name": "Two teacups",
+  "idea": "Two cups of frosty tea stand on one saucer. Finish one cup and then the other, or make a sideways roller that sips from both.",
+  "w": 8,
+  "h": 7,
+  "types": [
+   0,
+   1,
+   3,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "........",
+   "........",
+   "...  ...",
+   "...  ...",
+   "...  ...",
+   "........",
+   "........"
+  ],
+  "frost": [
+   "........",
+   "........",
+   "111  111",
+   "111  111",
+   "...  ...",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "kitchen-ladle",
+  "name": "Ladle",
+  "idea": "A deep scoop at the bottom left with a handle reaching up to the right. The scoop has the room, but the handle holds plenty of radishes and mushrooms too.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   3,
+   4
+  ],
+  "goal": {
+   "collect": {
+    "3": 30,
+    "4": 30
+   }
+  },
+  "mask": [
+   "      ..",
+   "     ...",
+   "     ...",
+   "    ....",
+   "........",
+   "......  ",
+   "......  ",
+   "......  "
+  ]
+ },
+ {
+  "id": "kitchen-hanging-kettle",
+  "name": "Hanging kettle",
+  "idea": "A kettle with a big hooped handle. The hoop leaves the middle columns short, and the frosty water sits low in the belly.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   2,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   " ...... ",
+   " ...... ",
+   " ..  .. ",
+   "........",
+   "........",
+   "........",
+   "........",
+   " ...... "
+  ],
+  "frost": [
+   " ...... ",
+   " ...... ",
+   " ..  .. ",
+   "........",
+   "..1111..",
+   ".122221.",
+   ".122221.",
+   " .1111. "
+  ]
+ },
+ {
+  "id": "kitchen-egg-pan",
+  "name": "Omelette pan",
+  "idea": "A square pan with a handle on the right. Loosen the frosty edge all the way round while you gather lemons.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   4,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "5": 18
+   },
+   "frost": true
+  },
+  "mask": [
+   ".....   ",
+   ".....   ",
+   ".....   ",
+   "........",
+   "........",
+   ".....   ",
+   ".....   ",
+   ".....   "
+  ],
+  "frost": [
+   ".111.   ",
+   "1...1   ",
+   "1...1   ",
+   "1.......",
+   "1.......",
+   "1...1   ",
+   "1...1   ",
+   ".111.   "
+  ]
+ },
+ {
+  "id": "kitchen-flask-cup",
+  "name": "Sake flask",
+  "idea": "A tall flask stands on a wide wooden tray. Lines are short in the neck and long along the tray.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   4,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "1": 22,
+    "2": 22
+   }
+  },
+  "mask": [
+   " ...    ",
+   " ...    ",
+   " ...    ",
+   ".....   ",
+   ".....   ",
+   "........",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "kitchen-soy-bottle",
+  "name": "Soy bottle",
+  "idea": "A bottle with a frosty label on its belly. Everything comes from the narrow neck or the shoulders, so clear from the bottom to keep it flowing.",
+  "w": 7,
+  "h": 9,
+  "types": [
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "  ...  ",
+   "  ...  ",
+   "  ...  ",
+   " ..... ",
+   ".......",
+   ".......",
+   ".......",
+   ".......",
+   "......."
+  ],
+  "frost": [
+   "  ...  ",
+   "  ...  ",
+   "  ...  ",
+   " ..... ",
+   ".......",
+   ".11111.",
+   ".11111.",
+   ".11111.",
+   "......."
+  ]
+ },
+ {
+  "id": "kitchen-steam-basket",
+  "name": "Steam baskets",
+  "idea": "Stacked steamer baskets, each with a frosty row of buns. One upright roller can open both baskets.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   3,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   " ...... ",
+   "........",
+   "........",
+   " ...... ",
+   "........",
+   "........",
+   " ...... ",
+   "........"
+  ],
+  "frost": [
+   " ...... ",
+   "........",
+   "..1111..",
+   " ...... ",
+   "........",
+   "..1111..",
+   " ...... ",
+   "........"
+  ]
+ },
+ {
+  "id": "kitchen-sliding-doors",
+  "name": "Sliding cupboard",
+  "idea": "Cupboard doors have slid half open, one gap to the left and one to the right. Use the full rows in the middle to line things up.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   4,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "0": 22,
+    "6": 22
+   }
+  },
+  "mask": [
+   "........",
+   "... ....",
+   "... ....",
+   "........",
+   "........",
+   ".... ...",
+   ".... ...",
+   "........"
+  ]
+ },
+ {
+  "id": "kitchen-fan",
+  "name": "Kitchen fan",
+  "idea": "A paper fan with a wide frosty edge above a slim handle. The frost is at the very top, so matches lower down will not reach it.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   2,
+   3,
+   4,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   " ...... ",
+   "........",
+   "........",
+   "........",
+   " ...... ",
+   "  ....  ",
+   "   ..   ",
+   "   ..   "
+  ],
+  "frost": [
+   " 111111 ",
+   "11111111",
+   "........",
+   "........",
+   " ...... ",
+   "  ....  ",
+   "   ..   ",
+   "   ..   "
+  ]
+ },
+ {
+  "id": "kitchen-tea-whisk",
+  "name": "Tea whisk",
+  "idea": "A tea whisk with four frosty tines. Upright lines and upright rollers comb them clean.",
+  "w": 7,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "  ...  ",
+   "  ...  ",
+   "  ...  ",
+   ".......",
+   ".......",
+   ".......",
+   ".......",
+   "......."
+  ],
+  "frost": [
+   "  ...  ",
+   "  ...  ",
+   "  ...  ",
+   ".......",
+   "1.1.1.1",
+   "1.1.1.1",
+   "1.1.1.1",
+   "1.1.1.1"
+  ]
+ },
+ {
+  "id": "kitchen-grater",
+  "name": "Radish grater",
+  "idea": "Little gaps are the teeth of a radish grater. Gather radishes along the smooth rows between the teeth.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   3,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "3": 26
+   }
+  },
+  "mask": [
+   "  ....  ",
+   " ...... ",
+   ".. .. ..",
+   "........",
+   "........",
+   ".. .. ..",
+   "........",
+   " ...... "
+  ]
+ },
+ {
+  "id": "kitchen-mortar",
+  "name": "Grinding bowl",
+  "idea": "Frosty ridges run down the sides of a grinding bowl to the middle. Start at the bottom of the ridge, or reach for the high tips first.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   3,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "........",
+   "........",
+   "........",
+   "........",
+   " ...... ",
+   " ...... ",
+   "  ....  ",
+   "  ....  "
+  ],
+  "frost": [
+   "........",
+   ".1....1.",
+   ".11..11.",
+   "..1111..",
+   " ...... ",
+   " ...... ",
+   "  ....  ",
+   "  ....  "
+  ]
+ },
+ {
+  "id": "kitchen-tea-for-four",
+  "name": "Tea for four",
+  "idea": "Four frosty cups sit on a tray around an empty space, and the front two are fuller. A wasabi puff between a pair of cups helps both.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   4,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "........",
+   "........",
+   "........",
+   "...  ...",
+   "...  ...",
+   "........",
+   "........",
+   "........"
+  ],
+  "frost": [
+   "........",
+   ".11..11.",
+   ".11..11.",
+   "...  ...",
+   "...  ...",
+   ".22..22.",
+   ".22..22.",
+   "........"
+  ]
+ },
+ {
+  "id": "kitchen-window-herbs",
+  "name": "Herbs on the sill",
+  "idea": "Hooks hang along the top of the window and two frosty herb pots sit below. Clear the pots while you gather cucumbers from the wide pane.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   3,
+   4,
+   5
+  ],
+  "goal": {
+   "collect": {
+    "0": 20
+   },
+   "frost": true
+  },
+  "mask": [
+   "........",
+   ". . . . ",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "...  ..."
+  ],
+  "frost": [
+   "........",
+   ". . . . ",
+   "........",
+   "........",
+   "........",
+   ".11..11.",
+   ".11..11.",
+   "...  ..."
+  ]
+ },
+ {
+  "id": "kitchen-towels",
+  "name": "Hanging towels",
+  "idea": "A short towel and a long towel hang from one rail. The long one has more room, but the short one still holds plenty of carrots.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "1": 20,
+    "5": 20
+   }
+  },
+  "mask": [
+   "........",
+   "........",
+   "... ....",
+   "... ....",
+   "... ....",
+   "... ....",
+   "    ....",
+   "    ...."
+  ]
+ },
+ {
+  "id": "kitchen-rice-paddle",
+  "name": "Rice paddle",
+  "idea": "A wide paddle with a dab of frosty rice. The handle hangs below, so matching there shakes everything above it.",
+  "w": 8,
+  "h": 9,
+  "types": [
+   0,
+   3,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   " ...... ",
+   "........",
+   "........",
+   "........",
+   " ...... ",
+   "  ....  ",
+   "   ..   ",
+   "   ..   ",
+   "   ..   "
+  ],
+  "frost": [
+   " ...... ",
+   "..1111..",
+   "..2222..",
+   "..1111..",
+   " ...... ",
+   "  ....  ",
+   "   ..   ",
+   "   ..   ",
+   "   ..   "
+  ]
+ },
+ {
+  "id": "kitchen-pickle-jar",
+  "name": "Pickle jar",
+  "idea": "A jar with a narrow neck and a frosty layer of brine. Collect the cucumbers that drop past the neck while you clear the brine.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   3,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "0": 24
+   },
+   "frost": true
+  },
+  "mask": [
+   " ...... ",
+   " ...... ",
+   "  ....  ",
+   "........",
+   "........",
+   "........",
+   "........",
+   " ...... "
+  ],
+  "frost": [
+   " ...... ",
+   " ...... ",
+   "  ....  ",
+   "........",
+   "........",
+   "11111111",
+   "11111111",
+   " ...... "
+  ]
+ },
+ {
+  "id": "kitchen-sink",
+  "name": "Tap and sink",
+  "idea": "A tap curves over a sink of frosty water. The basin is wide, so sideways rollers skim the water.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   " .....  ",
+   " .....  ",
+   " ..  ...",
+   "........",
+   "........",
+   "........",
+   "........",
+   " ...... "
+  ],
+  "frost": [
+   " .....  ",
+   " .....  ",
+   " ..  ...",
+   "........",
+   "........",
+   ".111111.",
+   ".122221.",
+   " ...... "
+  ]
+ },
+ {
+  "id": "kitchen-drawers",
+  "name": "Tea drawers",
+  "idea": "A chest of drawers with two handles. Lines in the two middle columns can never be upright, so look to the sides for tall ones.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   2,
+   4,
+   5,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "2": 20,
+    "4": 20,
+    "5": 20
+   }
+  },
+  "mask": [
+   "........",
+   "........",
+   "...  ...",
+   "........",
+   "........",
+   "...  ...",
+   "........",
+   "........"
+  ]
+ },
+ {
+  "id": "kitchen-rice-tub",
+  "name": "Rice tub",
+  "idea": "A wooden tub with two tall handles and two frosty hoops. Each hoop is one row, so a sideways roller loosens it in one go.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   3,
+   4,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   ".      .",
+   ".      .",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   " ...... "
+  ],
+  "frost": [
+   ".      .",
+   ".      .",
+   "........",
+   "........",
+   ".111111.",
+   "........",
+   ".111111.",
+   " ...... "
+  ]
+ },
+ {
+  "id": "kitchen-teacup",
+  "name": "Teacup",
+  "idea": "A teacup with a round handle, frosty right at the brim. The brim is at the very top, so save a roller to lift it.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   2,
+   3,
+   5,
+   6
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "......  ",
+   "......  ",
+   "........",
+   "...... .",
+   "...... .",
+   "........",
+   ".....   ",
+   " ...    "
+  ],
+  "frost": [
+   "111111  ",
+   "111111  ",
+   "........",
+   "...... .",
+   "...... .",
+   "........",
+   ".....   ",
+   " ...    "
+  ]
+ },
+ {
+  "id": "kitchen-cake-stand",
+  "name": "Sweet stand",
+  "idea": "Three tiers, each wider than the last, each with a frosty row. The bottom tier is easy, so plan how to reach the little one.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "goal": {
+   "frost": true
+  },
+  "mask": [
+   "  ....  ",
+   "  ....  ",
+   "  ....  ",
+   " ...... ",
+   " ...... ",
+   " ...... ",
+   "........",
+   "........"
+  ],
+  "frost": [
+   "  ....  ",
+   "  1111  ",
+   "  ....  ",
+   " ...... ",
+   " .1111. ",
+   " ...... ",
+   ".111111.",
+   "........"
+  ]
+ },
+ {
+  "id": "kitchen-wok-lid",
+  "name": "Wooden drop lid",
+  "idea": "A round wooden lid with a square hole, floating on frosty broth. The hole stops upright lines in the middle, so come at the broth from the sides.",
+  "w": 8,
+  "h": 8,
+  "types": [
+   0,
+   1,
+   2,
+   4,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "4": 18
+   },
+   "frost": true
+  },
+  "mask": [
+   "  ....  ",
+   " ...... ",
+   "...  ...",
+   "...  ...",
+   "........",
+   "........",
+   " ...... ",
+   "  ....  "
+  ],
+  "frost": [
+   "  ....  ",
+   " ...... ",
+   "...  ...",
+   "...  ...",
+   "........",
+   "..1111..",
+   " .1111. ",
+   "  ....  "
+  ]
+ },
+ {
+  "id": "kitchen-two-hobs",
+  "name": "Two hobs",
+  "idea": "Two frosty rings sit side by side on the stove, each with an empty middle. A sideways roller along the top or bottom warms both rings.",
+  "w": 7,
+  "h": 7,
+  "types": [
+   0,
+   2,
+   4,
+   6
+  ],
+  "goal": {
+   "collect": {
+    "6": 24
+   },
+   "frost": true
+  },
+  "mask": [
+   ".......",
+   ".......",
+   ".......",
+   ". ... .",
+   ".......",
+   ".......",
+   "......."
+  ],
+  "frost": [
+   ".......",
+   ".......",
+   "111.111",
+   "1 1.1 1",
+   "111.111",
+   ".......",
+   "......."
+  ]
+ }
+]

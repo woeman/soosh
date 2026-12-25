@@ -456,19 +456,41 @@ const Logic = (() => {
     won() { return this.goalList().every(g => g.have >= g.need); }
     settled() { return !this.pending && !this.needFall && !this.tickle; }
 
-    // Finale after a win: each move left wakes a random piece as a roller.
-    bonusPick() {
-      const cand = [];
-      this.c.forEach((p, i) => { if (p && !p.s && !this.covered(i)) cand.push(i); });
-      if (!cand.length || this.movesLeft <= 0) return -1;
-      const i = cand[(this.rand() * cand.length) | 0];
-      this.movesLeft--;
-      this.c[i].s = this.rand() < 0.5 ? SP.ROW : SP.COL;
-      this.pending = { seeds: new Map([[i, 0]]), made: [], acts: [], converts: [] };
-      this.chain = 0;
-      return i;
+    // A hint that helps: the move whose own match does most for the goal (it doesn't look ahead, so it won't play the game for you).
+    hintMove() {
+      const need = new Set(this.goalList().filter(gl => gl.kind === 'collect' && gl.have < gl.need).map(gl => gl.t));
+      const iceTop = [...Array(this.W)].map((_, x) => { for (let y = 0; y < this.H; y++) if (this.frost[this.idx(x, y)] > 0) return y; return 99; });
+      let best = null, bs = -1;
+      for (const [a, b] of this.findMoves()) {
+        const g = this.clone(1);
+        if (!g.swap(a, b) || !g.pending) continue;
+        const cells = [...g.expand(g.pending).clear.keys()], hand = g.feel(cells); // his hand: fingertips push it back, sides roll it
+        const s = cells.reduce((n, i) => n + (g.frost[i] > 0 ? 10 : 0) + (g.c[i] && need.has(g.c[i].t) ? 10 : 0) + (((i / g.W) | 0) > iceTop[i % g.W] ? 2 : 0) + 1, hand ? hand.tips * 14 + (hand.left + hand.right) * 4 : 0); // under the ice also helps: it brings new ones down onto it
+        if (s > bs) { bs = s; best = [a, b]; }
+      }
+      return best || this.findMoves(1)[0] || null;
     }
-    firePlan(i) { this.pending = { seeds: new Map([[i, 0]]), made: [], acts: [], converts: [] }; }
+    // Stars are for moves left over. How many are needed for two and for three?
+    static starMarks(level) { return level.stars || [Math.ceil(level.moves * 0.15), Math.ceil(level.moves * 0.35)]; }
+    stars() { const [two, three] = Game.starMarks(this.level); return this.movesLeft >= three ? 3 : this.movesLeft >= two ? 2 : 1; }
+
+    // A calm board as plain data, and back again, to carry on after closing the game.
+    pack() { const { level, rand, pending, needFall, ...rest } = this; return JSON.parse(JSON.stringify(rest)); }
+    static unpack(level, data) { const g = new Game(level); Object.assign(g, data, { pending: null, needFall: false }); g.rand = mulberry((Math.random() * 1e9) | 0); return g; }
+
+    // Finale after a win: the moves left wake that many pieces as rollers, and every special on the board goes off with them.
+    finale(max) {
+      const plain = [], woken = [];
+      this.c.forEach((p, i) => { if (p && !p.s && !this.covered(i)) plain.push(i); });
+      while (woken.length < max && this.movesLeft > 0 && plain.length) {
+        const i = plain.splice((this.rand() * plain.length) | 0, 1)[0];
+        this.movesLeft--; this.c[i].s = this.rand() < 0.5 ? SP.ROW : SP.COL; woken.push(i);
+      }
+      const all = []; this.c.forEach((p, i) => { if (p && p.s && !this.covered(i)) all.push(i); });
+      if (!all.length) return null;
+      this.pending = { seeds: new Map(all.map((i, k) => [i, k * 0.12])), made: [], acts: [], converts: [] }; this.chain = 0;
+      return woken;
+    }
 
     clone(seed) {
       const g = Object.create(Game.prototype);
@@ -509,30 +531,9 @@ const Logic = (() => {
     }
   }
 
-  // Levels. mask: '.' cell, ' ' no cell. frost: digits per cell. hand: { x: left column, reach: rows it covers from the top }. Type ids are TYPES' order.
-  const LEVELS = [
-    { n: 5, moves: 18, goal: { collect: { 1: 20 } }, scene: 'intro' },
-    { n: 5, moves: 18, goal: { collect: { 0: 28, 3: 28 } } },
-    { n: 5, moves: 20, goal: { score: 12000 }, tip: 'specials' },
-    { n: 5, moves: 20, goal: { frost: true }, scene: 'restock',
-      frost: ['........', '........', '..1111..', '.111111.', '.111111.', '..1111..', '........', '........'] },
-    { n: 6, moves: 24, goal: { collect: { 2: 18, 5: 18 } },
-      mask: ['........', '........', '........', '...  ...', '...  ...', '........', '........', '........'] },
-    { n: 6, moves: 25, goal: { collect: { 4: 20, 1: 20, 0: 20 } }, scene: 'sleep' },
-    { n: 5, moves: 26, goal: { frost: true },
-      frost: ['11....11', '12....21', '........', '...22...', '...22...', '........', '12....21', '11....11'] },
-    { types: [0, 2, 3, 4, 5, 6], moves: 26, goal: { collect: { 6: 20, 3: 20 } }, scene: 'restock',
-      mask: [' ...... ', '........', '........', '........', '........', '........', '........', ' ...... '] },
-    { n: 6, moves: 22, goal: { score: 13000, collect: { 5: 16 } } },
-    { n: 6, moves: 30, goal: { frost: true }, scene: 'sleep',
-      mask: ['  ....  ', ' ...... ', '........', '........', '........', '........', ' ...... ', '  ....  '],
-      frost: ['  ....  ', ' .1..1. ', '..1111..', '.112211.', '.112211.', '..1111..', ' .1..1. ', '  ....  '] },
-    { n: 6, moves: 30, goal: { collect: { 0: 18, 4: 18 }, frost: true },
-      frost: ['........', '........', '........', '11222211', '11222211', '........', '........', '........'] },
-    { types: [1, 2, 3, 4, 5, 6], moves: 30, goal: { collect: { 1: 22, 3: 22, 6: 22 } }, scene: 'restock', end: true,
-      mask: ['.. .. ..', '........', '........', ' ...... ', ' ...... ', '........', '........', '.. .. ..'] },
-  ];
+  // The levels live in src/levels.js, which levels/pick.mjs writes.
+  const { list: LEVELS, chapters: CHAPTERS } = typeof SOOSH_LEVELS !== 'undefined' ? SOOSH_LEVELS : require('./levels.js');
 
-  return { TYPES, SP, Game, LEVELS, HAND_W, mulberry };
+  return { TYPES, SP, Game, LEVELS, CHAPTERS, HAND_W, mulberry };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;

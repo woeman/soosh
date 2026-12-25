@@ -1,0 +1,909 @@
+{
+ "animals-eyes-shut": {
+  "s": 3,
+  "why": "Thick curved lids mean slow mopping up; few real choices"
+ },
+ "animals-fox": {
+  "s": 5,
+  "why": "Tapering chin limits matches, but frost block is straightforward"
+ },
+ "animals-ladybird": {
+  "s": 4,
+  "why": "Four equal spots; order hardly matters on a short level"
+ },
+ "animals-moon-star": {
+  "s": 6,
+  "why": "Two separate targets plus lemons gives a real opening choice"
+ },
+ "animals-octopus": {
+  "s": 7,
+  "why": "Thin bottom arms truly reward upright rollers over ordinary matches"
+ },
+ "animals-panda": {
+  "s": 3,
+  "why": "Pretty patches with no order or special to plan"
+ },
+ "animals-penguin": {
+  "s": 3,
+  "why": "One central lump; just match on the tummy"
+ },
+ "animals-pig": {
+  "s": 5,
+  "why": "Nostril gaps break up lines inside the ring nicely"
+ },
+ "animals-smile": {
+  "s": 3,
+  "why": "Thick curve becomes a hunt for single corner cells"
+ },
+ "animals-snail": {
+  "s": 6,
+  "why": "Foot wants a roller, shell wants puffs; claim holds"
+ },
+ "animals-snake": {
+  "s": 7,
+  "why": "Follow the bends or cut across; rows and columns both pay"
+ },
+ "animals-turtle": {
+  "s": 6,
+  "why": "Corner feet justify saving rollers, though thick shell drags"
+ },
+ "animals-wink": {
+  "s": 3,
+  "why": "Scattered thin strokes; more tidying than planning"
+ },
+ "animals-yawn": {
+  "s": 9,
+  "why": "Pieces really drop through the mouth; ring demands both directions"
+ },
+ "expert-chequered-cloth": {
+  "s": 10,
+  "why": "Meeting corners make puff placement a clear, lovely decision"
+ },
+ "expert-folding-fan": {
+  "s": 6,
+  "why": "Narrow thick handle rewards column specials; top is routine"
+ },
+ "expert-garden-wall": {
+  "s": 9,
+  "why": "Perfect column roller target, balanced against collecting on both sides"
+ },
+ "expert-harbour": {
+  "s": 6,
+  "why": "Three walls want different rollers; heavy collecting blurs it"
+ },
+ "expert-high-low": {
+  "s": 8,
+  "why": "Two distant bands force a choice every single move"
+ },
+ "expert-hourglass": {
+  "s": 10,
+  "why": "Thick frost in the neck makes building and sending rollers essential"
+ },
+ "expert-moth-window": {
+  "s": 4,
+  "why": "Solid moth shape; mostly collecting on a nearly plain board"
+ },
+ "expert-mountain-path": {
+  "s": 5,
+  "why": "Zigzag is pleasant, but big collection does the steering"
+ },
+ "expert-pagoda": {
+  "s": 7,
+  "why": "Three widths of roof make row choice matter"
+ },
+ "expert-pillow-fort": {
+  "s": 5,
+  "why": "Nothing forces walls first; thick middle still suits puffs"
+ },
+ "expert-puddle-jump": {
+  "s": 8,
+  "why": "Small deep puddle against wide shallow ones is real prioritising"
+ },
+ "expert-sleepy-tortoise": {
+  "s": 5,
+  "why": "Thick shell suits puffs, but frost is one solid mass"
+ },
+ "expert-snail-shell": {
+  "s": 7,
+  "why": "Long sides want rollers, tight middle wants a puff"
+ },
+ "expert-snowy-cat": {
+  "s": 5,
+  "why": "Good cat, but the shape asks little planning"
+ },
+ "expert-split-bamboo": {
+  "s": 9,
+  "why": "Rollers really do jump the gap; matches cannot"
+ },
+ "expert-stepping-stones": {
+  "s": 9,
+  "why": "Diagonal chain means every roller line is a trade-off"
+ },
+ "expert-tea-table": {
+  "s": 8,
+  "why": "Tabletop and legs clearly want opposite rollers"
+ },
+ "expert-teacups": {
+  "s": 6,
+  "why": "Saucer roller is a neat target; cups are fiddly"
+ },
+ "expert-terraces": {
+  "s": 5,
+  "why": "Steps vary column depth, but the effect is subtle"
+ },
+ "expert-three-streams": {
+  "s": 7,
+  "why": "Three clean column targets; choose which stream gets the roller"
+ },
+ "frost-chequers": {
+  "s": 8,
+  "why": "Turns the usual match on its head; big clears matter"
+ },
+ "frost-icicles": {
+  "s": 7,
+  "why": "Upright rollers pay, and unequal lengths set priorities"
+ },
+ "frost-lantern": {
+  "s": 6,
+  "why": "Tall thick sides want rollers; narrow board makes them scarce"
+ },
+ "frost-river-stones": {
+  "s": 9,
+  "why": "One puff per thick stone is true and worth planning"
+ },
+ "frost-snail": {
+  "s": 7,
+  "why": "Many long arms offer good roller lines both ways"
+ },
+ "frost-snow-hare": {
+  "s": 6,
+  "why": "Ears and face ask for different specials"
+ },
+ "frost-snowfall": {
+  "s": 4,
+  "why": "Clever scatter, but collecting shiitake melts it by accident"
+ },
+ "frost-snowman": {
+  "s": 4,
+  "why": "Thick tummy suits puffs, otherwise a solid central blob"
+ },
+ "frost-snowy-roof": {
+  "s": 7,
+  "why": "Narrow thick ridge at the top is a true priority"
+ },
+ "frost-staircase": {
+  "s": 5,
+  "why": "Either direction works, so there is little to decide"
+ },
+ "frost-teacup": {
+  "s": 4,
+  "why": "Thin cup sides are fiddly and lemons add little"
+ },
+ "frost-tramlines": {
+  "s": 9,
+  "why": "Two whole-row rails make saving flat rollers a clear plan"
+ },
+ "garden-autumn-basket": {
+  "s": 3,
+  "why": "Nearly any match counts, so no choice matters"
+ },
+ "garden-bridge": {
+  "s": 7,
+  "why": "Corners, thick bridge and two banks compete for attention"
+ },
+ "garden-first-frost": {
+  "s": 8,
+  "why": "All-edge frost makes border rollers worth the wait"
+ },
+ "garden-hedge-maze": {
+  "s": 5,
+  "why": "Nooks sound tricky but barely interrupt a short game"
+ },
+ "garden-icicles": {
+  "s": 5,
+  "why": "Same roller idea, softened by the easy top row"
+ },
+ "garden-kite": {
+  "s": 6,
+  "why": "Easy kite and awkward tail pose a fair ordering question"
+ },
+ "garden-narrow-gate": {
+  "s": 8,
+  "why": "Frosted gate and lower lawn reward rollers made above"
+ },
+ "garden-puddles": {
+  "s": 6,
+  "why": "Good choice of targets, though small ones become chores"
+ },
+ "garden-snow-drift": {
+  "s": 7,
+  "why": "Deep corner against thin edge is an honest starting choice"
+ },
+ "garden-snowman": {
+  "s": 3,
+  "why": "Large thick lump; head or tummy hardly matters"
+ },
+ "garden-soft-rain": {
+  "s": 7,
+  "why": "Staggered streaks make choosing a roller column interesting"
+ },
+ "garden-sunrise": {
+  "s": 3,
+  "why": "Scattered ray cells make a long, fussy finish"
+ },
+ "garden-topiary": {
+  "s": 3,
+  "why": "Tree outline limits space without giving a target"
+ },
+ "garden-two-lawns": {
+  "s": 4,
+  "why": "Split barely matters when either side supplies everything"
+ },
+ "garden-two-tulips": {
+  "s": 4,
+  "why": "Cups and stems differ, but tiny pieces drag"
+ },
+ "gentle-big-diamond": {
+  "s": 1,
+  "why": "Collect one veg on a trimmed board; no decision"
+ },
+ "gentle-frost-cloud": {
+  "s": 3,
+  "why": "Solid cloud melts under any nearby match"
+ },
+ "gentle-frost-duck": {
+  "s": 3,
+  "why": "Cute duck, over before a plan is needed"
+ },
+ "gentle-frost-fish": {
+  "s": 3,
+  "why": "Tummy then tail is mild but sensible"
+ },
+ "gentle-frost-moon": {
+  "s": 3,
+  "why": "Curve asks for little beyond ordinary matches"
+ },
+ "gentle-frost-mushroom": {
+  "s": 3,
+  "why": "Compact shape clears itself; roller hardly needed"
+ },
+ "gentle-frost-smile": {
+  "s": 3,
+  "why": "Another face, with thick leftovers and little choice"
+ },
+ "gentle-frost-wheel": {
+  "s": 5,
+  "why": "Centre puff idea works on a compact wheel"
+ },
+ "gentle-one-lane": {
+  "s": 7,
+  "why": "Teaches the flat roller perfectly with one clear target"
+ },
+ "gentle-three-shelves": {
+  "s": 6,
+  "why": "Clean row choices, though plain matches do nearly everything"
+ },
+ "kitchen-cake-stand": {
+  "s": 6,
+  "why": "Small top tier is truly harder and worth early attention"
+ },
+ "kitchen-chopsticks": {
+  "s": 6,
+  "why": "Slanting gaps create odd pockets; collecting lacks a destination"
+ },
+ "kitchen-egg-pan": {
+  "s": 6,
+  "why": "Edges reward rollers; handle provides an awkward side space"
+ },
+ "kitchen-ladle": {
+  "s": 3,
+  "why": "Handle is ignorable because the scoop does the work"
+ },
+ "kitchen-lantern": {
+  "s": 6,
+  "why": "Three rib rows are clear roller targets"
+ },
+ "kitchen-mortar": {
+  "s": 5,
+  "why": "High tips and low middle compete, but briefly"
+ },
+ "kitchen-noren": {
+  "s": 6,
+  "why": "Two thick halves split effort; flat rollers can reach both"
+ },
+ "kitchen-rice-paddle": {
+  "s": 4,
+  "why": "Falling handle trick is true but rarely worth using"
+ },
+ "kitchen-rice-tub": {
+  "s": 5,
+  "why": "Two row targets; tall handles are mostly ornament"
+ },
+ "kitchen-serving-tray": {
+  "s": 7,
+  "why": "Broken rim makes each side its own roller plan"
+ },
+ "kitchen-sink": {
+  "s": 5,
+  "why": "Thick lower water suits row rollers; tap adds little"
+ },
+ "kitchen-soy-bottle": {
+  "s": 4,
+  "why": "Shape story is weak; label clears like a block"
+ },
+ "kitchen-steam-basket": {
+  "s": 6,
+  "why": "Column roller opening both baskets is a neat small plan"
+ },
+ "kitchen-teapot": {
+  "s": 4,
+  "why": "Goals can be met in the belly, ignoring the spout"
+ },
+ "kitchen-window-herbs": {
+  "s": 5,
+  "why": "Two pots split focus, but cucumbers come anyway"
+ },
+ "original-2": {
+  "s": 2,
+  "why": "Plain square board and two colours to count"
+ },
+ "original-3": {
+  "s": 2,
+  "why": "Plain score chase; only lesson is making specials"
+ },
+ "original-4": {
+  "s": 3,
+  "why": "Central blob on a plain board, no trade-offs"
+ },
+ "original-9": {
+  "s": 1,
+  "why": "Plain board, slow score grind and incidental lemons"
+ },
+ "sizes-coat-button": {
+  "s": 10,
+  "why": "Centre puff hits all four holes exactly; elegant planning"
+ },
+ "sizes-egg-timer": {
+  "s": 7,
+  "why": "Waist limits matches while the full floor invites row rollers"
+ },
+ "sizes-front-steps": {
+  "s": 6,
+  "why": "Different ledges need different approaches, but thick frost drags"
+ },
+ "sizes-giraffe": {
+  "s": 6,
+  "why": "Neck really favours upright play; loose body spots fuss"
+ },
+ "sizes-ladder": {
+  "s": 7,
+  "why": "One rung by row or several by column: good choice"
+ },
+ "sizes-love-letter": {
+  "s": 3,
+  "why": "Pretty flap, but radishes and frost clear without planning"
+ },
+ "sizes-low-bridge": {
+  "s": 8,
+  "why": "Two-wide feet truly forbid flat matches; can run long"
+ },
+ "sizes-pinwheel": {
+  "s": 7,
+  "why": "Four edge sails mix row and column targets beside gaps"
+ },
+ "sizes-postage-stamp": {
+  "s": 4,
+  "why": "Diagonal is easily covered on such a small board"
+ },
+ "sizes-round-trip": {
+  "s": 7,
+  "why": "Loop offers strong roller cuts and compact choices"
+ },
+ "sizes-side-pocket": {
+  "s": 8,
+  "why": "Tight pocket rewards rollers, though they cross gaps without doors"
+ },
+ "sizes-slide": {
+  "s": 6,
+  "why": "Opposite frosted ends compete, but edge cells can stall"
+ },
+ "sizes-two-lifts": {
+  "s": 9,
+  "why": "Top and bottom targets sit apart, linked by a useful landing"
+ },
+ "sizes-under-the-stairs": {
+  "s": 8,
+  "why": "Each stair floor needs its own angle; layout truly matters"
+ },
+ "sizes-zigzag": {
+  "s": 8,
+  "why": "Nooks and notches make every section a small puzzle"
+ },
+ "split-bow-tie": {
+  "s": 7,
+  "why": "Row rollers reach both ends, columns finish one: nice choice"
+ },
+ "split-butterfly": {
+  "s": 5,
+  "why": "Wing-spanning rollers work, but the solid shape is easy"
+ },
+ "split-corner-to-corner": {
+  "s": 8,
+  "why": "Slanted halves and far corners force divided attention"
+ },
+ "split-four-rooms": {
+  "s": 6,
+  "why": "Rooms feed the hall, yet its centre melts quickly"
+ },
+ "split-hourglass": {
+  "s": 6,
+  "why": "Two ends compete, but the waist itself does little"
+ },
+ "split-lantern-string": {
+  "s": 7,
+  "why": "Three separate rows tied by column runs through the necks"
+ },
+ "split-little-table": {
+  "s": 9,
+  "why": "Three-wide side board makes imported row rollers truly valuable"
+ },
+ "split-market-stalls": {
+  "s": 4,
+  "why": "Two halves, but simply take any useful match"
+ },
+ "split-overlap": {
+  "s": 8,
+  "why": "Shared rows make flat rollers serve both trays"
+ },
+ "split-rope-bridge": {
+  "s": 8,
+  "why": "Thick slim bridge makes column rollers the obvious prize"
+ },
+ "split-skylight": {
+  "s": 5,
+  "why": "Skylights barely affect the easy central cross"
+ },
+ "split-snail": {
+  "s": 7,
+  "why": "Winding arms and opposite corners make position matter"
+ },
+ "split-tower-and-pond": {
+  "s": 7,
+  "why": "Tower rows feeding the pond is a strong, true idea"
+ },
+ "split-two-banks": {
+  "s": 9,
+  "why": "Column rollers cross the stream and melt both banks"
+ },
+ "stories-cat-flap": {
+  "s": 9,
+  "why": "Side gaps isolate the flap; column rollers enter cleverly"
+ },
+ "stories-chef-snores": {
+  "s": 2,
+  "why": "Fiddly Z strokes make a long hunt for leftovers"
+ },
+ "stories-chimney-climb": {
+  "s": 8,
+  "why": "Thick two-wide flue gives upright rollers a clear purpose"
+ },
+ "stories-conga-line": {
+  "s": 4,
+  "why": "Three-way counting with gaps that scarcely affect decisions"
+ },
+ "stories-drawbridge": {
+  "s": 7,
+  "why": "Bridge rows reward flat rollers and bridge-building works"
+ },
+ "stories-fork-in-road": {
+  "s": 7,
+  "why": "Two branches and a thick lane give a clear route"
+ },
+ "stories-moonlit-path": {
+  "s": 3,
+  "why": "Another crescent; lemons arrive without changing the plan"
+ },
+ "stories-open-door": {
+  "s": 4,
+  "why": "Doorway can be ignored; collect inside the big room"
+ },
+ "stories-rare-mushroom": {
+  "s": 3,
+  "why": "Eight mushrooms are incidental and the cap is routine"
+ },
+ "stories-tent-for-two": {
+  "s": 5,
+  "why": "Thick door gives column rollers purpose; slopes are ordinary"
+ },
+ "stories-three-little-rooms": {
+  "s": 7,
+  "why": "Bottom clears really stir every floor through the gaps"
+ },
+ "stories-tiptoe-past-chef": {
+  "s": 5,
+  "why": "Charming trail, but separate prints offer little strategy"
+ },
+ "stories-welcome-mat": {
+  "s": 8,
+  "why": "Thick full-width mat makes flat rollers worth building"
+ },
+ "stories-winding-tunnel": {
+  "s": 7,
+  "why": "Long straights and bends offer sensible roller choices"
+ },
+ "water-anchor": {
+  "s": 3,
+  "why": "Tall shaft suits a roller; too brief to matter"
+ },
+ "water-bottle-note": {
+  "s": 4,
+  "why": "Pieces enter every column, so the bottle claim misleads"
+ },
+ "water-bubbles": {
+  "s": 6,
+  "why": "Diagonal bubbles make roller rows a small choice"
+ },
+ "water-deep-dive": {
+  "s": 5,
+  "why": "Solid seabed is easy and the shoulders rarely matter"
+ },
+ "water-duckling": {
+  "s": 3,
+  "why": "Large solid duck melts with whatever is available"
+ },
+ "water-jellyfish": {
+  "s": 7,
+  "why": "Tentacles can be crossed or taken lengthwise; good choice"
+ },
+ "water-little-raft": {
+  "s": 6,
+  "why": "Small board gives tight, lively choices between two planks"
+ },
+ "water-porthole": {
+  "s": 5,
+  "why": "Wide horizon suits rollers but nearly clears itself"
+ },
+ "water-ripples": {
+  "s": 6,
+  "why": "Ring and deep middle compete, but the outside drags"
+ },
+ "water-rowing-boat": {
+  "s": 6,
+  "why": "Rails and floor ask for different match directions"
+ },
+ "water-sailboat": {
+  "s": 3,
+  "why": "Big central shape clears without much direction"
+ },
+ "water-scallop": {
+  "s": 3,
+  "why": "Mostly solid frost, so ribs never become decisions"
+ },
+ "water-stepping-stones": {
+  "s": 7,
+  "why": "Three thick stones suit puffs; diagonal position matters"
+ },
+ "water-tide-in": {
+  "s": 5,
+  "why": "Solid slope gives only a mild deep-or-shallow choice"
+ },
+ "water-two-koi": {
+  "s": 5,
+  "why": "Middle column rollers do touch both koi, though matches suffice"
+ },
+ "water-two-ponds": {
+  "s": 7,
+  "why": "Separate thick rows and a neck set up useful rollers"
+ },
+ "water-whale": {
+  "s": 3,
+  "why": "Huge easy body followed by a dull spout hunt"
+ },
+ "expert-market-aisles": {
+  "s": 5,
+  "why": "Three goals compete, but gaps are small and rollers cross them"
+ },
+ "garden-four-leaf-clover": {
+  "s": 5,
+  "why": "Leaves barely separate; two goals leave modest choices"
+ },
+ "garden-mole-hills": {
+  "s": 5,
+  "why": "Scattered gaps ask for some care about landings"
+ },
+ "gentle-hello-carrot": {
+  "s": 1,
+  "why": "One kind, four colours, nine moves; nothing to decide"
+ },
+ "gentle-avocado-first": {
+  "s": 2,
+  "why": "Match avocados whenever seen; no competing priority"
+ },
+ "gentle-two-by-two": {
+  "s": 3,
+  "why": "Helping both kinds at once is a small, real thought"
+ },
+ "gentle-lemon-and-eggplant": {
+  "s": 3,
+  "why": "Good play helps, but only two counts to watch"
+ },
+ "gentle-three-queues": {
+  "s": 3,
+  "why": "Balancing three counts matters a bit; cascades do the rest"
+ },
+ "gentle-doughnut": {
+  "s": 3,
+  "why": "One hole barely interrupts; mostly free collecting"
+ },
+ "gentle-round-table": {
+  "s": 2,
+  "why": "Missing corners change almost nothing about your choices"
+ },
+ "gentle-doorstep": {
+  "s": 4,
+  "why": "Legs versus open top offers a mild choice"
+ },
+ "gentle-window-sill": {
+  "s": 3,
+  "why": "Low height nudges you to flat lines, little more"
+ },
+ "gentle-tall-party": {
+  "s": 3,
+  "why": "Hopping low for cascades is a lesson, not a dilemma"
+ },
+ "kitchen-three-panels": {
+  "s": 5,
+  "why": "Rail and narrow panels want different lines, though cascades dominate"
+ },
+ "kitchen-bamboo-mat": {
+  "s": 6,
+  "why": "Full and broken rows give useful, readable line choices"
+ },
+ "original-1": {
+  "s": 1,
+  "why": "One colour on an open board; no plan needed"
+ },
+ "sizes-bento-for-one": {
+  "s": 5,
+  "why": "Small tray makes saving for rollers properly worthwhile"
+ },
+ "sizes-little-gathering": {
+  "s": 6,
+  "why": "Tight board and three small goals force honest priorities"
+ },
+ "sizes-long-lunch": {
+  "s": 5,
+  "why": "Low shelf and three goals reward some balancing"
+ },
+ "stories-eggplant-reunion": {
+  "s": 5,
+  "why": "Hallway or sides is a choice, but skill counts little"
+ },
+ "stories-night-boat-crossing": {
+  "s": 5,
+  "why": "Ford tempts, but either bank supplies nearly everything"
+ },
+ "stories-island-hop": {
+  "s": 6,
+  "why": "Split islands above a beach make position matter somewhat"
+ },
+ "stories-all-aboard-raft": {
+  "s": 5,
+  "why": "Balancing three goals matters; the notches do not"
+ },
+ "water-harbour-gates": {
+  "s": 4,
+  "why": "Either harbour serves; gates seldom affect the plan"
+ },
+ "hand-contest-1": {
+  "s": 3,
+  "why": "Match by the hand; nothing competes for your turn"
+ },
+ "hand-contest-2": {
+  "s": 7,
+  "why": "Choosing sides matters, and leaving too early costs you"
+ },
+ "hand-contest-3": {
+  "s": 5,
+  "why": "Good steering idea, choked by a cramped lower board"
+ },
+ "hand-stories-teacup": {
+  "s": 3,
+  "why": "Hand can be ignored; the cup clears itself"
+ },
+ "hand-stories-shelf": {
+  "s": 5,
+  "why": "Free end or blocked end, but any match counts"
+ },
+ "hand-stories-pond": {
+  "s": 4,
+  "why": "Hand is optional and the pond nearly clears itself"
+ },
+ "hand-stories-curtain": {
+  "s": 7,
+  "why": "Repeated left tickles compete with quicker direct matches"
+ },
+ "hand-stories-snooze": {
+  "s": 3,
+  "why": "Lemons and tickles both happen without much planning"
+ },
+ "hand-stories-pillow": {
+  "s": 7,
+  "why": "Which way to roll him decides the thick middle"
+ },
+ "hand-stories-blanket": {
+  "s": 6,
+  "why": "Unpick sides, then release the middle; order matters"
+ },
+ "hand-stories-cat": {
+  "s": 6,
+  "why": "Ears invite rolling; the big face is ordinary work"
+ },
+ "hand-stories-doorway": {
+  "s": 4,
+  "why": "Rooms are barely separate, so just take useful matches"
+ },
+ "hand-stories-piano": {
+  "s": 8,
+  "why": "Upright match or roll: two real ways per key"
+ },
+ "hand-stories-moon": {
+  "s": 5,
+  "why": "Horn needs aim; the hand itself seldom matters"
+ },
+ "hand-stories-tin": {
+  "s": 7,
+  "why": "Working up from below before using the neck is clear"
+ },
+ "hand-stories-lantern": {
+  "s": 7,
+  "why": "Freeing the covered heart creates a proper sequence"
+ },
+ "hand-stories-jar": {
+  "s": 6,
+  "why": "Slim sides make fingertip matches genuinely valuable"
+ },
+ "hand-stories-globe": {
+  "s": 5,
+  "why": "Dig, lift or gather; order rarely changes much"
+ },
+ "hand-stories-mitten": {
+  "s": 5,
+  "why": "One-way roll helps, then frost is routine"
+ },
+ "hand-tickle-fingertips": {
+  "s": 3,
+  "why": "Teaches fingertips, but asks for little planning"
+ },
+ "hand-tickle-roll-over": {
+  "s": 6,
+  "why": "Left tickles beat plain matches, a simple useful choice"
+ },
+ "hand-tickle-wall-nap": {
+  "s": 3,
+  "why": "Nowhere to roll removes the only hand decision"
+ },
+ "hand-tickle-one-knuckle": {
+  "s": 3,
+  "why": "One tickle ends it; the rest is collecting"
+ },
+ "hand-tickle-warm-bowl": {
+  "s": 6,
+  "why": "Aim beneath him to earn frost and tickle together"
+ },
+ "hand-tickle-keyhole": {
+  "s": 7,
+  "why": "Rooms roll him while the neck lifts him; proper choice"
+ },
+ "hand-tickle-chimney": {
+  "s": 4,
+  "why": "Sideways tickles vanish; bottom matches become the only answer"
+ },
+ "hand-tickle-doughnut": {
+  "s": 7,
+  "why": "Roll first, tickle second: a rare true sequence"
+ },
+ "hand-tickle-lighthouse": {
+  "s": 6,
+  "why": "Slim side strips or open floor gives a fair choice"
+ },
+ "hand-tickle-bunk": {
+  "s": 4,
+  "why": "Side choice is there, but almost anything works"
+ },
+ "hand-tickle-low-loft": {
+  "s": 6,
+  "why": "Two rows below make flat matches worth planning"
+ },
+ "hand-tickle-warm-spot": {
+  "s": 8,
+  "why": "Move him first, then work the uncovered column"
+ },
+ "hand-tickle-see-saw": {
+  "s": 6,
+  "why": "Matching one pond tips him onto the other; neat link"
+ },
+ "hand-tickle-long-walk": {
+  "s": 7,
+  "why": "Roll fully across before lifting him; order truly matters"
+ },
+ "hand-tickle-empty-pillow": {
+  "s": 6,
+  "why": "Gap jump changes direction choices, then collecting takes over"
+ },
+ "hand-tickle-stairs": {
+  "s": 4,
+  "why": "Wall removes direction; any adjoining match will do"
+ },
+ "hand-wiper-wiper": {
+  "s": 7,
+  "why": "Left nudges versus direct matches stays readable and useful"
+ },
+ "hand-wiper-cold-pillow": {
+  "s": 5,
+  "why": "Short roll plan, but direct clearing is just as easy"
+ },
+ "hand-wiper-budge-up": {
+  "s": 4,
+  "why": "Can move him for space, yet need not bother"
+ },
+ "hand-wiper-wash-dry": {
+  "s": 7,
+  "why": "Split work between rolling above and matching below"
+ },
+ "hand-wiper-dusty-shelf": {
+  "s": 6,
+  "why": "Both sides tempt you, while lemons pull lower down"
+ },
+ "hand-wiper-parking-bay": {
+  "s": 6,
+  "why": "Bay makes direction matter, though orders are too light"
+ },
+ "hand-wiper-ironing": {
+  "s": 6,
+  "why": "Back and forth plan is distinct but repetitive"
+ },
+ "hand-wiper-under-him": {
+  "s": 7,
+  "why": "Roll away, then choose matching or rolling back"
+ },
+ "hand-wiper-tiptoe-line": {
+  "s": 8,
+  "why": "A wrong tip shortens his sweep; excellent restraint"
+ },
+ "hand-wiper-snow-angel": {
+  "s": 8,
+  "why": "One wing first, then turn back; lovely two-sided plan"
+ },
+ "hand-wiper-long-way": {
+  "s": 7,
+  "why": "Keep rolling without retreating; a clear but familiar plan"
+ },
+ "hand-wiper-one-finger": {
+  "s": 8,
+  "why": "One wrong tip loses him, so each nearby match matters"
+ },
+ "hand-wiper-last-wall": {
+  "s": 9,
+  "why": "First wall commits him, making direction a serious choice"
+ },
+ "hand-wiper-four-panes": {
+  "s": 7,
+  "why": "Wipe above, match below; edge panes demand planning"
+ },
+ "hand-wiper-patchwork": {
+  "s": 8,
+  "why": "Each roll catches alternate patches; matches fill the gaps"
+ },
+ "hand-wiper-wipe-wave": {
+  "s": 7,
+  "why": "Keep him useful, then dismiss him; good sequence"
+ },
+ "_notes": [
+  "The best levels use narrow or split boards, or frost laid out for one special; many animal pictures are decoration only.",
+  "Use one each of: frost-snail / expert-snail-shell; frost-icicles / garden-icicles; frost-snowman / garden-snowman; frost-lantern / kitchen-lantern; the smiles; the crescent moons.",
+  "The diagonal stones (expert-stepping-stones, frost-river-stones, water-stepping-stones) overlap; the first two differ most, but rename one.",
+  "The neck boards (expert-hourglass, garden-narrow-gate, split-hourglass, water-two-ponds) overlap; expert-hourglass is strongest.",
+  "Rollers cross gaps and every column refills from its own top, so ideas about doors for rollers or filling through a bottle neck need rewording."
+ ]
+}
