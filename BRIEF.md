@@ -31,6 +31,8 @@ Phone first, portrait. It should also play on a computer with the keyboard alone
 
 Expressions (all drawn in code now): scared (big glossy eyes with a watery shine, worried brows, wobbly mouth, sweat drops, the odd tear), shocked (when picked up or when a neighbour vanishes), eyes squeezed shut while falling, hopeful (when they're part of a possible move, or when they've become a special), and overjoyed when they escape. They shiver in little bursts, blink, and glance at the knife when it glints.
 
+Each veg also has its own personality, with its own habits, reactions, escape and voice. See `src/cast/STYLE.md`.
+
 **The chef.** A round, friendly sushi chef in a white jacket, navy apron and headband. Never menacing. He's sleepy and a bit absent-minded.
 
 ## Mechanics

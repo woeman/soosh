@@ -30,6 +30,12 @@ On an older phone, turn off **Chef moves while you play** in **Sound**. The game
 - **Keys:** arrows or I J K L move the yellow cursor, Space picks a piece, then a direction swaps. In a 3D scene, I J K L turn the camera and Space skips. W toggles watch mode, H shows a hint, Esc pauses. In the garden, I J K L look around, Space knocks and Esc leaves.
 - **Watch it play:** the game plays itself. Tap anywhere to take over.
 
+## The veg
+
+Each one is scared in its own way. Cucumber pretends to be calm, Carrot wants to be the hero, Avocado looks after its stone like a baby, Radish is tiny and furious, Shiitake is painfully shy, Lemon bursts into tears and Eggplant faints beautifully. They each have their own faces, three nervous habits, reactions (to the knife, your finger, a neighbour vanishing and the chef waking up), escape and voice. When the chef sits up, every one of them plays dead differently. With reduced motion turned on, the nervous habits stop and the escapes are a simple leap.
+
+![The seven veg and their faces](docs/cast.png)
+
 ## Install it on a phone
 
 Open the hosted game in Chrome, then menu > Add to Home screen > Install. It opens full screen with its own icon and always loads the newest published version, so it needs a connection to start. The settings are in `manifest.webmanifest`. The icons are drawn with the game's own art: after changing `src/art.js`, redraw them with `node tests/icons.mjs`.
@@ -66,6 +72,7 @@ src/shell.html    the page: screens, buttons, HUD
 src/style.css     the look of the menus and HUD
 src/logic.js      board rules and levels (no drawing)
 src/art.js        every picture, drawn in code: veg, faces, board, knife, frost
+src/cast/         who the veg are: one file each for their faces, habits, reactions, escape and voice (see STYLE.md)
 src/game.js       play, animation, sound effects, music slots, watch mode, keys
 src/kitchen.js    the 3D chef and kitchen: models, lights, steam, snow, poses
 src/scenes.js     the chef scenes, and the live kitchen behind the board
@@ -78,6 +85,7 @@ manifest.webmanifest, icons/   what a phone needs to install the game
 tests/bot.mjs     plays all 12 levels with the bot and checks the rules hold
 tests/beds.mjs    checks garden beds, old saves and long level lists
 tests/play.mjs    opens the page (give it the address) in a headless browser and takes screenshots
+tests/cast.mjs    draws every face, act and escape of one veg on a sheet: node tests/cast.mjs 4 /tmp/shiitake
 tests/icons.mjs   draws the app icons from src/art.js
 docs/             screenshots
 BRIEF.md          design brief
