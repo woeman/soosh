@@ -85,6 +85,7 @@ levels/           the level factory: candidates, pretend players, judges' scores
 tests/play.mjs    opens the page (give it the address) in a headless browser and takes screenshots
 tests/cast.mjs    draws every face, act and escape of one veg on a sheet: node tests/cast.mjs 4 /tmp/shiitake
 tests/icons.mjs   draws the app icons from src/art.js
+tests/shrink.mjs  makes a 3D model smaller for the web (see the note at its top)
 docs/             screenshots
 BRIEF.md          design brief
 ```

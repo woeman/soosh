@@ -11,11 +11,18 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /*@@STYLE@@*/
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/jsm/" } }</script>
+<!-- the kitchen's files, all asked for at once instead of one after another -->
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="vendor/jsm/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="vendor/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="vendor/jsm/libs/meshopt_decoder.module.js">
+<link rel="preload" as="fetch" crossorigin href="models/chef.glb">
+<link rel="preload" as="fetch" crossorigin href="models/kitchen.glb">
 </head>
 <body>
 <div id="app">
@@ -101,7 +108,7 @@
 <script>
 /*@@GAME@@*/
 </script>
-<script type="module">
+<script type="module" onerror="dispatchEvent(new Event('kitchenfailed'))">
 /*@@KITCHEN@@*/
 /*@@SCENES@@*/
 </script>
