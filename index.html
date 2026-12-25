@@ -197,6 +197,11 @@ details { display: grid; gap: 8px; } summary { cursor: pointer; font-weight: 600
 .lvl.going::after { content: '…'; position: absolute; left: -3px; top: -5px; width: 22px; height: 22px; border-radius: 50%; background: #f2563f; color: #fff; font-size: 16px; line-height: 14px; text-align: center; }
 @media (pointer: coarse) { .keys { display: none; } }
 @media (max-height: 700px) { #cardBody { gap: 8px; padding-top: 16px; } #cardBody > div { gap: 8px !important; } }
+/* on its side, How to play lays the three helpers next to each other */
+@media (min-aspect-ratio: 115/100) and (max-height: 520px) {
+  .panel:has(.helper + .helper) { width: min(720px, 94vw); max-width: none; } #cardBody > div:has(> .helper + .helper) { grid-template-columns: repeat(3, 1fr); } #cardBody > div:has(> .helper + .helper) > :not(.helper) { grid-column: 1 / -1; }
+  .helper + .helper, .helper:has(+ .helper) { grid-template-columns: 1fr; align-content: start; text-align: center; }
+}
 
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/jsm/" } }</script>
