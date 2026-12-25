@@ -348,7 +348,7 @@ const Art = (() => {
   // ---------- specials ----------
   function bamboo(ctx, r, vertical, t) {
     ctx.save(); if (vertical) ctx.rotate(Math.PI / 2);
-    const L = 1.0 * r, H = 0.3 * r, y = 0.78 * r;
+    const L = 0.98 * r, H = 0.42 * r, y = 0.8 * r;
     rr(ctx, -L, y - H / 2, 2 * L, H, H / 2);
     const g = ctx.createLinearGradient(0, y - H / 2, 0, y + H / 2); g.addColorStop(0, '#e9f2a2'); g.addColorStop(0.5, '#b9cf5a'); g.addColorStop(1, '#7f9a2c');
     ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = r * 0.05; ctx.strokeStyle = '#4f6418'; ctx.stroke();
@@ -356,12 +356,12 @@ const Art = (() => {
     const off = (t * 1.6) % 1;
     for (let k = -3; k <= 3; k++) { const x = (k + off - 0.5) * L * 0.3; if (Math.abs(x) > L * 0.92) continue; ctx.beginPath(); ctx.moveTo(x, y - H / 2 + 1); ctx.lineTo(x, y + H / 2 - 1); ctx.stroke(); }
     // little speed arrows
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    [-1, 1].forEach(s => { ctx.beginPath(); ctx.moveTo(s * (L + 0.22 * r), y); ctx.lineTo(s * (L + 0.05 * r), y - 0.12 * r); ctx.lineTo(s * (L + 0.05 * r), y + 0.12 * r); ctx.closePath(); ctx.fill(); });
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = r * 0.15; ctx.lineJoin = 'round';
+    [-1, 1].forEach(s => { ctx.beginPath(); ctx.moveTo(s * (L + 0.26 * r), y); ctx.lineTo(s * (L - 0.06 * r), y - 0.27 * r); ctx.lineTo(s * (L - 0.06 * r), y + 0.27 * r); ctx.closePath(); ctx.stroke(); ctx.fill(); });
     ctx.restore();
   }
   function wasabiHat(ctx, r, t) {
-    ctx.save(); ctx.translate(0.05 * r, -0.86 * r + Math.sin(t * 4) * 0.03 * r);
+    ctx.save(); ctx.translate(0.05 * r, -0.72 * r + Math.sin(t * 4) * 0.03 * r); ctx.scale(1.5, 1.5);
     const g = ctx.createRadialGradient(-0.08 * r, -0.12 * r, 0.02 * r, 0, 0, 0.4 * r); g.addColorStop(0, '#d9f59a'); g.addColorStop(1, '#6faa2a');
     ctx.fillStyle = g; ctx.strokeStyle = '#3f6a16'; ctx.lineWidth = r * 0.05;
     ctx.beginPath(); ctx.ellipse(0, 0, 0.36 * r, 0.16 * r, 0, 0, TAU); ctx.fill(); ctx.stroke();
@@ -409,6 +409,10 @@ const Art = (() => {
       fishBody(ctx, r, f); return;
     }
     if (s === 1 || s === 2) bamboo(ctx, r, s === 2, f.t || 0);
+    if (s === 3) { // a ring of green puffs: everyone around it gets out
+      ctx.fillStyle = '#a6db4e'; ctx.strokeStyle = '#3f6a16'; ctx.lineWidth = r * 0.06;
+      for (let k = 0; k < 8; k++) { const a = (k * TAU) / 8 + (f.t || 0) * 0.5; ctx.beginPath(); ctx.arc(Math.cos(a) * r * 1.03, Math.sin(a) * r * 1.03, r * 0.15, 0, TAU); ctx.fill(); ctx.stroke(); }
+    }
     if (s) {
       const tt = f.t || 0;
       ctx.save(); ctx.globalAlpha *= 0.35 + 0.2 * Math.sin(tt * 4);
@@ -539,23 +543,26 @@ const Art = (() => {
     ctx.restore();
   }
 
+  // Thick ice (two matches) is a solid white block with snow in its corners; thin ice (one match) is clear and cracked.
   function frost(ctx, x, y, cs, layers, t) {
     if (layers <= 0) return;
+    const thick = layers >= 2;
     ctx.save();
     rr(ctx, x + 2, y + 2, cs - 4, cs - 4, cs * 0.18);
     const g = ctx.createLinearGradient(x, y, x + cs, y + cs);
-    if (layers >= 2) { g.addColorStop(0, 'rgba(240,250,255,0.95)'); g.addColorStop(1, 'rgba(170,215,250,0.9)'); }
-    else { g.addColorStop(0, 'rgba(225,245,255,0.78)'); g.addColorStop(1, 'rgba(150,200,245,0.6)'); }
+    if (thick) { g.addColorStop(0, '#f4fbff'); g.addColorStop(1, '#a9d3f6'); }
+    else { g.addColorStop(0, 'rgba(205,234,255,0.72)'); g.addColorStop(1, 'rgba(130,190,240,0.62)'); }
     ctx.fillStyle = g; ctx.fill();
-    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke();
-    ctx.strokeStyle = 'rgba(110,170,225,0.6)'; ctx.lineWidth = 1;
-    const cx = x + cs * 0.27, cy = y + cs * 0.27, s = cs * 0.1;
-    for (let k = 0; k < 3; k++) { const a = (k * Math.PI) / 3; ctx.beginPath(); ctx.moveTo(cx - Math.cos(a) * s, cy - Math.sin(a) * s); ctx.lineTo(cx + Math.cos(a) * s, cy + Math.sin(a) * s); ctx.stroke(); }
-    if (layers >= 2) {
-      ctx.strokeStyle = 'rgba(120,170,220,0.7)';
-      ctx.beginPath(); ctx.moveTo(x + cs * 0.62, y + cs * 0.15); ctx.lineTo(x + cs * 0.72, y + cs * 0.4); ctx.lineTo(x + cs * 0.86, y + cs * 0.48); ctx.stroke();
-      const cx2 = x + cs * 0.75, cy2 = y + cs * 0.76;
-      for (let k = 0; k < 3; k++) { const a = (k * Math.PI) / 3 + 0.3; ctx.beginPath(); ctx.moveTo(cx2 - Math.cos(a) * s, cy2 - Math.sin(a) * s); ctx.lineTo(cx2 + Math.cos(a) * s, cy2 + Math.sin(a) * s); ctx.stroke(); }
+    ctx.lineWidth = thick ? Math.max(2, cs * 0.07) : 1.5; ctx.strokeStyle = thick ? '#5f9fd6' : 'rgba(255,255,255,0.9)'; ctx.stroke();
+    if (thick) {
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#9cc6ea'; ctx.lineWidth = 1;
+      [[0.15, 0.17, 0.13], [0.3, 0.12, 0.09], [0.86, 0.86, 0.13], [0.71, 0.9, 0.09], [0.87, 0.16, 0.1], [0.14, 0.87, 0.1]].forEach(([u, v, q]) => { ctx.beginPath(); ctx.arc(x + cs * u, y + cs * v, cs * q, 0, TAU); ctx.fill(); ctx.stroke(); });
+    } else {
+      ctx.lineJoin = 'round';
+      [['rgba(70,130,190,0.75)', cs * 0.045], ['rgba(255,255,255,0.95)', cs * 0.02]].forEach(([col, w]) => {
+        ctx.strokeStyle = col; ctx.lineWidth = w;
+        [[[0.06, 0.3], [0.2, 0.22], [0.27, 0.06]], [[0.2, 0.22], [0.33, 0.33]], [[0.94, 0.62], [0.8, 0.74], [0.84, 0.94]], [[0.8, 0.74], [0.66, 0.68]], [[0.08, 0.84], [0.2, 0.78], [0.24, 0.93]]].forEach(l => { ctx.beginPath(); l.forEach(([u, v], k) => ctx[k ? 'lineTo' : 'moveTo'](x + cs * u, y + cs * v)); ctx.stroke(); });
+      });
     }
     const sp = (Math.sin(t * 2 + x * 0.1 + y * 0.07) + 1) / 2;
     ctx.fillStyle = `rgba(255,255,255,${0.4 + sp * 0.6})`;

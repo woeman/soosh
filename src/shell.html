@@ -36,11 +36,12 @@
       <svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
     </button>
     <div id="goals"></div>
-    <div id="moves"><b id="movesN">20</b><span>moves</span></div>
+    <div id="moves"><b id="movesN">20</b><span>moves</span><i id="pips" aria-hidden="true"><b>★</b><b>★</b><b>★</b></i></div>
   </div>
   <div id="score" hidden><span id="scoreN">0</span></div>
   <button id="watchPill" hidden><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg><span>Watching · tap to play</span></button>
   <div id="loading" hidden role="status" aria-label="Opening the kitchen"><i></i><i></i><i></i></div>
+  <p id="coach" role="status" hidden></p>
   <button id="skip" hidden aria-label="Skip scene">Skip <svg viewBox="0 0 24 24"><path d="M6 6l7 6-7 6M13 6l7 6-7 6"/></svg></button>
 
   <div id="veil" aria-hidden="true"></div>
@@ -78,8 +79,11 @@
       <label class="toggle"><input type="checkbox" id="sfxOn" checked> Sound effects</label>
       <label class="toggle"><input type="checkbox" id="musOn" checked> Music</label>
       <label class="toggle"><input type="checkbox" id="liveOn" checked> Chef moves while you play</label>
-      <p class="note">Music slots: pick an MP3 for each scene.</p>
-      <div id="musicSlots"></div>
+      <details>
+        <summary>Use my own music</summary>
+        <p class="note">Pick an MP3 for each scene.</p>
+        <div id="musicSlots"></div>
+      </details>
       <button class="small" data-back>Back</button>
     </div>
   </section>
@@ -88,9 +92,14 @@
     <div class="panel">
       <h2>Paused</h2>
       <button class="big primary" id="resumeBtn">Resume</button>
-      <button class="big" id="restartBtn">Restart level</button>
+      <button class="big" id="pWatchBtn"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg> <span id="pWatchName">Watch it play</span></button>
+      <div class="row">
+        <button class="small" id="helpBtn">How to play</button>
+        <button class="small" id="restartBtn">Restart level</button>
+      </div>
       <div class="row">
         <button class="small" id="pLevelsBtn">Levels</button>
+        <button class="small" id="pSetBtn">Sound</button>
         <button class="small" id="pTitleBtn">Title</button>
       </div>
     </div>

@@ -153,3 +153,42 @@ h1 { white-space: nowrap; }
   .screen { padding: 8px 20px; }
   #cardBody { gap: 6px !important; } #cardBody .big { min-height: 46px; } #cardBody .small { min-height: 38px; } #cardBody .tipRow canvas { zoom: .8; } #cardBody .cardChef { width: 96px; height: 96px; }
 }
+
+/* saying things plainly */
+.say { margin: 0; font-size: 16px; font-weight: 500; text-wrap: balance; }
+.marks { margin: -8px 0 0; font-size: 14px; }
+.marks i { font-style: normal; color: #b06a00; letter-spacing: 1px; }
+.cardGoals.left canvas { width: 48px; height: 48px; }
+.cardGoals span { white-space: nowrap; }
+details { display: grid; gap: 8px; } summary { cursor: pointer; font-weight: 600; min-height: 32px; } details[open] > * + * { margin-top: 8px; }
+/* the stars still within reach hang under the moves */
+#moves { position: relative; }
+#pips { position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%); display: flex; padding: 1px 6px 2px; border-radius: 10px; background: #3b2418; font-style: normal; line-height: 1; }
+#moves #pips b { font-size: 13px; color: rgba(255, 246, 230, .28); transition: color .3s; }
+#moves #pips.n1 b:nth-child(-n+1), #moves #pips.n2 b:nth-child(-n+2), #moves #pips.n3 b { color: #ffd04a; }
+/* running low is a change of shape and brightness, not only of colour */
+#moves.low { background: #8f1f18; box-shadow: 0 0 0 4px #fff6e6, var(--shadow); }
+#moves.low > b { color: #fff; } #moves.low > span { color: #fff; opacity: 1; }
+#score { background: rgba(30, 16, 14, .66); padding: 1px 10px; border-radius: 12px; opacity: 1; }
+#coach { position: absolute; transform: translate(-50%, -50%); margin: 0; z-index: 6; background: #3b2418; color: #fff6e6; border-radius: 20px; padding: 7px 16px; font-weight: 600; font-size: 16px; white-space: nowrap; pointer-events: none; box-shadow: var(--shadow); }
+/* on a wide screen the cards sit over the board, where the eyes are */
+.beside:not(.flat) #card { justify-items: start; padding-left: calc(var(--bx) - 190px); }
+#playBtn small, .big small { font-size: 15px; font-weight: 600; opacity: .92; }
+/* points: one number that counts up, so the plain score underneath rests */
+.goal.points b { font-size: 16px; white-space: nowrap; }
+#score.double { visibility: hidden; }
+/* a card's buttons stay in view while the rest scrolls */
+.cardButtons { display: grid; gap: 10px; position: sticky; bottom: -22px; margin: 0 -20px -22px; padding: 8px 20px 26px; background: var(--cream); }
+.panel > [data-back] { box-shadow: var(--shadow), 0 0 0 12px var(--cream); z-index: 1; }
+.helper { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center; text-align: left; } .helper > div { display: grid; justify-items: center; gap: 4px; } .helper .say { font-size: 15px; line-height: 1.25; }
+.tipRow canvas { max-width: 60%; }
+/* stars won, and levels left half way, on the level buttons */
+.lvl small { background: #3b2418; color: #ffd04a; border-radius: 8px; padding: 1px 5px; height: auto; margin-top: 2px; } .lvl small:empty { display: none; }
+.lvl.going::after { content: '…'; position: absolute; left: -3px; top: -5px; width: 22px; height: 22px; border-radius: 50%; background: #f2563f; color: #fff; font-size: 16px; line-height: 14px; text-align: center; }
+@media (pointer: coarse) { .keys { display: none; } }
+@media (max-height: 700px) { #cardBody { gap: 8px; padding-top: 16px; } #cardBody > div { gap: 8px !important; } }
+/* on its side, How to play lays the three helpers next to each other */
+@media (min-aspect-ratio: 115/100) and (max-height: 520px) {
+  .panel:has(.helper + .helper) { width: min(720px, 94vw); max-width: none; } #cardBody > div:has(> .helper + .helper) { grid-template-columns: repeat(3, 1fr); } #cardBody > div:has(> .helper + .helper) > :not(.helper) { grid-column: 1 / -1; }
+  .helper + .helper, .helper:has(+ .helper) { grid-template-columns: 1fr; align-content: start; text-align: center; }
+}

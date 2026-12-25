@@ -19,6 +19,17 @@
   // stars won in another tab are kept
   const persist = () => { goodStars(readSave().stars).forEach((n, i) => { save.stars[i] = Math.max(save.stars[i] || 0, n); }); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 
+  // Levels you're in the middle of, newest first, so leaving never costs you a board.
+  const NOW_KEY = 'soosh-now-v1', levelKey = lv => JSON.stringify(lv);
+  const boards = () => { try { const a = JSON.parse(localStorage.getItem(NOW_KEY)); return Array.isArray(a) ? a.filter(o => o && o.g && o.g.movesLeft > 0 && Array.isArray(o.g.c) && o.g.c.length === o.g.W * o.g.H) : []; } catch (e) { return []; } };
+  const dropBoard = (add = []) => { const key = levelKey(game.level); try { localStorage.setItem(NOW_KEY, JSON.stringify([...add, ...boards().filter(o => o.key !== key)].slice(0, 6))); } catch (e) {} };
+  const keepBoard = () => dropBoard([{ key: levelKey(game.level), g: game.pack() }]);
+  const boardOf = i => { const o = boards().find(b => b.key === levelKey(LEVELS[i])); return o && o.g; };
+  function keptBoard() {
+    for (const o of boards()) { const i = LEVELS.findIndex(lv => levelKey(lv) === o.key); if (i >= 0) return { i, g: o.g }; }
+    return null;
+  }
+
   // ---------- sound (made in code) ----------
   const Sfx = (() => {
     let ac = null, master = null;
@@ -154,7 +165,7 @@
   const wide = () => W / H >= 1.15;
   const flat = () => wide() && H < 520; // a phone on its side: the board takes the full height and the counters move beside it
   const walnut = new Image(); walnut.crossOrigin = 'anonymous'; /* the same request as the kitchen's, so it's fetched once */ walnut.onload = () => layout(); walnut.src = 'models/walnut.webp';
-  let bgLive = null, cover = 0, titleLive = false;
+  let bgLive = null, cover = 0, titleLive = false, pillRoom = 0; // pillRoom: space under the board for the Watching label
   function paintCounter(b, x, y, w, h) {
     if (!(walnut.complete && walnut.naturalWidth)) { b.save(); b.beginPath(); b.rect(x, y, w, h); b.clip(); Art.counter(b, W, H, cs); b.restore(); return; }
     const S = Math.max(420, Math.min(W, 620));
@@ -173,7 +184,7 @@
     document.body.classList.toggle('beside', live && wide()); document.body.classList.toggle('flat', !titleMode && flat());
     const hudEnd = titleMode ? 0 : hud.getBoundingClientRect().bottom, homeBar = parseFloat(getComputedStyle(document.body).getPropertyValue('--home-bar')) || 0;
     const top = titleMode ? Math.min(150, H * 0.15) : flat() ? 18 : hudEnd + 30;
-    const bottom = titleMode ? Math.min(230, H * 0.25) : flat() ? 12 : Math.max(24, homeBar + 10) + (watching ? 50 : 0);
+    const bottom = titleMode ? Math.min(230, H * 0.25) : flat() ? 12 : Math.max(24, homeBar + 10) + pillRoom;
     const spare = H - top - bottom - ((W - 16) / (gw + 0.84)) * (gh + 0.84); // on a very short phone the board comes before the chef
     const chefRoom = live && !wide() ? Math.min(150, H * 0.17, Math.max(64, spare)) : 0;
     const across = !titleMode && flat() ? W - Math.max(20, W * 0.055) - 268 : W - 16; // sideways, the counters need a column of their own
@@ -253,6 +264,8 @@
   let sprites = new Map(); // id -> sprite
   let escapers = [], particles = [], effects = [], popups = [], timers = [];
   let visFrost = [];
+  let ending = false; // a win or lose card is on its way
+  let queued = null, hurry = false, met = []; // a swap waiting its turn; finale at speed; specials just made
   let busy = false, sel = -1, hintCells = null, lastAct = 0, knifeGlint = -1, knifeT = 0;
   let cursor = { x: 3, y: 4, on: false };
   let watching = false, demo = false, botHand = null, shake = 0;
@@ -268,6 +281,9 @@
     sprites.clear(); escapers = []; particles = []; effects = []; popups = []; timers = [];
     game.c.forEach((p, i) => { if (p) makeSprite(p, i % game.W, (i / game.W) | 0); });
     visFrost = game.frost.slice();
+    placePaw();
+  }
+  function placePaw() {
     paw = game.hand ? { x: game.hand.x, reach: game.hand.reach, lift: 0, sq: 0, sqv: 0, curl: 0, wig: 0, ph: 0, seen: 0, z: 2, mv: null } : null;
   }
   const later = (sec, fn) => timers.push({ at: clock + sec, fn });
@@ -290,9 +306,9 @@
     if (!iconCache[key]) iconCache[key] = Art.pieceCanvas(t, 0, mood, px);
     const c = document.createElement('canvas'); c.width = c.height = px; c.getContext('2d').drawImage(iconCache[key], 0, 0); return c;
   }
-  function frostIcon(px = 80) {
+  function frostIcon(px = 80, layers = 1) {
     const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
-    Art.frost(x, px * 0.1, px * 0.1, px * 0.8, 2, 0.4); return c;
+    Art.frost(x, px * 0.1, px * 0.1, px * 0.8, layers, 0.4); return c;
   }
   function handIcon(px = 80) {
     const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'), u = px * 0.4;
@@ -302,11 +318,13 @@
     const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
     x.fillStyle = '#f2b400'; Art.star(x, px / 2, px / 2, px * 0.42, px * 0.18); return c;
   }
+  const goalIcon = (gl, mood, px) => (gl.kind === 'collect' ? icon(gl.t, mood, px) : gl.kind === 'frost' ? frostIcon(px, thick() ? 2 : 1) : gl.kind === 'hand' ? handIcon(px) : starIcon(px));
+  const thick = () => !!(game.level.frost || []).some(r => /[2-9]/.test(r));
   function buildHud() {
     const g = $('#goals'); g.innerHTML = ''; goalEls = [];
     game.goalList().forEach(gl => {
       const d = document.createElement('div'); d.className = 'goal';
-      d.append(gl.kind === 'collect' ? icon(gl.t) : gl.kind === 'frost' ? frostIcon() : gl.kind === 'hand' ? handIcon() : starIcon());
+      d.append(goalIcon(gl));
       const b = document.createElement('b'); d.append(b); g.append(d); goalEls.push({ el: d, b, gl });
     });
     updateHud();
@@ -317,11 +335,14 @@
     list.forEach((gl, k) => {
       const e = goalEls[k]; if (!e) return;
       const left = Math.max(0, gl.need - visHave(gl, k));
-      e.b.textContent = left ? (gl.kind === 'score' ? shortNum(left) : left) : '✓';
+      e.b.textContent = !left ? '✓' : gl.kind === 'score' ? `${gl.have.toLocaleString()} / ${shortNum(gl.need)}` : left; // points count up
+      e.el.classList.toggle('points', gl.kind === 'score' && !!left);
       e.el.classList.toggle('done', !left);
     });
+    $('#score').classList.toggle('double', list.some(gl => gl.kind === 'score' && gl.have < gl.need));
     $('#movesN').textContent = game.movesLeft;
-    $('#moves').classList.toggle('low', game.movesLeft <= 3);
+    $('#moves').classList.toggle('low', game.movesLeft <= 3 && !game.won());
+    if (!ending) $('#pips').className = 'n' + game.stars();
     $('#scoreN').textContent = shownScore.toLocaleString();
   }
   // goals count down as pieces actually reach them
@@ -342,9 +363,10 @@
   function startLevel(i, opts = {}) {
     levelIdx = clamp(i, 0, LEVELS.length - 1);
     if (!demo) { save.last = levelIdx; persist(); }
-    game = new Game(LEVELS[levelIdx]);
-    goalShown = new Array(TYPES.length).fill(0); pendingGoal = new Array(TYPES.length).fill(0);
-    shownScore = 0; scoreTween = null; sel = -1; hintCells = null; busy = ending = false; down = null;
+    game = opts.board ? Game.unpack(LEVELS[levelIdx], opts.board) : new Game(LEVELS[levelIdx]);
+    pillRoom = watching && !demo ? 50 : 0; queued = null; hurry = false; met = []; coach(); showPill();
+    goalShown = game.collected.slice(); pendingGoal = new Array(TYPES.length).fill(0);
+    shownScore = game.score; scoreTween = null; sel = -1; hintCells = null; busy = ending = false; down = null;
     const mid = (x, y) => Math.abs(x - 3) + Math.abs(y - 4); // the key cursor starts on a real square
     for (let y = 0, best = 99; y < game.H; y++) for (let x = 0; x < game.W; x++) if (game.inside(x, y) && !game.covered(y * game.W + x) && mid(x, y) < best) { best = mid(x, y); cursor.x = x; cursor.y = y; }
     showHud(true);
@@ -368,21 +390,29 @@
     if (demo) { startLevel((Math.random() * 6) | 0); showHud(false); mode = 'title'; titleKitchen(); } else if (game && (mode === 'play' || mode === 'pause' || mode === 'card')) goLive();
   }));
   addEventListener('kitchenlost', () => { hush = false; const t = titleLive; titleLive = false; if (t) toTitle(); else if (game) layout(); });
-  async function enterLevel(i) {
-    hideScreens();
+  // walking away while the last swap is still settling: it counts
+  function leaveBoard() {
+    if (!busy || ending || demo || watching || !game) return;
+    while (game.next());
+    if (game.won()) { save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, game.stars()); persist(); dropBoard(); } else if (game.movesLeft > 0) keepBoard(); else dropBoard();
+  }
+  async function enterLevel(i, board) {
+    leaveBoard(); hideScreens();
     const lv = LEVELS[i];
-    startLevel(i);
+    startLevel(i, { board });
+    if (!board && !watching) dropBoard();
     titleLive = false; if (window.Scenes) window.Scenes.stopLive && window.Scenes.stopLive();
     const run = ++levelRun;
-    if (lv.scene) { mode = 'wait'; await kitchenLoaded(12000); if (run !== levelRun) return; }
-    if (lv.scene && kitchen()) await runScene(lv.scene);
+    if (lv.scene && !board) { mode = 'wait'; await kitchenLoaded(12000); if (run !== levelRun) return; }
+    if (lv.scene && !board && kitchen()) await runScene(lv.scene);
     if (run !== levelRun) return;
     mode = 'play'; goLive();
     Music.play('board');
-    if (lv.tip === 'specials' && !watching) await tipCard();
-    if (game.hand && !save.handTip && !watching) { await handTip(); save.handTip = true; persist(); } // the first time they meet his hand
-    await goalCard();
-    lastAct = clock;
+    if (!board && game.hand && !save.handTip && !watching) { await handTip(); save.handTip = true; persist(); } // the first time they meet his hand
+    if (run !== levelRun) return;
+    if (!board) await goalCard();
+    if (run !== levelRun) return;
+    lastAct = clock; coach();
     if (watching) botTurn();
   }
   async function runScene(name, extra = {}) {
@@ -412,12 +442,12 @@
 
   function card(html, buttons, opts = {}) {
     return new Promise(res => {
-      const body = $('#cardBody'); body.innerHTML = '';
+      const from = performance.now(), was = document.activeElement, body = $('#cardBody'); body.innerHTML = '';
       if (typeof html === 'string') body.innerHTML = html; else body.append(html);
-      const row = document.createElement('div'); row.style.display = 'grid'; row.style.gap = '10px';
+      const row = document.createElement('div'); row.className = 'cardButtons';
       buttons.forEach((b, k) => {
         const el = document.createElement('button'); el.className = b.cls || (k ? 'small' : 'big primary'); el.innerHTML = b.label;
-        el.onclick = () => { Sfx.wake(); close(b.v); }; row.append(el);
+        el.onclick = () => { if (performance.now() - from < (opts.hold || 0)) return; Sfx.wake(); close(b.v); }; row.append(el);
       });
       body.append(row);
       const prev = mode; mode = 'card';
@@ -425,10 +455,18 @@
       const first = row.querySelector('button'); if (first && !matchMedia('(pointer:coarse)').matches) first.focus({ preventScroll: true });
       let auto = null;
       if (opts.auto) auto = setTimeout(() => close(buttons[0].v), opts.auto);
-      const tapAway = e => { if (opts.tapClose && e.target.id === 'card') close(buttons[0].v); };
+      const tapAway = e => { if (opts.tapClose && e.target.id === 'card' && performance.now() - from >= (opts.hold || 0)) close(buttons[0].v); };
       $('#card').addEventListener('pointerdown', tapAway);
-      function close(v) { clearTimeout(auto); $('#card').removeEventListener('pointerdown', tapAway); $('#card').hidden = true; mode = prev === 'card' ? 'play' : prev; res(v); }
+      function close(v) { clearTimeout(auto); $('#card').removeEventListener('pointerdown', tapAway); $('#card').hidden = true; mode = prev === 'card' ? 'play' : prev; if (was && was.getClientRects().length && !matchMedia('(pointer:coarse)').matches) was.focus({ preventScroll: true }); res(v); }
     });
+  }
+  // what the level wants, in a few plain words
+  function goalWords() {
+    const kinds = game.goalList().map(gl => gl.kind);
+    if (kinds.includes('hand')) return kinds.includes('frost') ? 'Tickle his hand until it slips away, and melt the ice.' : 'Tickle his hand until it slips away.';
+    if (kinds.includes('frost')) return game.frost.some(f => f > 1) ? 'Match on the ice to melt it. Thick ice takes two.' : 'Match on the ice to melt it.';
+    if (kinds.includes('collect')) return 'Line up three to set them free.';
+    return kinds.includes('score') ? 'Free anyone you like. Bigger matches score more.' : '';
   }
   function goalCard() {
     const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '12px';
@@ -436,30 +474,82 @@
     const g = document.createElement('div'); g.className = 'cardGoals';
     game.goalList().forEach(gl => {
       const d = document.createElement('div');
-      d.append(gl.kind === 'collect' ? icon(gl.t, 'hope', 128) : gl.kind === 'frost' ? frostIcon(128) : gl.kind === 'hand' ? handIcon(128) : starIcon(128));
-      const s = document.createElement('span'); s.textContent = gl.kind === 'score' ? shortNum(gl.need) : gl.need; d.append(s); g.append(d);
+      d.append(goalIcon(gl, 'hope', 128));
+      const s = document.createElement('span'); s.textContent = gl.kind === 'score' ? shortNum(gl.need) + ' points' : gl.need; d.append(s); g.append(d);
     });
     wrap.append(g);
+    if (!watching) { const w = goalWords(); if (w) { const p = document.createElement('p'); p.className = 'say'; p.textContent = w; wrap.insertBefore(p, g); } }
+    if (!watching && thick()) { // thick ice, then thin, then gone
+      const r = document.createElement('div'); r.className = 'tipRow'; const to = () => { const b = document.createElement('b'); b.textContent = '→'; return b; };
+      const free = document.createElement('b'); free.textContent = '✓'; free.style.cssText = 'font-size:30px;color:#2f9a55';
+      r.append(frostIcon(112, 2), to(), frostIcon(112, 1), to(), free); wrap.append(r);
+    }
     const m = document.createElement('p'); m.className = 'note'; m.textContent = game.movesLeft + ' moves'; wrap.append(m);
+    if (!watching) {
+      const st = document.createElement('p'); st.className = 'marks';
+      st.innerHTML = `Moves left over: ${Game.starMarks(game.level)[0]} for <i>★★</i>, ${Game.starMarks(game.level)[1]} for <i>★★★</i>`; wrap.append(st);
+    }
     return card(wrap, [{ label: 'Go', v: 1 }], { auto: watching ? 1400 : 0, tapClose: true });
   }
-  function tipCard() {
-    const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '10px';
-    const t = document.createElement('p'); t.className = 'cardTitle'; t.textContent = 'Line up more'; wrap.append(t);
-    [[4, 'line', SP.ROW], [5, 'L', SP.PUFF], [5, 'line', SP.FISH]].forEach(([n, shape, s]) => {
+  // How the specials are made and what they do: all three from the pause menu, or the one just made for the first time.
+  const SPECIALS = [
+    { s: SP.ROW, n: 4, shape: 'line', name: 'Bamboo roller', does: 'Line it up again and it frees the whole row or column its arrows point along.' },
+    { s: SP.PUFF, n: 5, shape: 'L', name: 'Wasabi puff', does: 'Line it up again and it frees everyone around it.' },
+    { s: SP.FISH, n: 5, shape: 'line', name: 'Soy fish', does: 'Swap it with anyone to free all of their kind.' },
+  ];
+  function specialsCard(just) {
+    const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '12px';
+    const list = just ? SPECIALS.filter(k => k.s === (just[0].s === SP.COL ? SP.ROW : just[0].s)) : SPECIALS;
+    const t = document.createElement('p'); t.className = 'cardTitle'; t.textContent = just ? list[0].name + '!' : 'How to play'; wrap.append(t);
+    if (!just) { const p = document.createElement('p'); p.className = 'say'; p.textContent = 'Swap neighbours to line up three of a kind. Longer lines leave a helper behind:'; wrap.append(p); }
+    list.forEach(({ s, n, shape, name, does }) => {
+      const kind = just && just[0].t >= 0 ? just[0].t : 1;
       const r = document.createElement('div'); r.className = 'tipRow';
-      const c = document.createElement('canvas'); const px = 28; c.width = (shape === 'L' ? 3 : n) * px * 2; c.height = (shape === 'L' ? 3 : 1) * px * 2;
+      const c = document.createElement('canvas'), rows = shape === 'L' ? 3 : 1, px = 28; c.width = (shape === 'L' ? 3 : n) * px * 2; c.height = rows * px * 2;
       const x = c.getContext('2d'); x.scale(2, 2);
       const cells = shape === 'L' ? [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]] : [...Array(n)].map((_, k) => [k, 0]);
-      cells.forEach(([cx, cy]) => { x.save(); x.translate(cx * px + px / 2, cy * px + px / 2); Art.piece(x, 1, 0, px * 0.4, { mood: 'scared', t: 0 }); x.restore(); });
-      c.style.height = (shape === 'L' ? 3 : 1) * 30 + 'px';
-      const arrow = document.createElement('b'); arrow.textContent = '→'; arrow.style.fontSize = '26px';
-      const out = document.createElement('canvas'); out.width = out.height = 112; const ox = out.getContext('2d'); ox.translate(56, 58);
-      Art.piece(ox, 1, s, 34, { mood: 'scared', t: 0.5 }); out.style.height = out.style.width = '56px';
-      r.append(c, arrow, out); wrap.append(r);
+      cells.forEach(([cx, cy]) => { x.save(); x.translate(cx * px + px / 2, cy * px + px / 2); Art.piece(x, kind, 0, px * 0.4, { mood: 'scared', t: 0 }); x.restore(); });
+      c.style.height = rows * (just ? 34 : 15) + 'px';
+      const arrow = document.createElement('b'); arrow.textContent = '→'; arrow.style.fontSize = '24px';
+      const out = document.createElement('canvas'); out.width = out.height = 160; const ox = out.getContext('2d'); ox.translate(80, 82);
+      Art.piece(ox, kind, just ? just[0].s : s, 52, { mood: 'scared', t: 0.5 }); out.style.height = out.style.width = (just ? 84 : 54) + 'px';
+      const w = document.createElement('p'); w.className = 'say'; w.innerHTML = just ? does : `<b>${name}</b><br>${does}`;
+      if (just) { r.append(c, arrow, out); wrap.append(r, w); } else { const pic = document.createElement('div'); pic.append(out, c); r.className = 'helper'; r.append(pic, w); wrap.append(r); }
     });
-    return card(wrap, [{ label: 'Got it', v: 1 }], { auto: watching ? 2200 : 0, tapClose: true });
+    if (!just) {
+      const p = document.createElement('p'); p.className = 'say'; p.textContent = 'Swap two helpers together for something bigger. Moves left over at the end earn stars.'; wrap.append(p);
+      if (matchMedia('(pointer:fine)').matches) { const q = document.createElement('p'); q.className = 'note'; q.textContent = 'Keys: arrows move, Space picks, H hint, W watch, Esc pause'; wrap.append(q); }
+    }
+    return card(wrap, [{ label: 'Got it', v: 1 }], { tapClose: true, hold: just ? 500 : 0 }); // a stray tap can't close it unseen
   }
+  // The very first level shows the move: a hand slides one veg into line, over and over, until they do it themselves.
+  let coachMove = null, coachT = 0;
+  function coach(moved) {
+    const el = $('#coach'), on = !moved && game && !demo && !watching && !ending && mode === 'play' && (save.taught || 0) < 2 && levelIdx === 0;
+    coachMove = on ? game.hintMove() : null; coachT = clock; el.hidden = !on;
+    if (on) { el.textContent = save.taught ? 'They got away! Now free the rest.' : 'Swap two to line up three of a kind'; placeCoach(); }
+  }
+  function placeCoach() { const el = $('#coach'); el.style.left = (flat() ? bx0 / 2 : bx0 + bw / 2) + 'px'; el.style.top = (flat() ? H * 0.8 : wide() ? by0 + bh + 6 : by0 - 26) + 'px'; }
+  // the first time someone plays with keys, name them once
+  function keyTip() {
+    if (save.keys || coachMove) return; save.keys = true; persist();
+    const el = $('#coach'); el.textContent = 'Arrows move · Space picks · H hint · W watch · Esc pause'; el.hidden = false; placeCoach(); later(7, () => { if (!coachMove) el.hidden = true; });
+  }
+  function drawCoach() {
+    if (busy || mode !== 'play') return;
+    const at = showSwap(coachMove, coachT); if (!at) return;
+    at.forEach(([x, y], k) => { Art.rr(ctx, x - cs / 2 + 2, y - cs / 2 + 2, cs - 4, cs - 4, cs * 0.22); ctx.fillStyle = k ? 'rgba(255,255,235,0.45)' : 'rgba(255,255,235,0.8)'; ctx.fill(); ctx.lineWidth = cs * 0.07; ctx.strokeStyle = '#ff7a52'; ctx.stroke(); });
+  }
+  // a hand slides one of the two over to the other, again and again
+  function showSwap([a, b], since) {
+    const A = game.c[a], B = game.c[b]; if (!A || !B) return null;
+    // the hand carries the one that ends up in line
+    const c = game.c; [c[a], c[b]] = [B, A]; const swap = !game.lineAt(b) && game.lineAt(a); [c[a], c[b]] = [A, B];
+    const [i, j] = swap ? [b, a] : [a, b], p = cellPx(i % game.W, (i / game.W) | 0), q = cellPx(j % game.W, (j / game.W) | 0);
+    coachHand = { x0: p[0], y0: p[1], x1: q[0], y1: q[1], t0: clock - Math.min(0.5, ((clock - since) % 1.5) * 0.55) };
+    return [p, q];
+  }
+  let coachHand = null;
   // tickle his fingertips and he pulls back, tickle his side and he rolls away, melting frost
   function handTip() {
     const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '10px';
@@ -496,10 +586,13 @@
       Sfx.nope();
       A.sw = { fx: ax, fy: ay, tx: bxx, ty: byy, t0: clock, d: 0.14, back: true }; B.sw = { fx: bxx, fy: byy, tx: ax, ty: ay, t0: clock, d: 0.14, back: true };
       A.shock = B.shock = 0.6;
+      if (cursor.on) { cursor.x = ax; cursor.y = ay; } // the key cursor goes back with the piece
+      if ((save.slips = (save.slips || 0) + 1) <= 4) { persist(); const [px, py] = cellPx((ax + bxx) / 2, (ay + byy) / 2); popups.push({ x: clamp(px, bx0 + cs * 2.2, bx0 + bw - cs * 2.2), y: py - cs * 0.5, text: 'needs 3 in a row', life: 0, slow: true }); }
       await wait(0.32);
-      busy = false; return;
+      busy = false; if (watching) botTurn(); return;
     }
     Sfx.swap();
+    if (!watching && !demo && (save.taught || 0) < 2) { save.taught = (save.taught || 0) + 1; persist(); coach(true); }
     A.sw = { fx: ax, fy: ay, tx: bxx, ty: byy, t0: clock, d: 0.17 }; B.sw = { fx: bxx, fy: byy, tx: ax, ty: ay, t0: clock, d: 0.17 };
     await wait(0.18);
     A.x = bxx; A.y = A.ty = byy; B.x = ax; B.y = B.ty = ay; A.sw = B.sw = null;
@@ -511,6 +604,7 @@
   async function resolve() {
     let ph, guard = 0;
     while ((ph = game.next()) && guard++ < 200) {
+      if (hurry) { while (game.next()); placeAll(); updateHud(); return; } // straight to how it ends
       if (ph.type === 'clear') await animClear(ph);
       else if (ph.type === 'fall') await animFall(ph);
       else if (ph.type === 'shuffle') await animShuffle(ph);
@@ -518,12 +612,13 @@
       updateHud();
     }
   }
+  function placeAll() { sprites.clear(); effects = []; game.c.forEach((p, i) => { if (p) makeSprite(p, i % game.W, (i / game.W) | 0); }); visFrost = game.frost.slice(); const had = !!paw; placePaw(); if (had && !paw && kitchen()) window.Scenes.relive({ armAway: false }); }
   function animClear(ph) {
     let maxD = 0, k = 0;
     // the special being made glows first
     ph.made.forEach(m => {
       const sp = sprites.get(m.id); if (!sp) return;
-      later(0.1, () => { sp.s = m.s; if (m.s === SP.FISH) sp.t = -1; sp.pop = 1; sp.flash = 1; Sfx.make(); if (m.s === SP.FISH || ph.chain >= 2) Music.sting('combo'); const [x, y] = cellPx(sp.x, sp.y); burst(x, y, 'spark', 14); });
+      later(0.1, () => { sp.s = m.s; if (m.s === SP.FISH) sp.t = -1; sp.pop = 1; sp.flash = 1; Sfx.make(); met.push(m); if (m.s === SP.FISH || ph.chain >= 2) Music.sting('combo'); const [x, y] = cellPx(sp.x, sp.y); burst(x, y, 'spark', 14); });
     });
     ph.converts.forEach(c => { later(c.delay, () => { const sp = sprites.get(c.id); if (sp) { sp.s = c.s; sp.flash = 1; sp.pop = 0.6; } }); });
     ph.effects.forEach(e => {
@@ -537,6 +632,7 @@
         const x = c.i % game.W, y = (c.i / game.W) | 0;
         if (c.frostBefore > c.frostAfter) {
           visFrost[c.i] = c.frostAfter; const [px, py] = cellPx(x, y); burst(px, py, 'ice', 10); Sfx.crack();
+          if (c.frostAfter > 0) crackIt(px, py); // the count waits for the second crack, so say that the first one worked
         }
         if (c.id < 0) return;
         const sp = sprites.get(c.id); if (!sp) return;
@@ -557,14 +653,17 @@
       if (!reduced) shake = Math.max(shake, Math.min(0.5, 0.05 * ph.chain + 0.012 * freed.length));
       // everyone nearby is bumped outwards
       sprites.forEach(q => { const dx = q.x - sx, dy = q.y - sy, d = Math.hypot(dx, dy) || 1; if (d < 3.4) { const k = (3.4 - d) * (1.1 + ph.chain * 0.35); q.vox += (dx / d) * k; q.voy += (dy / d) * k; } });
-      if (ph.chain >= 2) popups.push({ x: bx0 + bw / 2, y: by0 + bh * 0.3, text: CHEERS[Math.min(CHEERS.length - 1, ph.chain - 2)], life: 0, cheer: true, big: true });
+      if (ph.chain >= 2) popups = popups.filter(p => !p.cheer);
+      if (ph.chain >= 2) popups.push({ x: bx0 + bw / 2, y: by0 + bh * 0.3, text: CHEERS[Math.min(CHEERS.length - 1, ph.chain - 2)], life: 0, cheer: true, big: true }); // one cheer at a time
     });
     later(0.05, () => {
       const cells = ph.cells.filter(c => c.id > 0);
       if (!cells.length) return;
       let sx = 0, sy = 0; cells.forEach(c => { sx += c.i % game.W; sy += (c.i / game.W) | 0; });
       const [px, py] = cellPx(sx / cells.length, sy / cells.length);
-      popups.push({ x: px, y: py, text: '+' + gain, life: 0, big: ph.chain > 0 || gain > 500 });
+      const y = ph.chain >= 2 ? Math.max(py, by0 + bh * 0.3 + cs * 1.5) : py; // clear of the cheer
+      popups = popups.filter(p => p.cheer || p.banner || p.slow || Math.hypot(p.x - px, p.y - y) > cs * 1.6);
+      popups.push({ x: px, y, text: '+' + gain, life: 0, big: ph.chain > 0 || gain > 500 });
       const from = shownScore, to = game.score, t0 = clock;
       scoreTween = { from, to, t0 };
     });
@@ -572,6 +671,11 @@
     // neighbours flinch
     later(0.02, () => sprites.forEach(s => { if (Math.random() < 0.5) s.shock = Math.max(s.shock, 0.35 + Math.random() * 0.2); }));
     return wait(maxD + 0.2);
+  }
+  let crackT = -9;
+  function crackIt(px, py) {
+    const e = goalEls.find(e => e.gl.kind === 'frost'); if (e) { e.el.classList.add('bump'); setTimeout(() => e.el.classList.remove('bump'), 240); }
+    if (clock - crackT < 0.6) return; crackT = clock; popups.push({ x: px, y: py, text: 'Cracked!', life: 0, slow: true });
   }
   let scoreTween = null;
   const CHEERS = ['Nice!', 'Lovely!', 'Go, go, go!', 'Great escape!'];
@@ -641,6 +745,7 @@
   const onHand = s => !!paw && s.y > -0.5 && s.y < paw.reach - 0.5 && s.x > paw.x - 0.5 && s.x < paw.x + HAND_W - 0.5;
   function animShuffle(ph) {
     sprites.forEach(s => { s.shock = 0.9; });
+    popups.push({ x: bx0 + bw / 2, y: by0 + bh * 0.4, text: 'All change!', life: 0, cheer: true });
     ph.moves.forEach(m => { const sp = sprites.get(m.id); if (sp) { sp.sw = { fx: sp.x, fy: sp.y, tx: m.x, ty: m.ty, t0: clock, d: 0.6, arc: true }; } });
     return wait(0.62).then(() => { ph.moves.forEach(m => { const sp = sprites.get(m.id); if (sp) { sp.x = m.x; sp.y = sp.ty = m.ty; sp.sw = null; sp.t = m.t; } }); });
   }
@@ -649,35 +754,49 @@
     if (!game || demo || mode !== 'play') return;
     if (game.won()) return winFlow();
     if (game.movesLeft <= 0) return loseFlow();
-    if (watching) botTurn();
+    lastAct = clock; // time to look starts when the board is still
+    if (watching) { met = []; return botTurn(); }
+    if (game.movesUsed) keepBoard();
+    // the first time they make one of the specials, say what it does
+    const now = game, fresh = met.find(m => game.c.some(p => p && p.id === m.id && p.s === m.s) && !(save.met || {})[m.s === SP.COL ? SP.ROW : m.s]); met = [];
+    if (fresh) { queued = null; save.met = { ...save.met, [fresh.s === SP.COL ? SP.ROW : fresh.s]: 1 }; persist(); await specialsCard([fresh]); lastAct = clock; if (game !== now) return; }
+    coach();
+    if (queued) { // a swap they made while the last one was still settling
+      const [p, q] = queued, at = id => game.c.findIndex(x => x && x.id === id), a = at(p), b = at(q); queued = null;
+      if (a >= 0 && b >= 0 && game.findMoves().some(m => (m[0] === a && m[1] === b) || (m[0] === b && m[1] === a))) playMove(a, b);
+    }
   }
-  let ending = false; // a win or lose card is on its way
   async function winFlow() {
     busy = ending = true;
-    const movesAtWin = game.movesLeft, total = LEVELS[levelIdx].moves;
-    const frac = movesAtWin / total;
-    const stars = frac >= 0.35 ? 3 : frac >= 0.15 ? 2 : 1;
+    const leftAtWin = game.movesLeft, stars = game.stars();
+    dropBoard(); coach();
     const had = save.stars[levelIdx] || 0; save.stars[levelIdx] = Math.max(had, stars);
     const bed = Beds.free(save, levelIdx, LEVELS[levelIdx], game.collected); persist();
+    for (let k = 0; k < 12 && escapers.some(e => e.target && !e.done); k++) await wait(0.1); // the last one reaches the counter first
     Sfx.win(); Music.sting('win');
-    popups.push({ x: W / 2, y: by0 + bh / 2, text: 'All free!', life: 0, big: true, banner: true });
+    if (!watching) $('#skip').hidden = false; // hurries the finale along
+    popups.push({ x: bx0 + bw / 2, y: by0 + bh / 2, text: 'All free!', life: 0, big: true, banner: true });
     await wait(1.0);
-    // bonus: each move left wakes a roller
-    let n = 0;
-    while (game.movesLeft > 0 && n++ < 5) {
-      const i = game.bonusPick(); if (i < 0) break;
-      const sp = sprites.get(game.c[i].id); if (sp) { sp.s = game.c[i].s; sp.flash = 1; sp.pop = 1; }
+    // bonus: moves left wake rollers, and any specials nobody used go off too
+    const woken = game.finale(5);
+    if (woken) {
+      if (woken.length) popups.push({ x: bx0 + bw / 2, y: by0 + bh * 0.3, text: `${leftAtWin} move${leftAtWin === 1 ? '' : 's'} left!`, life: 0, cheer: true });
+      woken.forEach((i, k) => later(k * 0.1, () => { const p = game.c[i], sp = p && sprites.get(p.id); if (sp) { sp.s = p.s; sp.flash = 1; sp.pop = 1; Sfx.make(); } }));
       updateHud();
-      await wait(0.12);
+      await wait(0.6);
       await resolve();
+      if (game.finale(0)) await resolve(); // the ones made on the way
     }
-    if (game.movesLeft > 0) { const extra = game.movesLeft * 300; game.score += extra; popups.push({ x: W / 2, y: by0 + bh / 2, text: '+' + extra, life: 0, big: true }); scoreTween = { from: shownScore, to: game.score, t0: clock }; }
+    if (game.movesLeft > 0) { const extra = game.movesLeft * 300; game.score += extra; popups.push({ x: bx0 + bw / 2, y: by0 + bh / 2, text: '+' + extra, life: 0, big: true }); scoreTween = { from: shownScore, to: game.score, t0: clock }; }
     game.movesLeft = 0; updateHud();
     await wait(0.4);
+    hurry = false; $('#skip').hidden = true;
     const lv = LEVELS[levelIdx];
     if (stars > had || watching) setTimeout(() => window.Garden && Garden.prepare(Beds.list(save, LEVELS)), 700);
     const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '10px';
-    wrap.innerHTML = `<p class="cardTitle">Escaped!</p><div class="stars">${[1, 2, 3].map(k => `<i class="${k <= stars ? 'on' : ''}"></i>`).join('')}</div><p class="note">${game.score.toLocaleString()}</p>`;
+    const next = Game.starMarks(lv).find(n => n > leftAtWin), best = save.stars[levelIdx] > stars ? ` · your best is ${'★'.repeat(save.stars[levelIdx])}` : '';
+    const why = `${leftAtWin} move${leftAtWin === 1 ? '' : 's'} left over${next ? `, ${next} earns ${'★'.repeat(stars + 1)}` : ''}${best}`;
+    wrap.innerHTML = `<p class="cardTitle">Escaped!</p><div class="stars">${[1, 2, 3].map(k => `<i class="${k <= stars ? 'on' : ''}"></i>`).join('')}</div>${watching ? '' : `<p class="say">${why}</p>`}<p class="note">${game.score.toLocaleString()} points</p>`;
     const last = levelIdx === LEVELS.length - 1;
     const v = await card(wrap, [{ label: last ? 'Finish' : 'Next', v: 'next' }, { label: 'Replay', v: 'again', cls: 'small' }, { label: 'Menu', v: 'menu', cls: 'small' }], { auto: watching ? 2400 : 0 });
     await toGarden(g => (stars > had ? g.arrive(Beds.list(save, LEVELS), bed, had, watching) : watching && levelIdx % 2 ? g.show(Beds.list(save, LEVELS)) : null));
@@ -685,6 +804,7 @@
     if (v === 'again') return enterLevel(levelIdx);
     if (v === 'menu') return toTitle();
     if (lv.end && kitchen()) await runScene('ending', { toTitle: true });
+    if ((lv.end || last) && watching) return enterLevel(0); // round again
     if (lv.end || last) return toTitle(true);
     return enterLevel(levelIdx + 1);
   }
@@ -692,7 +812,7 @@
   async function toGarden(go) {
     if (!window.Garden) return;
     const shown = go(window.Garden); if (!shown) return;
-    mode = 'garden'; $('#hud').classList.add('hide'); $('#score').classList.add('hide'); $('#skip').hidden = watching; await shown; $('#skip').hidden = true;
+    mode = 'garden'; showPill(); $('#hud').classList.add('hide'); $('#score').classList.add('hide'); $('#skip').hidden = watching; await shown; $('#skip').hidden = true;
   }
   async function visitGarden() {
     if (!window.Garden || mode !== 'title') return;
@@ -709,7 +829,14 @@
     const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '8px';
     wrap.append(chefFace());
     const t = document.createElement('p'); t.className = 'cardTitle'; t.textContent = 'Chef\u2019s back!'; wrap.append(t);
-    const v = await card(wrap, [{ label: '+5 moves', v: 'more' }, { label: 'Try again', v: 'again', cls: 'small' }, { label: 'Menu', v: 'menu', cls: 'small' }], { auto: watching ? 1600 : 0 });
+    dropBoard();
+    if (!watching) { // how close was that?
+      const p = document.createElement('p'); p.className = 'say'; p.textContent = 'Out of moves. Still to go:'; wrap.append(p);
+      const g = document.createElement('div'); g.className = 'cardGoals left';
+      game.goalList().filter(gl => gl.have < gl.need).forEach(gl => { const d = document.createElement('div'), s = document.createElement('span'), n = gl.need - gl.have; d.append(goalIcon(gl, 'scared', 96)); s.textContent = gl.kind === 'score' ? shortNum(n) + ' points' : n; d.append(s); g.append(d); });
+      wrap.append(g);
+    }
+    const v = await card(wrap, [{ label: 'Keep going <small>+5 moves</small>', v: 'more' }, { label: 'Start again', v: 'again', cls: 'small' }, { label: 'Menu', v: 'menu', cls: 'small' }], { auto: watching ? 1600 : 0 });
     busy = ending = false; if (kitchen()) window.Scenes.settle();
     if (v === 'more') {
       game.movesLeft += 5; updateHud(); mode = 'play';
@@ -737,15 +864,16 @@
     if (turn !== botTurns || !watching || mode !== 'play') return;
     await playMove(m[0], m[1]);
   }
+  // While watching, and after taking over in the same level, the label under the board is the switch.
+  function showPill() { $('#watchPill').hidden = demo || !(watching || (pillRoom && mode === 'play')); $('#watchPill span').textContent = watching ? 'Watching · tap to play' : 'Watch again'; }
   function setWatching(on) {
     watching = on;
-    $('#watchPill').hidden = !on || demo;
+    showPill();
     if (window.Scenes && window.Scenes.active) $('#skip').hidden = on;
-    if (game && !demo) refit();
-    if (on) botTurn();
+    if (on) { pillRoom = 50; coach(); if (game && !demo) refit(); botTurn(); } // turning it off leaves the board where it is, under their finger
   }
-  $('#skip').addEventListener('click', () => { if (mode === 'garden') return Garden.skip(); if (window.Scenes) window.Scenes.skip(); });
-  $('#watchPill').addEventListener('click', () => { Sfx.wake(); setWatching(false); });
+  $('#skip').addEventListener('click', () => { $('#skip').hidden = true; if (mode === 'garden') Garden.skip(); else if (ending) hurry = true; else if (window.Scenes) window.Scenes.skip(); });
+  $('#watchPill').addEventListener('click', () => { Sfx.wake(); setWatching(!watching); });
   $('#three').addEventListener('pointerdown', () => { if (watching && (mode === 'scene' || mode === 'garden')) setWatching(false); });
 
   // ---------- input ----------
@@ -763,30 +891,48 @@
   cv.addEventListener('pointerdown', e => {
     Sfx.wake();
     if (mode !== 'play' || e.button > 0) return;
+    if (ending) { hurry = game.won(); return; }
     if (down && down.id !== e.pointerId) return; // a second finger leaves the first one's piece alone
     down = null;
     if (watching) { setWatching(false); return; }
     cursor.on = false;
     const i = cellAt(e.clientX, e.clientY);
     lastAct = clock;
-    if (i < 0 || busy) { sel = -1; return; }
+    if (i < 0) { sel = -1; poke(e.clientX, e.clientY); return; }
+    if (busy) { // still settling: remember who they grabbed, by name, since everyone is moving
+      const s = spriteAt(e.clientX, e.clientY); sel = -1; if (s) down = { who: s, x: e.clientX, y: e.clientY, id: e.pointerId }; return;
+    }
     down = { i, x: e.clientX, y: e.clientY, id: e.pointerId };
     if (stuck(i)) return;
     if (sel >= 0 && sel !== i && isNeighbour(sel, i)) { const a = sel; sel = -1; down = null; playMove(a, i); return; }
-    if (sel === i) { sel = -1; down = null; return; }
+    if (sel === i) { down.off = true; return; } // a second tap lets go, but a slide still swaps
     sel = i; Sfx.select();
     const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; say(sp.t, 'eep'); }
   });
   cv.addEventListener('pointermove', e => {
-    if (!down || e.pointerId !== down.id || busy || mode !== 'play') return;
+    if (!down || e.pointerId !== down.id || mode !== 'play') return;
     const dx = e.clientX - down.x, dy = e.clientY - down.y;
     if (Math.hypot(dx, dy) < cs * 0.35) return;
+    if (down.who) {
+      const s = down.who, side = Math.abs(dx) > Math.abs(dy); down = null;
+      const q = [...sprites.values()].find(o => Math.round(o.ty) === Math.round(s.ty) + (side ? 0 : Math.sign(dy)) && Math.round(o.x) === Math.round(s.x) + (side ? Math.sign(dx) : 0));
+      if (!q || ending) return;
+      queued = [s.id, q.id]; s.pop = q.pop = 0.5; Sfx.select(); if (!busy) afterSettle(); return;
+    }
+    if (busy) return;
     const x = down.i % game.W, y = (down.i / game.W) | 0;
     const [nx, ny] = Math.abs(dx) > Math.abs(dy) ? [x + Math.sign(dx), y] : [x, y + Math.sign(dy)];
     const a = down.i; down = null;
     if (game.inside(nx, ny)) { sel = -1; playMove(a, ny * game.W + nx); }
   });
-  ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, e => { if (down && down.id === e.pointerId) down = null; }));
+  ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, e => { if (!down || down.id !== e.pointerId) return; if (down.off) sel = -1; down = null; }));
+  function spriteAt(px, py) { let best = null, bd = 0.75; sprites.forEach(s => { const [x, y] = cellPx(s.x, s.y), d = Math.hypot(px - x, py - y) / cs; if (d < bd) { bd = d; best = s; } }); return best; }
+  // the chef grumbles when he's poked, and the knife glints
+  function poke(x, y) {
+    if (Math.abs(x - (bx0 + bw - pad - cs * 2)) < cs * 2 && Math.abs(y - by0) < cs * 0.5) { knifeT = 0; return; }
+    if (!kitchen() || !window.Scenes.isLive) return;
+    const v = liveView().view; if (x > v.x + v.w * 0.12 && x < v.x + v.w * 0.92 && y > v.y + v.h * 0.4 && y < v.y + v.h) window.Scenes.poke();
+  }
   const isNeighbour = (a, b) => Math.abs((a % game.W) - (b % game.W)) + Math.abs(((a / game.W) | 0) - ((b / game.W) | 0)) === 1;
 
   addEventListener('keydown', e => {
@@ -797,17 +943,20 @@
       const back = document.querySelector('.screen:not([hidden]) [data-back], #pause:not([hidden]) #resumeBtn');
       if (back) { back.click(); return; }
     }
+    const open = [...document.querySelectorAll('.screen:not([hidden])')].pop(); // the front menu or card: arrows walk between its buttons
+    const way = { arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0], i: [0, -1], k: [0, 1], j: [-1, 0], l: [1, 0] }[k];
+    if (open && way) { e.preventDefault(); walk(open, way); return; }
     if ((k === ' ' || k === 'enter') && e.target.closest && e.target.closest('button, a, input')) return;
     if (mode === 'scene') {
-      if (k === ' ' || k === 'enter' || k === 'escape') { e.preventDefault(); if (window.Scenes) window.Scenes.skip(); }
+      if (k === ' ' || k === 'enter' || k === 'escape') { e.preventDefault(); $('#skip').hidden = true; if (window.Scenes) window.Scenes.skip(); }
       return; // I J K L turn the camera inside the scene
     }
     if (mode !== 'play' || !game || demo) return;
     if (k === 'escape' || k === 'p') { openPause(); return; }
     if (k === 'w') { setWatching(!watching); return; }
     const dir = { arrowup: [0, -1], i: [0, -1], arrowdown: [0, 1], k: [0, 1], arrowleft: [-1, 0], j: [-1, 0], arrowright: [1, 0], l: [1, 0] }[k];
-    if (watching && (dir || k === ' ' || k === 'enter')) { setWatching(false); }
-    lastAct = clock;
+    if (watching && (dir || k === ' ' || k === 'enter')) { e.preventDefault(); setWatching(false); cursor.on = true; return; }
+    lastAct = clock; if (dir) keyTip();
     if (dir) {
       e.preventDefault();
       if (!cursor.on) { cursor.on = true; if (sel >= 0) { cursor.x = sel % game.W; cursor.y = (sel / game.W) | 0; } return; }
@@ -827,17 +976,36 @@
       if (sel === i) sel = -1; else { sel = i; Sfx.select(); const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; say(sp.t, 'eep'); } }
     } else if (k === 'h') { showHint(); }
   });
-  function showHint() { if (busy || !game.settled()) return; const m = game.findMoves(1)[0]; if (m) { hintCells = m; hintT = clock; } }
+  function walk(box, [dx, dy]) {
+    const all = [...box.querySelectorAll('button, a[href], input, summary')].filter(b => b.getClientRects().length);
+    const here = all.includes(document.activeElement) ? document.activeElement : null; let best = here ? null : all[0], bd = 1e9;
+    if (here) { 
+      const p = here.getBoundingClientRect(), gap = (a0, a1, b0, b1) => Math.max(0, b0 - a1, a0 - b1);
+      all.forEach(b => {
+        const q = b.getBoundingClientRect(), along = (q.left + q.width / 2 - p.left - p.width / 2) * dx + (q.top + q.height / 2 - p.top - p.height / 2) * dy;
+        const d = along + 20 * (dx ? gap(p.top, p.bottom, q.top, q.bottom) : gap(p.left, p.right, q.left, q.right)); // straight ahead beats nearby
+        if (b !== here && along > 4 && d < bd) { bd = d; best = b; }
+      });
+     }
+    if (best) best.focus({ focusVisible: true });
+  }
+  function showHint() { if (busy || !game.settled()) return; const m = game.hintMove(); if (m) { hintCells = m; hintT = clock; } }
   let hintT = 0;
 
   // ---------- menus ----------
-  function openPause() { if (mode !== 'play' || demo || ending) return; down = null; mode = 'pause'; showScreen('pause'); }
-  $('#menuBtn').onclick = () => { Sfx.wake(); if (watching) setWatching(false); openPause(); };
+  function openPause() { if (mode !== 'play' || demo || ending) return; down = null; mode = 'pause'; $('#pWatchName').textContent = watching ? 'Stop watching' : 'Watch it play'; $('#restartBtn').textContent = 'Restart level'; showScreen('pause'); }
+  $('#menuBtn').onclick = () => { Sfx.wake(); openPause(); };
+  $('#pWatchBtn').onclick = () => { setWatching(!watching); $('#resumeBtn').click(); };
+  $('#pSetBtn').onclick = () => openSettings();
+  $('#helpBtn').onclick = () => specialsCard();
   $('#resumeBtn').onclick = () => { hideScreens(); mode = 'play'; lastAct = clock; if (!busy) afterSettle(); }; // the last move may have finished meanwhile
-  $('#restartBtn').onclick = () => { hideScreens(); enterLevel(levelIdx); };
+  $('#restartBtn').onclick = e => { // one stray tap shouldn't lose a board
+    if (game.movesUsed && e.target.textContent === 'Restart level') { e.target.textContent = 'Tap again to restart'; return; }
+    hideScreens(); enterLevel(levelIdx);
+  };
   $('#pLevelsBtn').onclick = () => { openLevels(); };
   $('#pTitleBtn').onclick = () => toTitle();
-  $('#playBtn').onclick = () => { Sfx.wake(); demo = false; setWatching(false); enterLevel(firstUnfinished()); };
+  $('#playBtn').onclick = () => { Sfx.wake(); demo = false; setWatching(false); const kept = keptBoard(); if (kept) enterLevel(kept.i, kept.g); else enterLevel(firstUnfinished()); };
   $('#watchBtn').onclick = () => { Sfx.wake(); demo = false; watching = true; $('#watchPill').hidden = false; enterLevel(save.last || 0); };
   $('#levelsBtn').onclick = () => { Sfx.wake(); openLevels(); };
   $('#gardenBtn').onclick = () => { Sfx.wake(); visitGarden(); };
@@ -852,7 +1020,8 @@
       b.innerHTML = `${i + 1}<small>${'★'.repeat(st)}</small>`;
       const goal = lv.goal.collect ? +Object.keys(lv.goal.collect)[0] : null;
       if (goal != null) b.append(icon(goal, 'scared', 52));
-      b.onclick = () => { demo = false; setWatching(false); enterLevel(i); };
+      const kept = boardOf(i); if (kept) { b.classList.add('going'); b.title = 'Half way'; }
+      b.onclick = () => { leaveBoard(); demo = false; setWatching(false); enterLevel(i, boardOf(i)); };
       g.append(b);
     });
     mode = mode === 'pause' ? 'pause' : 'title';
@@ -876,7 +1045,7 @@
   $('#musOn').onchange = e => { save.mus = e.target.checked; persist(); Music.again(); };
 
   function toTitle(fromEnding) {
-    levelRun++; hush = false; titleLive = false; if (window.Scenes) window.Scenes.stopLive();
+    leaveBoard(); levelRun++; hush = false; titleLive = false; if (window.Scenes) window.Scenes.stopLive();
     hideScreens(); setWatching(false);
     demo = true; watching = true;
     startLevel((Math.random() * 6) | 0);
@@ -886,6 +1055,7 @@
     showScreen('title');
     mode = 'title';
     Music.play('menu');
+    const kept = keptBoard(); $('#playBtn').innerHTML = kept ? `Continue <small>Level ${kept.i + 1}</small>` : 'Play';
     const tv = $('#titleVeg'); tv.innerHTML = '';
     [1, 3, 0, 5, 2].forEach(t => tv.append(icon(t, 'scared', 124)));
     titleKitchen();
@@ -914,9 +1084,9 @@
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
     // timers
-    for (let k = 0; k < timers.length; k++) { const t = timers[k]; if (clock >= t.at) { timers.splice(k--, 1); try { t.fn(); } catch (e) { console.error(e); } } }
+    for (const t of timers.slice()) { if (hurry || clock >= t.at) { timers.splice(timers.indexOf(t), 1); try { t.fn(); } catch (e) { console.error(e); } } }
     if (demo && !titleLive) demoTick();
-    if (mode === 'play' && !busy && !watching && game && game.settled() && clock - lastAct > 7 && !hintCells) showHint();
+    if (mode === 'play' && !busy && !watching && game && game.settled() && clock - lastAct > 8 && !hintCells) showHint();
     if (scoreTween) { const k = clamp((clock - scoreTween.t0) / 0.5, 0, 1); shownScore = Math.round(scoreTween.from + (scoreTween.to - scoreTween.from) * ease(k)); $('#scoreN').textContent = shownScore.toLocaleString(); if (k >= 1) scoreTween = null; }
     if ((window.Scenes && window.Scenes.active) || mode === 'garden') { requestAnimationFrame(frame); return; }
     if (titleLive) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawParticles(dt); requestAnimationFrame(frame); return; }
@@ -937,9 +1107,16 @@
     // frost
     for (let i = 0; i < visFrost.length; i++) if (visFrost[i] > 0) { const x = i % game.W, y = (i / game.W) | 0; Art.frost(ctx, bx + x * cs, by + y * cs, cs, visFrost[i], clock); }
     // hint glow
-    if (hintCells) hintCells.forEach(i => { const [px, py] = cellPx(i % game.W, (i / game.W) | 0); const a = 0.25 + 0.2 * Math.sin((clock - hintT) * 5); ctx.fillStyle = `rgba(255,240,170,${a})`; Art.rr(ctx, px - cs / 2 + 3, py - cs / 2 + 3, cs - 6, cs - 6, cs * 0.2); ctx.fill(); });
+    if (hintCells) { // two squares ringed together, with an arrow for the swap
+      const [p, q] = hintCells.map(i => cellPx(i % game.W, (i / game.W) | 0)), w = 0.5 + 0.5 * Math.sin((clock - hintT) * 5), g = cs * (0.03 - w * 0.05);
+      const x = Math.min(p[0], q[0]) - cs / 2 + g, y = Math.min(p[1], q[1]) - cs / 2 + g, ww = Math.abs(p[0] - q[0]) + cs - g * 2, hh = Math.abs(p[1] - q[1]) + cs - g * 2;
+      Art.rr(ctx, x, y, ww, hh, cs * 0.24); ctx.fillStyle = `rgba(255,255,235,${0.2 + w * 0.2})`; ctx.fill();
+      ctx.lineWidth = cs * 0.17; ctx.strokeStyle = '#3b2418'; ctx.stroke(); ctx.lineWidth = cs * 0.08; ctx.strokeStyle = '#fff'; ctx.stroke();
+      showSwap(hintCells, hintT);
+    }
+    if (coachMove) drawCoach();
     // selection
-    if (sel >= 0) { const [px, py] = cellPx(sel % game.W, (sel / game.W) | 0); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -clock * 20; Art.rr(ctx, px - cs / 2 + 3, py - cs / 2 + 3, cs - 6, cs - 6, cs * 0.22); ctx.stroke(); ctx.setLineDash([]); }
+    if (sel >= 0) { const [px, py] = cellPx(sel % game.W, (sel / game.W) | 0); Art.rr(ctx, px - cs / 2 + 3, py - cs / 2 + 3, cs - 6, cs - 6, cs * 0.22); ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fill(); ctx.strokeStyle = '#3b2418'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -clock * 20; Art.rr(ctx, px - cs / 2 + 3, py - cs / 2 + 3, cs - 6, cs - 6, cs * 0.22); ctx.stroke(); ctx.setLineDash([]); }
     // knife
     knifeT -= dt;
     if (knifeT < 0) { knifeT = 5 + Math.random() * 6; knifeGlint = 0; if (!reduced && !hush && mode !== 'title') Cast.glint(sprites, () => clock, later, s => Math.hypot(game.W - 1.5 - s.x, s.y)); }
@@ -962,8 +1139,9 @@
     for (let k = 0; k < escapers.length; k++) { const e = escapers[k]; if (drawEscaper(e, dt)) escapers.splice(k--, 1); }
     // cursor (keys)
     if (cursor.on && mode === 'play') { const [px, py] = cellPx(cursor.x, cursor.y); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 4; Art.rr(ctx, px - cs / 2 + 2, py - cs / 2 + 2, cs - 4, cs - 4, cs * 0.24); ctx.stroke(); }
-    // bot hand
-    if (botHand) drawHand(botHand);
+    // bot hand, or the one that shows the first move
+    if (botHand) drawHand(botHand); else if (coachHand) drawHand(coachHand);
+    coachHand = null;
     ctx.restore();
     drawParticles(dt);
     drawPopups(dt);
@@ -1161,7 +1339,7 @@
         const q = ease(age / d); ctx.save(); ctx.globalAlpha = (1 - age / d) * 0.8; ctx.strokeStyle = '#fff3c4'; ctx.lineWidth = cs * 0.13 * (1 - age / d) + 1; ctx.beginPath(); ctx.arc(f.px, f.py, cs * f.r * q, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
       } else if (f.kind === 'puff') {
         const d = 0.55; if (age > d) { effects.splice(k--, 1); continue; }
-        const q = ease(age / d), R = cs * (0.6 + f.r * 1.6) * q;
+        const q = ease(age / d), R = cs * (0.45 + f.r * 1.1) * q; // as far as it reaches
         ctx.save(); ctx.globalAlpha = 1 - age / d;
         const g = ctx.createRadialGradient(f.px, f.py, R * 0.2, f.px, f.py, R); g.addColorStop(0, 'rgba(210,245,150,0.9)'); g.addColorStop(1, 'rgba(120,190,60,0)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.px, f.py, R, 0, Math.PI * 2); ctx.fill();
@@ -1205,7 +1383,7 @@
   function drawPopups(dt) {
     for (let k = 0; k < popups.length; k++) {
       const p = popups[k]; p.life += dt;
-      const d = p.banner ? 1.6 : p.cheer ? 1.1 : 0.9; if (p.life > d) { popups.splice(k--, 1); continue; }
+      const d = p.banner || p.slow ? 1.6 : p.cheer ? 1.1 : 0.9; if (p.life > d) { popups.splice(k--, 1); continue; }
       const q = p.life / d;
       ctx.save(); ctx.globalAlpha = q < 0.8 ? 1 : 1 - (q - 0.8) / 0.2;
       const sc = p.banner ? 0.6 + ease(q * 4) * 0.4 : p.cheer ? 0.4 + Math.min(1, q * 7) * 0.6 + Math.sin(Math.min(1, q * 4) * Math.PI) * 0.22 : 1;
@@ -1244,7 +1422,7 @@
     quick(i) { demo = watching = false; hideScreens(); levelRun++; if (window.Scenes) window.Scenes.stopLive(); startLevel(i); mode = 'play'; goLive(); }, // a level without its opening scene
     get sprites() { return sprites; }, chefWakes,
     get busy() { return busy; },
-    redraw: () => draw(0),
+    redraw: () => draw(0), cell: cellPx,
   };
 
   toTitle();

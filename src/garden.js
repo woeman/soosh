@@ -560,7 +560,8 @@ let raf = 0, last = 0, slow = 0, frames = 0, plan = null, finish = null; // plan
 const veil = $('veil'), dark = async () => { veil.classList.add('on'); await new Promise(r => setTimeout(r, reduced ? 0 : 340)); };
 function loop(now) {
   if (!on || !built) return; raf = requestAnimationFrame(loop); if (document.hidden) { last = now; return; }
-  const el = (now - last) / 1000, dt = Math.min(0.05, el); last = now; tick(dt); draw(); if (plan) plan(clock - openAt);
+  const el = Math.max(0, now - last) / 1000, dt = Math.min(0.05, el); // the first frame can carry a time from before the garden opened
+  last = now; tick(dt); draw(); if (plan) plan(clock - openAt);
   // too slow for this device? draw fewer pixels
   if (el > 0.03) slow++; if (++frames >= 60) { if (slow > 30 && quality > 0.75) { quality = Math.max(0.75, quality * 0.8); const s = snap; size(); snap = s; } slow = frames = 0; }
 }
