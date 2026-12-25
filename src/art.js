@@ -250,6 +250,38 @@ const Art = (() => {
       });
       ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(0, 0.27 * k, 0.07 * k, 0.09 * k, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = '#ff8c9a'; ctx.beginPath(); ctx.ellipse(0, 0.31 * k, 0.04 * k, 0.03 * k, 0, 0, TAU); ctx.fill();
+    } else if (mood === 'freeze') {
+      // playing dead: huge still eyes, mouth clamped shut
+      [-1, 1].forEach(s => {
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(s * ex, ey, 0.165 * k, 0.185 * k, 0, 0, TAU); ctx.fill(); ctx.lineWidth = 0.05 * k; ctx.strokeStyle = INK; ctx.stroke();
+        ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(s * ex, ey - 0.07 * k, 0.042 * k, 0, TAU); ctx.fill();
+      });
+      ctx.lineWidth = 0.055 * k; ctx.beginPath(); ctx.moveTo(-0.11 * k, 0.26 * k); ctx.lineTo(0.11 * k, 0.26 * k); ctx.stroke();
+      tearDrop(ctx, 0.5 * k, -0.25 * k + ((t * 0.4) % 1) * 0.3 * k, 0.06 * k, 0.9);
+    } else if (mood === 'phew') {
+      ctx.lineWidth = 0.065 * k;
+      [-1, 1].forEach(s => { ctx.beginPath(); ctx.arc(s * ex, ey - 0.03 * k, 0.1 * k, Math.PI * 0.12, Math.PI * 0.88); ctx.stroke(); });
+      ctx.beginPath(); ctx.ellipse(0, 0.27 * k, 0.05 * k, 0.045 * k, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 0.045 * k; const p = (t * 1.3) % 1; ctx.globalAlpha *= 1 - p; ctx.beginPath(); ctx.arc((0.2 + p * 0.25) * k, 0.33 * k, (0.05 + p * 0.06) * k, 0, TAU); ctx.stroke();
+    } else if (mood === 'cry') {
+      // eyes screwed shut, tears pouring
+      ctx.fillStyle = 'rgba(130,200,255,0.85)';
+      [-1, 1].forEach(s => { ctx.beginPath(); ctx.moveTo(s * (ex - 0.05 * k), ey + 0.04 * k); ctx.quadraticCurveTo(s * (ex + 0.02 * k), ey + 0.3 * k, s * (ex + 0.02 * k), ey + 0.46 * k); ctx.lineTo(s * (ex + 0.15 * k), ey + 0.44 * k); ctx.quadraticCurveTo(s * (ex + 0.12 * k), ey + 0.2 * k, s * (ex + 0.09 * k), ey + 0.04 * k); ctx.fill(); });
+      ctx.fillStyle = '#fff'; [-1, 1].forEach(s => { const y = ((t * 1.6 + (s > 0 ? 0.4 : 0)) % 1); ctx.beginPath(); ctx.arc(s * (ex + 0.06 * k), ey + (0.08 + y * 0.32) * k, 0.022 * k, 0, TAU); ctx.fill(); });
+      ctx.lineWidth = 0.065 * k; ctx.strokeStyle = INK;
+      [-1, 1].forEach(s => { ctx.beginPath(); ctx.arc(s * ex, ey + 0.05 * k, 0.11 * k, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke(); ctx.lineWidth = 0.05 * k; ctx.beginPath(); ctx.moveTo(s * (ex + 0.13 * k), ey - 0.16 * k); ctx.lineTo(s * (ex - 0.09 * k), ey - 0.27 * k); ctx.stroke(); ctx.lineWidth = 0.065 * k; });
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(0, 0.29 * k, 0.1 * k, (0.075 + Math.sin(t * 14) * 0.015) * k, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#ff8c9a'; ctx.beginPath(); ctx.ellipse(0, 0.325 * k, 0.055 * k, 0.03 * k, 0, 0, TAU); ctx.fill();
+    } else if (mood === 'chatter' || mood === 'hide') {
+      // chatter: teeth going. hide: a sideways glance, hoping not to be noticed
+      const hide = mood === 'hide', dir = Math.sin(t * 0.9) > 0 ? 1 : -1;
+      [-1, 1].forEach(s => {
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(s * ex, ey, 0.145 * k, (hide ? 0.12 : 0.155) * k, 0, 0, TAU); ctx.fill(); ctx.lineWidth = 0.045 * k; ctx.strokeStyle = INK; ctx.stroke();
+        ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(s * ex + (hide ? dir * 0.07 * k : lx * 0.8 + Math.sin(t * 40) * 0.008 * k), ey + (hide ? 0 : ly * 0.8), 0.062 * k, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s * ex + (hide ? dir * 0.05 * k : -0.02 * k), ey - 0.03 * k, 0.02 * k, 0, TAU); ctx.fill();
+        ctx.lineWidth = 0.05 * k; ctx.beginPath(); ctx.moveTo(s * (ex + 0.13 * k), ey - 0.2 * k); ctx.lineTo(s * (ex - 0.1 * k), ey - 0.29 * k); ctx.stroke();
+      });
+      if (hide) { ctx.lineWidth = 0.05 * k; ctx.beginPath(); ctx.moveTo(-0.06 * k, 0.27 * k); ctx.quadraticCurveTo(0, 0.24 * k, 0.07 * k, 0.28 * k); ctx.stroke(); }
+      else { const o = (0.02 + Math.abs(Math.sin(t * 26)) * 0.03) * k; ctx.fillStyle = '#fff'; rr(ctx, -0.16 * k, 0.2 * k - o * 0.3, 0.32 * k, 0.1 * k + o, 0.045 * k); ctx.fill(); ctx.lineWidth = 0.04 * k; ctx.stroke(); ctx.lineWidth = 0.025 * k; ctx.beginPath(); for (let j = -1; j <= 1; j++) { ctx.moveTo(j * 0.08 * k, 0.2 * k); ctx.lineTo(j * 0.08 * k, 0.3 * k + o * 0.6); } ctx.moveTo(-0.16 * k, 0.25 * k); ctx.lineTo(0.16 * k, 0.25 * k); ctx.stroke(); }
     } else if (mood === 'sleep') {
       ctx.lineWidth = 0.06 * k;
       [-1, 1].forEach(s => { ctx.beginPath(); ctx.arc(s * ex, ey - 0.02 * k, 0.1 * k, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); });
