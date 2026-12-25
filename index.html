@@ -937,6 +937,8 @@ const Art = (() => {
     const mood = f.mood || 'scared';
     const t = f.t || 0;
     const wob = f.wob || 0;
+    // some moods look different on each character: see src/cast/
+    if (typeof Cast !== 'undefined' && Cast.face(ctx, type, k, mood, f)) { ctx.restore(); return; }
     // blush
     ctx.fillStyle = BLUSH[type] || BLUSH[0];
     const bl = mood === 'happy' ? 1.25 : 1;
@@ -1290,15 +1292,223 @@ const Art = (() => {
     }
     return c;
   }
-  function pieceFast(ctx, t, s, r, f, dpr) {
-    if (s || t < 0) return piece(ctx, t, s, r, f);
+  function drawBody(ctx, t, r, dpr) {
     const c = body(t, r, dpr), S = c.width / dpr;
     ctx.drawImage(c, -S / 2, -S / 2, S, S);
-    face(ctx, t, r, f);
+  }
+  function pieceFast(ctx, t, s, r, f, dpr) {
+    if (s || t < 0) return piece(ctx, t, s, r, f);
+    Cast.paint(ctx, t, r, f, dpr);
   }
 
-  return { piece, pieceFast, face, BODY, FACE, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody };
+  return { piece, pieceFast, drawBody, face, BODY, FACE, BLUSH, grad, outline, shine, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody };
 })();
+
+</script>
+<script>
+/* ===== Cast: who the veg are. This file runs the show; each veg's own fears, reactions, escape and voice live in the file next to it. ===== */
+// See STYLE.md in this folder for the rules every character follows.
+const Cast = (() => {
+  const TAU = Math.PI * 2, INK = '#3b2418';
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const smooth = q => { q = clamp(q); return q * q * (3 - 2 * q); };
+  const WHO = []; // by piece type
+  const add = (t, def) => { WHO[t] = def; };
+
+  // ---------- the shared drawing kit ----------
+  // Every face is built from these, so seven different characters still look like one family.
+  // k is the face size; faces are centred on 0,0. Eyes sit at x = +-0.25k, y = -0.04k.
+  const EX = 0.25, EY = -0.04;
+  const both = fn => { fn(-1); fn(1); };
+  const ink = (c, w) => { c.lineCap = c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = INK; c.lineWidth = w; };
+  const Kit = {
+    TAU, INK, clamp, smooth,
+    // 0 -> 1 -> 0 over q, with a hold in the middle
+    hump: (q, a = 0.2, b = 0.8) => (q < a ? smooth(q / a) : q > b ? smooth((1 - q) / (1 - b)) : 1),
+    // q re-timed to run 0..1 between a and b
+    part: (q, a, b) => clamp((q - a) / (b - a)),
+    // glossy eyes. o: size, lx, ly (look), blink, lid (0..1 heavy top lid), slant (lid tilt, + is cross, - is sad), water, star, side (0 both, -1 or 1 just one), dx, dy
+    eyes(c, k, o = {}) {
+      const er = 0.165 * k * (o.size || 1), blink = clamp(o.blink || 0);
+      both(s => {
+        if (o.side && o.side !== s) return;
+        const cx = s * EX * k + ((o.lx || 0) * 0.05 + (o.dx || 0)) * k, cy = EY * k + ((o.ly || 0) * 0.05 + (o.dy || 0)) * k;
+        ink(c, 0.06 * k);
+        if (blink > 0.85) { c.beginPath(); c.arc(cx, cy - 0.02 * k, 0.1 * k, Math.PI * 0.15, Math.PI * 0.85); c.stroke(); return; }
+        c.save(); c.translate(cx, cy); c.scale(1, 1 - blink);
+        const lid = clamp(o.lid || 0), ly = -er * 1.18 + lid * er * 2.36, sl = (o.slant || 0) * er * s;
+        if (lid > 0) { c.save(); lidPath(c, er, ly, sl); c.clip(); }
+        c.fillStyle = INK; c.beginPath(); c.ellipse(0, 0, er, er * 1.18, 0, 0, TAU); c.fill();
+        if (o.water) { c.fillStyle = 'rgba(140,200,255,0.55)'; c.beginPath(); c.ellipse(0, er * 0.62, er * 0.7, er * 0.32, 0, 0, Math.PI); c.fill(); }
+        c.fillStyle = '#fff';
+        if (o.star) Art.star(c, -er * 0.28, -er * 0.35 + lid * er * 0.6, er * 0.45, er * 0.18);
+        else { c.beginPath(); c.arc(-er * 0.32 + (o.lx || 0) * er * 0.2, -er * 0.38 + lid * er * 0.8, er * 0.36, 0, TAU); c.fill(); }
+        c.beginPath(); c.arc(er * 0.34, er * 0.36, er * 0.16, 0, TAU); c.fill();
+        if (lid > 0) { c.restore(); ink(c, 0.055 * k); const y = x => ly - sl * x; const w = er * 1.12; c.beginPath(); c.moveTo(-w, y(-1.12)); c.lineTo(w, y(1.12)); c.stroke(); }
+        c.restore();
+      });
+    },
+    // wide white eyes with a small pupil: panic, glances, playing dead. o: size, lx, ly (-1..1 moves the pupil a long way), pupil
+    wide(c, k, o = {}) {
+      const w = 0.15 * k * (o.size || 1), h = 0.17 * k * (o.size || 1) * (o.squint ? 1 - o.squint : 1);
+      both(s => {
+        if (o.side && o.side !== s) return;
+        const x = (s * EX + (o.dx || 0)) * k, y = (EY + (o.dy || 0)) * k, p = 0.052 * k * (o.pupil || 1);
+        ink(c, 0.05 * k); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x, y, w, h, 0, 0, TAU); c.fill(); c.stroke();
+        c.fillStyle = INK; c.beginPath(); c.arc(x + clamp(o.lx || 0, -1, 1) * (w - p * 1.3), y + clamp(o.ly || 0, -1, 1) * Math.max(0, h - p * 1.3), p, 0, TAU); c.fill();
+      });
+    },
+    // closed eyes. kind: 'happy' ^ ^   'rest' u u   'tight' > <   'flat' - -
+    shut(c, k, kind = 'rest', o = {}) {
+      both(s => {
+        if (o.side && o.side !== s) return;
+        const x = (s * EX + (o.dx || 0)) * k, y = (EY + (o.dy || 0)) * k; ink(c, 0.07 * k); c.beginPath();
+        if (kind === 'happy') c.arc(x, y + 0.04 * k, 0.11 * k, Math.PI * 1.1, Math.PI * 1.9);
+        else if (kind === 'rest') c.arc(x, y - 0.02 * k, 0.1 * k, Math.PI * 0.12, Math.PI * 0.88);
+        else if (kind === 'tight') { c.moveTo(x + s * 0.1 * k, y - 0.08 * k); c.lineTo(x - s * 0.06 * k, y); c.lineTo(x + s * 0.1 * k, y + 0.08 * k); }
+        else { c.moveTo(x - 0.1 * k, y); c.lineTo(x + 0.1 * k, y); }
+        c.stroke();
+      });
+    },
+    // brows. inn/out: height of the inner and outer end above the eyes (0.22 to 0.36). Inner higher = worried, inner lower = cross.
+    brows(c, k, inn = 0.32, out = 0.22, o = {}) {
+      both(s => {
+        if (o.side && o.side !== s) return;
+        const y = (EY + (o.dy || 0)) * k; ink(c, 0.055 * k * (o.weight || 1)); c.beginPath(); c.moveTo(s * (EX + 0.13) * k, y - out * k);
+        c.quadraticCurveTo(s * EX * k, y - ((inn + out) / 2 + (o.arch || 0)) * k, s * (EX - 0.1) * k, y - inn * k); c.stroke();
+      });
+    },
+    // mouths. kind: wavy, smile, grin (big open), o, flat, frown, teeth, pout, smirk. o: t, open (0..1.5), w (width), dx, dy
+    mouth(c, k, kind, o = {}) {
+      c.save(); c.translate((o.dx || 0) * k, (0.25 + (o.dy || 0)) * k); const w = (o.w || 1) * k, op = o.open == null ? 1 : o.open, t = o.t || 0; ink(c, 0.055 * k);
+      const tongue = (y, a, b) => { c.fillStyle = '#ff7f8f'; c.beginPath(); c.ellipse(0, y, a, b, 0, 0, TAU); c.fill(); };
+      if (kind === 'wavy') { c.beginPath(); for (let i = 0; i <= 8; i++) { const x = (-0.15 + 0.3 * i / 8) * w, y = Math.sin(i * 1.6 + t * 6) * 0.028 * k * op; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+      else if (kind === 'smile') { c.beginPath(); c.arc(0, -0.09 * k, 0.11 * w, Math.PI * 0.14, Math.PI * 0.86); c.stroke(); }
+      else if (kind === 'frown') { c.beginPath(); c.arc(0, 0.1 * k, 0.11 * w, Math.PI * 1.16, Math.PI * 1.84); c.stroke(); }
+      else if (kind === 'flat') { c.beginPath(); c.moveTo(-0.11 * w, 0); c.lineTo(0.11 * w, 0); c.stroke(); }
+      else if (kind === 'smirk') { c.beginPath(); c.moveTo(-0.1 * w, 0.02 * k); c.quadraticCurveTo(0.04 * w, 0.06 * k, 0.13 * w, -0.045 * k); c.stroke(); }
+      else if (kind === 'pout') { c.beginPath(); c.moveTo(-0.08 * w, 0.03 * k); c.quadraticCurveTo(-0.04 * w, -0.05 * k, 0, 0); c.quadraticCurveTo(0.04 * w, -0.05 * k, 0.08 * w, 0.03 * k); c.stroke(); }
+      else if (kind === 'o') { c.beginPath(); c.ellipse(0, 0.01 * k, 0.07 * w, 0.09 * k * op, 0, 0, TAU); c.fill(); if (op > 0.7) tongue(0.045 * k * op, 0.04 * w, 0.03 * k); }
+      else if (kind === 'grin') { const d = 0.26 * k * op, y = -0.09 * k; c.beginPath(); c.moveTo(-0.17 * w, y); c.quadraticCurveTo(0, y + 0.02 * k, 0.17 * w, y); c.quadraticCurveTo(0.15 * w, y + d, 0, y + d); c.quadraticCurveTo(-0.15 * w, y + d, -0.17 * w, y); c.closePath(); c.fill(); if (op > 0.4) tongue(y + d * 0.76, 0.085 * w, 0.05 * k * Math.min(1, op)); }
+      else if (kind === 'teeth') { const h = (0.1 + 0.03 * Math.abs(Math.sin(t * 26)) * op) * k; c.fillStyle = '#fff'; Art.rr(c, -0.16 * w, -h / 2, 0.32 * w, h, 0.045 * k); c.fill(); c.lineWidth = 0.04 * k; c.stroke(); c.lineWidth = 0.025 * k; c.beginPath(); [-0.08, 0, 0.08].forEach(x => { c.moveTo(x * w, -h / 2); c.lineTo(x * w, h / 2); }); c.moveTo(-0.16 * w, 0); c.lineTo(0.16 * w, 0); c.stroke(); }
+      c.restore();
+    },
+    blush(c, k, t, m = 1) { c.fillStyle = Art.BLUSH[t]; both(s => { c.beginPath(); c.ellipse(s * 0.42 * k, 0.16 * k, 0.12 * k * m, 0.075 * k * m, 0, 0, TAU); c.fill(); }); },
+    drop: (c, x, y, s, a = 1) => Art.tearDrop(c, x, y, s, a),
+    // a little puff of steam or breath
+    puff(c, x, y, s, a = 0.8, col = '255,255,255') { c.save(); c.globalAlpha *= clamp(a); c.fillStyle = `rgba(${col},0.95)`; c.strokeStyle = 'rgba(90,60,40,0.35)'; c.lineWidth = s * 0.16; c.beginPath(); c.arc(-s * 0.55, s * 0.1, s * 0.55, 0, TAU); c.arc(s * 0.55, s * 0.12, s * 0.5, 0, TAU); c.arc(0, -s * 0.3, s * 0.65, 0, TAU); c.fill(); c.restore(); },
+    // an arm from the body to a round mitten hand, in units of r
+    arm(c, r, x0, y0, x1, y1, col, bend = 0) {
+      const mx = (x0 + x1) / 2 - (y1 - y0) * bend, my = (y0 + y1) / 2 + (x1 - x0) * bend;
+      ink(c, 0.13 * r); c.beginPath(); c.moveTo(x0 * r, y0 * r); c.quadraticCurveTo(mx * r, my * r, x1 * r, y1 * r); c.stroke();
+      c.fillStyle = col; c.lineWidth = 0.055 * r; c.beginPath(); c.arc(x1 * r, y1 * r, 0.125 * r, 0, TAU); c.fill(); c.stroke();
+    },
+    // two running legs. ph is the stride (radians)
+    legs(c, r, ph, col, o = {}) {
+      const y0 = o.y == null ? 0.7 : o.y, st = o.stride == null ? 0.42 : o.stride;
+      [0, Math.PI].forEach(q => {
+        const a = Math.sin(ph + q), x0 = (q ? 0.2 : -0.2) * r, x1 = x0 + a * r * st, y1 = r * (1.2 - Math.max(0, Math.cos(ph + q)) * 0.2);
+        ink(c, r * 0.13); c.beginPath(); c.moveTo(x0, r * y0); c.lineTo(x1, y1); c.stroke();
+        c.fillStyle = col; c.beginPath(); c.ellipse(x1 + r * 0.08, y1, r * 0.17, r * 0.1, 0, 0, TAU); c.fill(); c.lineWidth = r * 0.05; c.stroke();
+      });
+    },
+  };
+  function lidPath(c, er, ly, sl) { c.beginPath(); c.moveTo(-er * 1.6, ly + sl * 1.6); c.lineTo(er * 1.6, ly - sl * 1.6); c.lineTo(er * 1.6, er * 2); c.lineTo(-er * 1.6, er * 2); c.closePath(); }
+
+  // ---------- drawing one veg ----------
+  // The face for a mood: the character's own if it has one, otherwise the shared one in art.js.
+  function face(c, t, k, mood, f) {
+    const own = WHO[t] && WHO[t].faces && WHO[t].faces[mood];
+    if (!own) return false;
+    own(c, k, f); return true;
+  }
+  function drawFace(c, t, r, act, f) {
+    const P = Art.FACE[t], k = P.k * r;
+    if (act && act.face) { c.save(); c.translate(P.x * r, P.y * r); const done = act.face(c, k, f); c.restore(); if (done !== false) return; }
+    Art.face(c, t, r, act && act.mood ? { ...f, mood: typeof act.mood === 'function' ? act.mood(f) : act.mood } : f);
+  }
+  // f: { mood, lx, ly, blink, t, wob, tear, sweat, seed } plus, while acting, { act, q (0..1 through it), a (seconds since it began), w (0..1 fade in and out) }
+  function paint(c, t, r, f, dpr) {
+    const act = f.act;
+    c.save();
+    if (act) {
+      const p = act.pose ? act.pose(f) : null, w = f.w;
+      if (p && !f.still) { c.translate((p.x || 0) * r * w, (p.y || 0) * r * w + r * 0.9); c.rotate((p.rot || 0) * w); c.scale(1 + ((p.sx || 1) - 1) * w, 1 + ((p.sy || 1) - 1) * w); c.translate(0, -r * 0.9); }
+      if (act.back) { c.save(); act.back(c, r, f); c.restore(); }
+    }
+    if (act && act.body) { c.save(); act.body(c, r, f); c.restore(); } else Art.drawBody(c, t, r, dpr);
+    drawFace(c, t, r, act, f);
+    if (act && act.front) { c.save(); act.front(c, r, f); c.restore(); }
+    c.restore();
+  }
+
+  // ---------- who does what, and when ----------
+  // Triggers: hush (chef awake), phew, picked, bumped, hope, knife. Otherwise, now and then, one of the character's own idles.
+  // Only a few act at once, so the board stays easy to read.
+  const MOOD_ACT = { freeze: 'hush', phew: 'phew', shock: 'bumped', hope: 'hope' };
+  const OUT = 0.16;
+  function start(s, act, now) { s.act = act; s.actAt = now; s.actEnd = 0; }
+  function actFor(s, mood, e) {
+    const on = (WHO[s.t] || {}).on || {};
+    if (s.s || s.t < 0) return null;
+    if (mood === 'squeeze') return on.fall || null;
+    const a = e.picked && mood === 'shock' ? on.picked : on[MOOD_ACT[mood]];
+    return a || null;
+  }
+  // called for each piece each frame; returns the act to draw (or null) and fills in f
+  function direct(s, mood, now, f, e) {
+    const want = actFor(s, mood, e), wild = mood === 'scared';
+    if (want) { if (s.act !== want) start(s, want, now); s.actHeld = true; }
+    else if (s.act && s.actHeld) { s.actHeld = false; if (!s.actEnd) s.actEnd = now; }
+    if (s.act && !s.actHeld && !s.actEnd && (!wild || now - s.actAt >= s.act.dur - OUT)) s.actEnd = now;
+    if (s.act && s.actEnd && (now - s.actEnd >= OUT || mood !== 'scared')) { s.act = null; s.actEnd = 0; }
+    if (!s.act) return null;
+    f.act = s.act; f.a = now - s.actAt; f.q = clamp(f.a / s.act.dur); f.w = s.actEnd ? 1 - smooth((now - s.actEnd) / OUT) : smooth(f.a / OUT);
+    return s.act;
+  }
+  // now and then someone's nerves get the better of them
+  let next = 0, lastT = -1;
+  function nerves(sprites, now, quiet) {
+    if (now < next && next - now < 10) return;
+    next = now + 0.7 + Math.random() * 0.8;
+    if (quiet) return;
+    const all = [...sprites.values()], busy = all.filter(s => s.act && !s.actHeld).length;
+    if (busy >= Math.max(2, Math.round(all.length / 18))) return;
+    const free = all.filter(s => !s.act && !s.s && s.t >= 0 && !s.falling && !s.sw && s.shock <= 0 && s.t !== lastT && now - (s.actedAt || -99) > 9 && WHO[s.t] && WHO[s.t].idles);
+    if (!free.length) return;
+    const s = free[(Math.random() * free.length) | 0], list = WHO[s.t].idles;
+    s.idleN = s.idleN == null ? (Math.random() * list.length) | 0 : (s.idleN + 1) % list.length;
+    s.actedAt = now; lastT = s.t; s.actHeld = false; start(s, list[s.idleN], now);
+  }
+  // the knife glints: some of them react, nearest first
+  function glint(sprites, now, later, dist) {
+    sprites.forEach(s => {
+      const a = WHO[s.t] && WHO[s.t].on && WHO[s.t].on.knife; if (!a || s.s || Math.random() > 0.45) return;
+      later(dist(s) * 0.07 + Math.random() * 0.12, () => { if (!s.act && !s.falling && !s.sw && s.shock <= 0) { s.actHeld = false; start(s, a, now()); s.actedAt = now(); } });
+    });
+  }
+
+  // ---------- escapes and voices ----------
+  const escape = t => (WHO[t] && WHO[t].escape) || null;
+  const lastSaid = {};
+  function say(t, what, S, now) { const v = WHO[t] && WHO[t].voice && WHO[t].voice[what]; if (!v || now - (lastSaid[t + what] || -9) < 0.12) return !!v; lastSaid[t + what] = now; v(S); return true; }
+
+  return { WHO, add, Kit, face, drawFace, paint, direct, nerves, glint, escape, say };
+})();
+
+Cast.add(0, { fear: 'hide' });
+
+Cast.add(1, { fear: 'hide' });
+
+Cast.add(2, { fear: 'hide' });
+
+Cast.add(3, { fear: 'hide' });
+
+Cast.add(4, { fear: 'hide' });
+
+Cast.add(5, { fear: 'hide' });
+
+Cast.add(6, { fear: 'hide' });
 
 </script>
 <script>
@@ -1345,7 +1555,7 @@ const Art = (() => {
     }
     const PENT = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
     return {
-      wake,
+      wake, tone, noise,
       select: () => { tone(700, 1100, 0.09, 'sine', 0.2); },
       swap: () => { tone(380, 520, 0.12, 'triangle', 0.18); },
       nope: () => { tone(300, 240, 0.11, 'square', 0.07); tone(280, 200, 0.13, 'square', 0.07, 0.12); },
@@ -1377,6 +1587,8 @@ const Art = (() => {
     };
   })();
   window.Sfx = Sfx;
+  // each veg has its own voice; the shared one covers the soy fish
+  const say = (t, what) => { if (!Cast.say(t, what, Sfx, clock)) Sfx[what](); };
 
   // ---------- music slots ----------
   // Drop Cadence's tracks in here (an MP3 path next to this page, or pick files in Sound & music).
@@ -1806,16 +2018,15 @@ const Art = (() => {
   let scoreTween = null;
   const CHEERS = ['Nice!', 'Lovely!', 'Go, go, go!', 'Great escape!'];
   const buzz = ms => { try { if (save.sfx && !demo && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
-  let escapeStyle = 0; // 0 runs for it, 1 floats off under a leaf, 2 rolls away, 3 leaps
   function escape(sp, chain, k) {
     const [px, py] = cellPx(sp.x, sp.y);
     const target = sp.t >= 0 ? goalTarget(sp.t) : null;
     if (target) pendingGoal[sp.t]++;
     const side = sp.x < game.W / 2 ? -1 : 1;
-    escapers.push({ t: sp.t, s: sp.s, x: px, y: py, x0: px, y0: py, life: 0, seed: sp.seed, target, side, style: reduced ? 3 : escapeStyle++ % 4, rot: 0, done: false, hops: -1, wait: Math.random() * 0.08, pace: 0.85 + Math.random() * 0.35 });
+    escapers.push({ t: sp.t, s: sp.s, x: px, y: py, x0: px, y0: py, life: 0, seed: sp.seed, target, side, own: reduced ? null : Cast.escape(sp.t), done: false, trail: 0, pace: 0.9 + Math.random() * 0.2 });
     burst(px, py, 'spark', 5); burst(px, py, 'drop', 5, TYPE_COL[sp.t] || '#8a5a34');
     if (Math.random() < 0.35) particles.push({ kind: 'heart', x: px, y: py - cs * 0.3, vx: (Math.random() - 0.5) * cs, vy: -cs * 1.6, life: 0, max: 0.9, rot: 0, vr: 0, size: cs * 0.16 });
-    Sfx.pop(chain, k); if (k % 4 === 0) Sfx.yay();
+    Sfx.pop(chain, k); if (k % 4 === 0) say(sp.t, 'yay');
   }
   function startEffect(e) {
     const [x, y] = [e.i % game.W, (e.i / game.W) | 0];
@@ -1949,7 +2160,7 @@ const Art = (() => {
     if (sel >= 0 && sel !== i && isNeighbour(sel, i)) { const a = sel; sel = -1; down = null; playMove(a, i); return; }
     if (sel === i) { sel = -1; down = null; return; }
     sel = i; Sfx.select();
-    const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; Sfx.eep(); }
+    const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; say(sp.t, 'eep'); }
   });
   cv.addEventListener('pointermove', e => {
     if (!down || busy || mode !== 'play') return;
@@ -1992,7 +2203,7 @@ const Art = (() => {
       if (!cursor.on) { cursor.on = true; return; }
       const i = cursor.y * game.W + cursor.x;
       if (!game.inside(cursor.x, cursor.y) || busy) return;
-      if (sel === i) sel = -1; else { sel = i; Sfx.select(); const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; } }
+      if (sel === i) sel = -1; else { sel = i; Sfx.select(); const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; say(sp.t, 'eep'); } }
     } else if (k === 'h') { showHint(); }
   });
   function showHint() { const m = game.findMoves(1)[0]; if (m) { hintCells = m; hintT = clock; } }
@@ -2111,13 +2322,14 @@ const Art = (() => {
     if (sel >= 0) { const [px, py] = cellPx(sel % game.W, (sel / game.W) | 0); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -clock * 20; Art.rr(ctx, px - cs / 2 + 3, py - cs / 2 + 3, cs - 6, cs - 6, cs * 0.22); ctx.stroke(); ctx.setLineDash([]); }
     // knife
     knifeT -= dt;
-    if (knifeT < 0) { knifeT = 5 + Math.random() * 6; knifeGlint = 0; }
+    if (knifeT < 0) { knifeT = 5 + Math.random() * 6; knifeGlint = 0; if (!reduced && !hush && mode !== 'title') Cast.glint(sprites, () => clock, later, s => Math.hypot(game.W - 1.5 - s.x, s.y)); }
     if (knifeGlint >= 0) { knifeGlint += dt * 1.4; if (knifeGlint > 1) knifeGlint = -1; }
     const kx = bx0 + bw - pad - cs * 1.25, ky = by0 + pad * 0.36;
     ctx.save(); ctx.translate(kx, ky); ctx.rotate(-0.02);
     if (knifeGlint >= 0) Art.knife(ctx, cs * 3.3, knifeGlint); else { const kl = cs * 3.3; ctx.drawImage(knifeImg, -kl * 0.85, -kl * 0.2, knifeImg.width / dpr, knifeImg.height / dpr); }
     ctx.restore();
     // pieces
+    Cast.nerves(sprites, clock, reduced || hush);
     ctx.save(); ctx.beginPath(); ctx.rect(bx0, by0 + pad * 0.6, bw, bh); ctx.clip();
     const lookAtKnife = knifeGlint >= 0;
     const order = [...sprites.values()].sort((a, b) => a.y - b.y);
@@ -2135,7 +2347,6 @@ const Art = (() => {
     drawParticles(dt);
     drawPopups(dt);
   }
-  const FEARS = ['chatter', 'cry', 'hide', 'chatter', 'hide'];
   function drawSprite(s, dt, lookKnife, kx, ky) {
     // movement
     if (s.sw) {
@@ -2175,7 +2386,7 @@ const Art = (() => {
     else if (s.relief > 0) mood = 'phew';
     else if (s.shock > 0.05 || (sel >= 0 && game.c[sel] && game.c[sel].id === s.id)) mood = 'shock';
     else if (isHint) mood = 'hope';
-    else if (Math.sin(clock * 0.31 + s.seed * 5) > 0.86) mood = FEARS[(s.seed * 7 | 0) % FEARS.length]; // everyone is scared in their own way
+    else if (!s.act && s.t >= 0 && Math.sin(clock * 0.31 + s.seed * 5) > 0.86) mood = Cast.WHO[s.t].fear || 'scared'; // everyone is scared in their own way
     // lean away from the knife when it glints, and towards each other the rest of the time
     const lean = reduced ? 0 : lookKnife ? clamp((px - kx) / (cs * 6), -1, 1) * 0.12 : mood === 'hide' ? Math.sin(s.seed) * 0.16 : Math.sin(clock * 0.7 + s.seed * 3) * 0.035;
     s.tilt += (lean - s.tilt) * Math.min(1, dt * 7);
@@ -2189,53 +2400,52 @@ const Art = (() => {
     ctx.rotate(s.tilt); const br = reduced ? 0 : Math.sin(clock * 3.1 + s.seed) * 0.014;
     ctx.scale(scale * (1 - s.sq * 0.6 - br), scale * (1 + s.sq + br));
     ctx.translate(0, -r * 0.9);
-    Art.pieceFast(ctx, s.t, s.s, r, { mood, lx: s.lx, ly: s.ly, blink, t: clock + s.seed, wob: shiver, tear: (s.seed | 0) % 5 === 0, sweat: (s.seed | 0) % 4 === 1 }, dpr * scale);
+    const f = { mood, lx: s.lx, ly: s.ly, blink, t: clock + s.seed, seed: s.seed, wob: shiver, tear: (s.seed | 0) % 5 === 0, sweat: (s.seed | 0) % 4 === 1, still: reduced };
+    Cast.direct(s, mood, clock, f, { picked: sel >= 0 && game.c[sel] && game.c[sel].id === s.id });
+    Art.pieceFast(ctx, s.t, s.s, r, f, dpr * scale);
     if (s.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = s.flash * 0.7; ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(0, 0, r * 1.1, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
   }
-  // two little legs, for anyone in a hurry
-  function legs(r, ph, col) {
-    ctx.strokeStyle = '#3b2418'; ctx.lineWidth = r * 0.13; ctx.lineCap = 'round';
-    [0, Math.PI].forEach(o => { const a = Math.sin(ph + o), x0 = (o ? 0.2 : -0.2) * r, x1 = x0 + a * r * 0.42, y1 = r * (1.2 - Math.max(0, Math.cos(ph + o)) * 0.2); ctx.beginPath(); ctx.moveTo(x0, r * 0.7); ctx.lineTo(x1, y1); ctx.stroke(); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x1 + r * 0.08, y1, r * 0.17, r * 0.1, 0, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = r * 0.05; ctx.stroke(); ctx.lineWidth = r * 0.13; });
-  }
+  // Everyone jumps for joy, then leaves in their own way (src/cast/): to the goal counter if they're wanted there, otherwise off the board.
   function drawEscaper(e, dt) {
     e.life += dt;
-    const r = cs * 0.4, joy = 0.26, tt = e.life - joy;
-    let x = e.x0, y = e.y0, sc = 1, sx = 1, sy = 1, rot = 0, a = 1, running = false, floating = false;
-    if (e.life < joy) { // crouch, then spring up with joy
-      const k = e.life / joy; if (k < 0.3) { sy = 1 - k * 0.9; sx = 1 + k * 0.6; y += r * k * 0.5; } else { const q = (k - 0.3) / 0.7; sc = 1 + Math.sin(q * Math.PI) * 0.3; sy = 1 + Math.sin(q * Math.PI) * 0.12; y -= Math.sin(q * Math.PI) * cs * 0.34; }
+    const r = cs * 0.4, joy = 0.26, tt = e.life - joy, own = e.own, face = e.side;
+    const f = { mood: 'happy', t: clock + e.seed, seed: e.seed, tt: Math.max(0, tt), fly: !!e.target, q: 0, a: Math.max(0, tt), w: 1, pace: e.pace };
+    let x = e.x0, y = e.y0, sx = 1, sy = 1, rot = 0, a = 1, shadow = false, gone = false;
+    if (tt < 0) { // crouch, then spring up with joy
+      const k = e.life / joy; if (k < 0.3) { sy = 1 - k * 0.9; sx = 1 + k * 0.6; y += r * k * 0.5; } else { const q = (k - 0.3) / 0.7; sx = 1 + Math.sin(q * Math.PI) * 0.3; sy = 1 + Math.sin(q * Math.PI) * 0.42; y -= Math.sin(q * Math.PI) * cs * 0.34; }
     } else if (e.target) {
-      const k = clamp(tt / 0.58, 0, 1), q = easeIO(k);
+      const k = clamp(tt / 0.58, 0, 1), q = easeIO(k); f.q = k;
       const mx = (e.x0 + e.target.x) / 2 + e.side * cs * 1.2, my = Math.min(e.y0, e.target.y) - cs * 2;
       x = (1 - q) * (1 - q) * e.x0 + 2 * (1 - q) * q * mx + q * q * e.target.x;
       y = (1 - q) * (1 - q) * e.y0 + 2 * (1 - q) * q * my + q * q * e.target.y;
-      sc = 1 - q * 0.45; rot = Math.sin(k * Math.PI) * e.side * 0.9;
+      const p = own && own.fly ? own.fly(f) : { rot: Math.sin(k * Math.PI) * 0.9 }, sc = 1 - q * 0.45;
+      rot = p.rot || 0; sx = sc * (p.sx || 1); sy = sc * (p.sy || 1);
       if (Math.random() < dt * 34 && particles.length < 240) particles.push({ kind: 'spark', x, y, vx: 0, vy: 0, life: 0, max: 0.4, rot: 0, vr: 4, size: cs * 0.07, col: null });
-      if (k >= 1 && !e.done) {
-        e.done = true; goalShown[e.t] = (goalShown[e.t] || 0) + 1; pendingGoal[e.t]--; updateHud();
-        burst(e.target.x, e.target.y, 'spark', 4);
-        e.target.el.classList.add('bump'); setTimeout(() => e.target.el.classList.remove('bump'), 140);
-        return true;
-      }
-    } else if (e.style === 0) { // legs it, hopping over everyone's heads
-      running = true; const sp = cs * 5.2 * e.pace, hop = (tt * 3.4 * e.pace) % 1, n = Math.floor(tt * 3.4 * e.pace);
-      x = e.x0 + e.side * sp * tt; y = e.y0 - Math.sin(hop * Math.PI) * cs * 0.55; rot = e.side * 0.16; const land = hop < 0.16 ? 1 - hop / 0.16 : 0; sy = 1 - land * 0.2; sx = 1 + land * 0.15;
-      if (n !== e.hops) { e.hops = n; if (n && particles.length < 240) for (let j = 0; j < 3; j++) particles.push({ kind: 'dust', x, y: e.y0 + r, vx: -e.side * cs * (0.4 + Math.random()), vy: -cs * Math.random() * 0.8, life: 0, max: 0.4, rot: 0, vr: 0, size: cs * 0.09, col: null }); if (n === 1) Sfx.patter(); }
-      if (x < -cs || x > W + cs || tt > 2.6) return true;
-    } else if (e.style === 1) { // drifts off under a leaf
-      floating = true; y = e.y0 - cs * (2.5 * tt + 1.3 * tt * tt); x = e.x0 + Math.sin(tt * 3.6 + e.seed) * cs * 0.55 + e.side * cs * 0.5 * tt; rot = Math.cos(tt * 3.6 + e.seed) * 0.22;
-      a = clamp(3.4 - tt * 1.8, 0, 1); if (y < -cs * 1.5 || a <= 0) return true;
-    } else if (e.style === 2) { // rolls away, giggling
-      const q = tt * e.pace; x = e.x0 + e.side * cs * (1.2 * q + 4.6 * q * q); y = e.y0 - Math.abs(Math.sin(q * 7)) * cs * 0.22 * Math.max(0, 1 - q * 0.6); rot = e.side * (q * 4 + q * q * 6);
-      if (x < -cs || x > W + cs || tt > 2.6) return true;
-    } else {
-      x = e.x0 + e.side * cs * 3.4 * tt; y = e.y0 - cs * 7 * tt + 0.5 * cs * 24 * tt * tt; rot = e.side * tt * 7; a = clamp(1.5 - tt * 1.5, 0, 1); if (a <= 0) return true;
+      gone = k >= 1;
+    } else if (own) {
+      const d = own.dur || 2.4, p = own.run(f); f.q = clamp(tt / d, 0, 1);
+      x += e.side * (p.x || 0) * cs; y += (p.y || 0) * cs; rot = p.rot || 0; sx = p.sx || 1; sy = p.sy || 1; shadow = p.shadow;
+      a = (p.a == null ? 1 : p.a) * clamp((d - tt) / 0.3, 0, 1);
+      if (tt >= d || x < -cs * 1.5 || x > W + cs * 1.5 || y < -cs * 2.5) return true;
+    } else { // a plain leap: soy fish, and anyone when the player asks for less motion
+      x += e.side * cs * 3.4 * tt; y += -cs * 7 * tt + 0.5 * cs * 24 * tt * tt; rot = tt * 7; a = clamp(1.5 - tt * 1.5, 0, 1); if (a <= 0) return true;
     }
-    if (tt > 0 && (running || e.style === 2) && !e.target) { ctx.fillStyle = 'rgba(50,25,10,0.22)'; ctx.beginPath(); ctx.ellipse(x, e.y0 + r * 1.1, r * 0.5, r * 0.13, 0, 0, Math.PI * 2); ctx.fill(); }
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc * sx, sc * sy);
-    if (running) legs(r, tt * 24, TYPE_COL[e.t] || '#c98b55');
-    if (floating) { ctx.strokeStyle = 'rgba(60,90,40,0.8)'; ctx.lineWidth = r * 0.05; [-0.5, 0, 0.5].forEach(k => { ctx.beginPath(); ctx.moveTo(k * r * 0.5, -r * 0.75); ctx.lineTo(k * r * 2, -r * 1.75); ctx.stroke(); }); ctx.fillStyle = '#7fc254'; ctx.strokeStyle = '#3f7a2c'; ctx.lineWidth = r * 0.07; ctx.beginPath(); ctx.moveTo(-r * 1.25, -r * 1.6); ctx.quadraticCurveTo(0, -r * 2.9, r * 1.25, -r * 1.6); ctx.quadraticCurveTo(0, -r * 1.95, -r * 1.25, -r * 1.6); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-r * 1.1, -r * 1.65); ctx.quadraticCurveTo(0, -r * 2.5, r * 1.1, -r * 1.65); ctx.globalAlpha = a * 0.5; ctx.stroke(); ctx.globalAlpha = a; }
-    Art.pieceFast(ctx, e.t < 0 ? 0 : e.t, e.t < 0 ? SP.FISH : 0, r, { mood: 'happy', t: clock + e.seed }, dpr);
+    if (gone && !e.done) {
+      e.done = true; goalShown[e.t] = (goalShown[e.t] || 0) + 1; pendingGoal[e.t]--; updateHud();
+      burst(e.target.x, e.target.y, 'spark', 4);
+      e.target.el.classList.add('bump'); setTimeout(() => e.target.el.classList.remove('bump'), 140);
+      return true;
+    }
+    // what they leave behind them: dust, drops of juice, sparks
+    if (own && own.trail && tt >= 0 && particles.length < 200 && (e.trail += dt) >= (own.trail.every || 0.08)) {
+      e.trail = 0; const q = own.trail;
+      particles.push({ kind: q.kind || 'dust', x: x + face * (q.x || 0) * r, y: y + (q.y == null ? 0.95 : q.y) * r, vx: -face * cs * (0.4 + Math.random()), vy: -cs * Math.random() * 0.8, life: 0, max: 0.4, rot: 0, vr: 3, size: cs * 0.08, col: q.col || TYPE_COL[e.t] });
+    }
+    if (shadow) { ctx.fillStyle = 'rgba(50,25,10,0.22)'; ctx.globalAlpha = a; ctx.beginPath(); ctx.ellipse(x, e.y0 + r * 1.15, r * 0.5, r * 0.13, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(face, 1); ctx.rotate(rot); ctx.scale(sx, sy); // each escape is written as if heading right
+    if (own && tt >= 0) f.act = own;
+    Art.pieceFast(ctx, e.t < 0 ? 0 : e.t, e.t < 0 ? SP.FISH : 0, r, f, dpr);
     ctx.restore();
     return false;
   }

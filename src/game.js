@@ -41,7 +41,7 @@
     }
     const PENT = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
     return {
-      wake,
+      wake, tone, noise,
       select: () => { tone(700, 1100, 0.09, 'sine', 0.2); },
       swap: () => { tone(380, 520, 0.12, 'triangle', 0.18); },
       nope: () => { tone(300, 240, 0.11, 'square', 0.07); tone(280, 200, 0.13, 'square', 0.07, 0.12); },
@@ -73,6 +73,8 @@
     };
   })();
   window.Sfx = Sfx;
+  // each veg has its own voice; the shared one covers the soy fish
+  const say = (t, what) => { if (!Cast.say(t, what, Sfx, clock)) Sfx[what](); };
 
   // ---------- music slots ----------
   // Drop Cadence's tracks in here (an MP3 path next to this page, or pick files in Sound & music).
@@ -502,16 +504,15 @@
   let scoreTween = null;
   const CHEERS = ['Nice!', 'Lovely!', 'Go, go, go!', 'Great escape!'];
   const buzz = ms => { try { if (save.sfx && !demo && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
-  let escapeStyle = 0; // 0 runs for it, 1 floats off under a leaf, 2 rolls away, 3 leaps
   function escape(sp, chain, k) {
     const [px, py] = cellPx(sp.x, sp.y);
     const target = sp.t >= 0 ? goalTarget(sp.t) : null;
     if (target) pendingGoal[sp.t]++;
     const side = sp.x < game.W / 2 ? -1 : 1;
-    escapers.push({ t: sp.t, s: sp.s, x: px, y: py, x0: px, y0: py, life: 0, seed: sp.seed, target, side, style: reduced ? 3 : escapeStyle++ % 4, rot: 0, done: false, hops: -1, wait: Math.random() * 0.08, pace: 0.85 + Math.random() * 0.35 });
+    escapers.push({ t: sp.t, s: sp.s, x: px, y: py, x0: px, y0: py, life: 0, seed: sp.seed, target, side, own: reduced ? null : Cast.escape(sp.t), done: false, trail: 0, pace: 0.9 + Math.random() * 0.2 });
     burst(px, py, 'spark', 5); burst(px, py, 'drop', 5, TYPE_COL[sp.t] || '#8a5a34');
     if (Math.random() < 0.35) particles.push({ kind: 'heart', x: px, y: py - cs * 0.3, vx: (Math.random() - 0.5) * cs, vy: -cs * 1.6, life: 0, max: 0.9, rot: 0, vr: 0, size: cs * 0.16 });
-    Sfx.pop(chain, k); if (k % 4 === 0) Sfx.yay();
+    Sfx.pop(chain, k); if (k % 4 === 0) say(sp.t, 'yay');
   }
   function startEffect(e) {
     const [x, y] = [e.i % game.W, (e.i / game.W) | 0];
@@ -645,7 +646,7 @@
     if (sel >= 0 && sel !== i && isNeighbour(sel, i)) { const a = sel; sel = -1; down = null; playMove(a, i); return; }
     if (sel === i) { sel = -1; down = null; return; }
     sel = i; Sfx.select();
-    const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; Sfx.eep(); }
+    const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; say(sp.t, 'eep'); }
   });
   cv.addEventListener('pointermove', e => {
     if (!down || busy || mode !== 'play') return;
@@ -688,7 +689,7 @@
       if (!cursor.on) { cursor.on = true; return; }
       const i = cursor.y * game.W + cursor.x;
       if (!game.inside(cursor.x, cursor.y) || busy) return;
-      if (sel === i) sel = -1; else { sel = i; Sfx.select(); const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; } }
+      if (sel === i) sel = -1; else { sel = i; Sfx.select(); const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; say(sp.t, 'eep'); } }
     } else if (k === 'h') { showHint(); }
   });
   function showHint() { const m = game.findMoves(1)[0]; if (m) { hintCells = m; hintT = clock; } }
@@ -807,13 +808,14 @@
     if (sel >= 0) { const [px, py] = cellPx(sel % game.W, (sel / game.W) | 0); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -clock * 20; Art.rr(ctx, px - cs / 2 + 3, py - cs / 2 + 3, cs - 6, cs - 6, cs * 0.22); ctx.stroke(); ctx.setLineDash([]); }
     // knife
     knifeT -= dt;
-    if (knifeT < 0) { knifeT = 5 + Math.random() * 6; knifeGlint = 0; }
+    if (knifeT < 0) { knifeT = 5 + Math.random() * 6; knifeGlint = 0; if (!reduced && !hush && mode !== 'title') Cast.glint(sprites, () => clock, later, s => Math.hypot(game.W - 1.5 - s.x, s.y)); }
     if (knifeGlint >= 0) { knifeGlint += dt * 1.4; if (knifeGlint > 1) knifeGlint = -1; }
     const kx = bx0 + bw - pad - cs * 1.25, ky = by0 + pad * 0.36;
     ctx.save(); ctx.translate(kx, ky); ctx.rotate(-0.02);
     if (knifeGlint >= 0) Art.knife(ctx, cs * 3.3, knifeGlint); else { const kl = cs * 3.3; ctx.drawImage(knifeImg, -kl * 0.85, -kl * 0.2, knifeImg.width / dpr, knifeImg.height / dpr); }
     ctx.restore();
     // pieces
+    Cast.nerves(sprites, clock, reduced || hush);
     ctx.save(); ctx.beginPath(); ctx.rect(bx0, by0 + pad * 0.6, bw, bh); ctx.clip();
     const lookAtKnife = knifeGlint >= 0;
     const order = [...sprites.values()].sort((a, b) => a.y - b.y);
@@ -831,7 +833,6 @@
     drawParticles(dt);
     drawPopups(dt);
   }
-  const FEARS = ['chatter', 'cry', 'hide', 'chatter', 'hide'];
   function drawSprite(s, dt, lookKnife, kx, ky) {
     // movement
     if (s.sw) {
@@ -871,7 +872,7 @@
     else if (s.relief > 0) mood = 'phew';
     else if (s.shock > 0.05 || (sel >= 0 && game.c[sel] && game.c[sel].id === s.id)) mood = 'shock';
     else if (isHint) mood = 'hope';
-    else if (Math.sin(clock * 0.31 + s.seed * 5) > 0.86) mood = FEARS[(s.seed * 7 | 0) % FEARS.length]; // everyone is scared in their own way
+    else if (!s.act && s.t >= 0 && Math.sin(clock * 0.31 + s.seed * 5) > 0.86) mood = Cast.WHO[s.t].fear || 'scared'; // everyone is scared in their own way
     // lean away from the knife when it glints, and towards each other the rest of the time
     const lean = reduced ? 0 : lookKnife ? clamp((px - kx) / (cs * 6), -1, 1) * 0.12 : mood === 'hide' ? Math.sin(s.seed) * 0.16 : Math.sin(clock * 0.7 + s.seed * 3) * 0.035;
     s.tilt += (lean - s.tilt) * Math.min(1, dt * 7);
@@ -885,53 +886,52 @@
     ctx.rotate(s.tilt); const br = reduced ? 0 : Math.sin(clock * 3.1 + s.seed) * 0.014;
     ctx.scale(scale * (1 - s.sq * 0.6 - br), scale * (1 + s.sq + br));
     ctx.translate(0, -r * 0.9);
-    Art.pieceFast(ctx, s.t, s.s, r, { mood, lx: s.lx, ly: s.ly, blink, t: clock + s.seed, wob: shiver, tear: (s.seed | 0) % 5 === 0, sweat: (s.seed | 0) % 4 === 1 }, dpr * scale);
+    const f = { mood, lx: s.lx, ly: s.ly, blink, t: clock + s.seed, seed: s.seed, wob: shiver, tear: (s.seed | 0) % 5 === 0, sweat: (s.seed | 0) % 4 === 1, still: reduced };
+    Cast.direct(s, mood, clock, f, { picked: sel >= 0 && game.c[sel] && game.c[sel].id === s.id });
+    Art.pieceFast(ctx, s.t, s.s, r, f, dpr * scale);
     if (s.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = s.flash * 0.7; ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(0, 0, r * 1.1, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
   }
-  // two little legs, for anyone in a hurry
-  function legs(r, ph, col) {
-    ctx.strokeStyle = '#3b2418'; ctx.lineWidth = r * 0.13; ctx.lineCap = 'round';
-    [0, Math.PI].forEach(o => { const a = Math.sin(ph + o), x0 = (o ? 0.2 : -0.2) * r, x1 = x0 + a * r * 0.42, y1 = r * (1.2 - Math.max(0, Math.cos(ph + o)) * 0.2); ctx.beginPath(); ctx.moveTo(x0, r * 0.7); ctx.lineTo(x1, y1); ctx.stroke(); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x1 + r * 0.08, y1, r * 0.17, r * 0.1, 0, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = r * 0.05; ctx.stroke(); ctx.lineWidth = r * 0.13; });
-  }
+  // Everyone jumps for joy, then leaves in their own way (src/cast/): to the goal counter if they're wanted there, otherwise off the board.
   function drawEscaper(e, dt) {
     e.life += dt;
-    const r = cs * 0.4, joy = 0.26, tt = e.life - joy;
-    let x = e.x0, y = e.y0, sc = 1, sx = 1, sy = 1, rot = 0, a = 1, running = false, floating = false;
-    if (e.life < joy) { // crouch, then spring up with joy
-      const k = e.life / joy; if (k < 0.3) { sy = 1 - k * 0.9; sx = 1 + k * 0.6; y += r * k * 0.5; } else { const q = (k - 0.3) / 0.7; sc = 1 + Math.sin(q * Math.PI) * 0.3; sy = 1 + Math.sin(q * Math.PI) * 0.12; y -= Math.sin(q * Math.PI) * cs * 0.34; }
+    const r = cs * 0.4, joy = 0.26, tt = e.life - joy, own = e.own, face = e.side;
+    const f = { mood: 'happy', t: clock + e.seed, seed: e.seed, tt: Math.max(0, tt), fly: !!e.target, q: 0, a: Math.max(0, tt), w: 1, pace: e.pace };
+    let x = e.x0, y = e.y0, sx = 1, sy = 1, rot = 0, a = 1, shadow = false, gone = false;
+    if (tt < 0) { // crouch, then spring up with joy
+      const k = e.life / joy; if (k < 0.3) { sy = 1 - k * 0.9; sx = 1 + k * 0.6; y += r * k * 0.5; } else { const q = (k - 0.3) / 0.7; sx = 1 + Math.sin(q * Math.PI) * 0.3; sy = 1 + Math.sin(q * Math.PI) * 0.42; y -= Math.sin(q * Math.PI) * cs * 0.34; }
     } else if (e.target) {
-      const k = clamp(tt / 0.58, 0, 1), q = easeIO(k);
+      const k = clamp(tt / 0.58, 0, 1), q = easeIO(k); f.q = k;
       const mx = (e.x0 + e.target.x) / 2 + e.side * cs * 1.2, my = Math.min(e.y0, e.target.y) - cs * 2;
       x = (1 - q) * (1 - q) * e.x0 + 2 * (1 - q) * q * mx + q * q * e.target.x;
       y = (1 - q) * (1 - q) * e.y0 + 2 * (1 - q) * q * my + q * q * e.target.y;
-      sc = 1 - q * 0.45; rot = Math.sin(k * Math.PI) * e.side * 0.9;
+      const p = own && own.fly ? own.fly(f) : { rot: Math.sin(k * Math.PI) * 0.9 }, sc = 1 - q * 0.45;
+      rot = p.rot || 0; sx = sc * (p.sx || 1); sy = sc * (p.sy || 1);
       if (Math.random() < dt * 34 && particles.length < 240) particles.push({ kind: 'spark', x, y, vx: 0, vy: 0, life: 0, max: 0.4, rot: 0, vr: 4, size: cs * 0.07, col: null });
-      if (k >= 1 && !e.done) {
-        e.done = true; goalShown[e.t] = (goalShown[e.t] || 0) + 1; pendingGoal[e.t]--; updateHud();
-        burst(e.target.x, e.target.y, 'spark', 4);
-        e.target.el.classList.add('bump'); setTimeout(() => e.target.el.classList.remove('bump'), 140);
-        return true;
-      }
-    } else if (e.style === 0) { // legs it, hopping over everyone's heads
-      running = true; const sp = cs * 5.2 * e.pace, hop = (tt * 3.4 * e.pace) % 1, n = Math.floor(tt * 3.4 * e.pace);
-      x = e.x0 + e.side * sp * tt; y = e.y0 - Math.sin(hop * Math.PI) * cs * 0.55; rot = e.side * 0.16; const land = hop < 0.16 ? 1 - hop / 0.16 : 0; sy = 1 - land * 0.2; sx = 1 + land * 0.15;
-      if (n !== e.hops) { e.hops = n; if (n && particles.length < 240) for (let j = 0; j < 3; j++) particles.push({ kind: 'dust', x, y: e.y0 + r, vx: -e.side * cs * (0.4 + Math.random()), vy: -cs * Math.random() * 0.8, life: 0, max: 0.4, rot: 0, vr: 0, size: cs * 0.09, col: null }); if (n === 1) Sfx.patter(); }
-      if (x < -cs || x > W + cs || tt > 2.6) return true;
-    } else if (e.style === 1) { // drifts off under a leaf
-      floating = true; y = e.y0 - cs * (2.5 * tt + 1.3 * tt * tt); x = e.x0 + Math.sin(tt * 3.6 + e.seed) * cs * 0.55 + e.side * cs * 0.5 * tt; rot = Math.cos(tt * 3.6 + e.seed) * 0.22;
-      a = clamp(3.4 - tt * 1.8, 0, 1); if (y < -cs * 1.5 || a <= 0) return true;
-    } else if (e.style === 2) { // rolls away, giggling
-      const q = tt * e.pace; x = e.x0 + e.side * cs * (1.2 * q + 4.6 * q * q); y = e.y0 - Math.abs(Math.sin(q * 7)) * cs * 0.22 * Math.max(0, 1 - q * 0.6); rot = e.side * (q * 4 + q * q * 6);
-      if (x < -cs || x > W + cs || tt > 2.6) return true;
-    } else {
-      x = e.x0 + e.side * cs * 3.4 * tt; y = e.y0 - cs * 7 * tt + 0.5 * cs * 24 * tt * tt; rot = e.side * tt * 7; a = clamp(1.5 - tt * 1.5, 0, 1); if (a <= 0) return true;
+      gone = k >= 1;
+    } else if (own) {
+      const d = own.dur || 2.4, p = own.run(f); f.q = clamp(tt / d, 0, 1);
+      x += e.side * (p.x || 0) * cs; y += (p.y || 0) * cs; rot = p.rot || 0; sx = p.sx || 1; sy = p.sy || 1; shadow = p.shadow;
+      a = (p.a == null ? 1 : p.a) * clamp((d - tt) / 0.3, 0, 1);
+      if (tt >= d || x < -cs * 1.5 || x > W + cs * 1.5 || y < -cs * 2.5) return true;
+    } else { // a plain leap: soy fish, and anyone when the player asks for less motion
+      x += e.side * cs * 3.4 * tt; y += -cs * 7 * tt + 0.5 * cs * 24 * tt * tt; rot = tt * 7; a = clamp(1.5 - tt * 1.5, 0, 1); if (a <= 0) return true;
     }
-    if (tt > 0 && (running || e.style === 2) && !e.target) { ctx.fillStyle = 'rgba(50,25,10,0.22)'; ctx.beginPath(); ctx.ellipse(x, e.y0 + r * 1.1, r * 0.5, r * 0.13, 0, 0, Math.PI * 2); ctx.fill(); }
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc * sx, sc * sy);
-    if (running) legs(r, tt * 24, TYPE_COL[e.t] || '#c98b55');
-    if (floating) { ctx.strokeStyle = 'rgba(60,90,40,0.8)'; ctx.lineWidth = r * 0.05; [-0.5, 0, 0.5].forEach(k => { ctx.beginPath(); ctx.moveTo(k * r * 0.5, -r * 0.75); ctx.lineTo(k * r * 2, -r * 1.75); ctx.stroke(); }); ctx.fillStyle = '#7fc254'; ctx.strokeStyle = '#3f7a2c'; ctx.lineWidth = r * 0.07; ctx.beginPath(); ctx.moveTo(-r * 1.25, -r * 1.6); ctx.quadraticCurveTo(0, -r * 2.9, r * 1.25, -r * 1.6); ctx.quadraticCurveTo(0, -r * 1.95, -r * 1.25, -r * 1.6); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-r * 1.1, -r * 1.65); ctx.quadraticCurveTo(0, -r * 2.5, r * 1.1, -r * 1.65); ctx.globalAlpha = a * 0.5; ctx.stroke(); ctx.globalAlpha = a; }
-    Art.pieceFast(ctx, e.t < 0 ? 0 : e.t, e.t < 0 ? SP.FISH : 0, r, { mood: 'happy', t: clock + e.seed }, dpr);
+    if (gone && !e.done) {
+      e.done = true; goalShown[e.t] = (goalShown[e.t] || 0) + 1; pendingGoal[e.t]--; updateHud();
+      burst(e.target.x, e.target.y, 'spark', 4);
+      e.target.el.classList.add('bump'); setTimeout(() => e.target.el.classList.remove('bump'), 140);
+      return true;
+    }
+    // what they leave behind them: dust, drops of juice, sparks
+    if (own && own.trail && tt >= 0 && particles.length < 200 && (e.trail += dt) >= (own.trail.every || 0.08)) {
+      e.trail = 0; const q = own.trail;
+      particles.push({ kind: q.kind || 'dust', x: x + face * (q.x || 0) * r, y: y + (q.y == null ? 0.95 : q.y) * r, vx: -face * cs * (0.4 + Math.random()), vy: -cs * Math.random() * 0.8, life: 0, max: 0.4, rot: 0, vr: 3, size: cs * 0.08, col: q.col || TYPE_COL[e.t] });
+    }
+    if (shadow) { ctx.fillStyle = 'rgba(50,25,10,0.22)'; ctx.globalAlpha = a; ctx.beginPath(); ctx.ellipse(x, e.y0 + r * 1.15, r * 0.5, r * 0.13, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(face, 1); ctx.rotate(rot); ctx.scale(sx, sy); // each escape is written as if heading right
+    if (own && tt >= 0) f.act = own;
+    Art.pieceFast(ctx, e.t < 0 ? 0 : e.t, e.t < 0 ? SP.FISH : 0, r, f, dpr);
     ctx.restore();
     return false;
   }
