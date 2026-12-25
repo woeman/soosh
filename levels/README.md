@@ -11,3 +11,9 @@ Makes `src/levels.js` out of a big pile of candidate levels. Steps, from the rep
 ## Adding a new obstacle
 
 Put its rules in `src/logic.js`, with its goal in `goalList()` if it has one. The players need no change. Then add its grid to `LAYERS` and its goal to `GOALS` in `levels/check.mjs`, draw it in `levels/sheet.mjs`, describe it in `levels/DESIGNERS.md`, and run the steps again. Old candidates stay in the pile. Players' stars follow each level's `id`, so a new order doesn't lose them.
+
+## The daily boards
+
+`node levels/daily.mjs` lays out the year behind **Today's board** and writes `src/daily-boards.js` (about 15 minutes on 4 cores). It uses the boards in `levels/daily/` (a `date` pins one to a day, the others are spread through their season) and fills the other days with candidates that are not among the 60 levels. Everyone gets the same deal, so each day's own deal is played by the pretend players, and its moves are set so that most casual players clear it first time. A deal that plays badly is swapped for another.
+
+Then run `node levels/daily.mjs check`, which plays the whole year again with fresh players (add a year, such as `2027`, to test its swapped veg), `node tests/daily.mjs` and `node build.mjs`. Run it again after changing the `Game` class.
