@@ -1,13 +1,13 @@
 /* ===== Produce: the lifelike veg, board and knife ("Lantern Light"). Swaps the drawn pictures in art.js for the painted ones in art/. ===== */
 // If the pictures can't load, nothing is swapped and the game plays with the drawn ones.
-// art/veg.webp is 7 columns (Logic.TYPES' order) of 256 px: the veg without faces, then soy fish, bamboo mat, wasabi and the knife (four wide). lifekit.js draws the faces.
+// art/veg.webp is 7 columns (Logic.TYPES' order) of 256 px: the veg without faces, then soy fish, bamboo mat, wasabi and the knife (four wide), then a strip 48 px tall with each veg's own feet. lifekit.js draws the faces.
 const Produce = (() => {
   const TAU = Math.PI * 2, C = 256, img = {};
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // where each face sits, measured from the pictures: the middle of the eyes and the gap between them, in picture pixels
-  const EYES = [[140, 134, 43], [138, 136, 46], [132, 102, 45], [129.5, 148, 49], [131, 175, 46], [128.5, 133, 55], [131, 148, 50]];
-  const SIZE = [[1.13, 1.05], [1.1, 1.06], [1.03, 1.03], [1.08, 1.06], [1.02, 1.04], [1.04, 1.04], [1.06, 1.04]]; // evens out thin and leafy veg
+  const EYES = [[128, 146, 46], [128, 138, 49], [128, 94, 40], [128, 134, 54], [128, 178, 46], [128, 140, 57], [128, 142, 57]];
+  const SIZE = [[1.2, 1.06], [1.08, 1.05], [1.04, 1.04], [1.07, 1.05], [1.04, 1.12], [1.03, 1.05], [1.02, 1.05]]; // evens out thin and leafy veg
   const load = k => new Promise((ok, no) => { const i = new Image(); i.onload = () => { img[k] = i; ok(); }; i.onerror = () => no(new Error('art/' + k)); i.src = `art/${k}.webp`; });
 
   // Each picture is shrunk once per size and kept, because shrinking the big sheet 64 times a frame is slow and looks gritty.
@@ -29,6 +29,11 @@ const Produce = (() => {
   function body(c, t, r, dpr = 2, x0 = 0, y0 = 0, x1 = C, y1 = C) {
     const w = 2.62 * r * SIZE[t][0], h = 2.62 * r * SIZE[t][1];
     stamp(c, t * C + x0, y0, x1 - x0, y1 - y0, -w / 2 + w * x0 / C, 1.05 * r - h * 0.977 + h * y0 / C, w * (x1 - x0) / C, h * (y1 - y0) / C, dpr);
+  }
+  // The bodies are footless, so that they can walk. Standing, they get their own two feet back. tap: 0..1, how high they are lifted in turn
+  function feet(c, t, r, clock = 0, tap = 0, dpr = 2) {
+    const w = 2.62 * r * SIZE[t][0], h = 2.62 * r * SIZE[t][1];
+    [0, 1].forEach(s => stamp(c, t * C + s * 128, 2 * C, 128, 48, (s - 1) * w / 2, 1.05 * r + h * (208 / C - 0.977) - tap * 0.09 * r * Math.max(0, Math.sin(clock * 9 + s * Math.PI)), w / 2, h * 48 / C, dpr));
   }
   // picture pixels to units of r, for props that must touch a certain spot
   const spot = (t, x, y) => [(x / C - 0.5) * 2.62 * SIZE[t][0], 1.05 + (y / C - 0.977) * 2.62 * SIZE[t][1]];
@@ -125,7 +130,7 @@ const Produce = (() => {
     on: false,
     flare(x, y, r) { if (api.on && !calm && flares.length < 24) flares.push({ x, y, r, a: 0 }); },
     shine(c, dt) { for (let k = 0; k < flares.length; k++) { const f = flares[k]; f.a += dt / 0.55; if (f.a >= 1) { flares.splice(k--, 1); continue; } c.save(); c.translate(f.x, f.y); glow(c, f.r * (0.5 + f.a * 0.9), (1 - f.a) * 0.55, '#ffd27a'); c.restore(); } },
-    mat, body, spot,
+    mat, body, spot, feet,
   };
   // The game starts when this settles: with the painted veg, or with the drawn ones if they are missing or very slow.
   const pictures = Promise.all([load('veg'), load('board')]).then(() => { if (api.late) return; Object.assign(Art, { piece, pieceFast, pieceCanvas, fishBody, knife, board, frost }); EYES.forEach(([x, y, g], t) => { const p = spot(t, x, y), k = g / C * 2.62 * SIZE[t][0] / 0.5 * [1.08, 1.1, 1.04, 1.08, 1.06, 1.08, 1.08][t]; Object.assign(Art.FACE[t], { x: p[0], y: p[1] + 0.04 * k, k }); }); Object.assign(Cast.Kit, LifeKit.Kit); Object.assign(Art, { drawBody: (c, t, r, dpr) => body(c, t, r, dpr), face: LifeKit.face, lifeHand: LifeHand }); api.on = true; document.body.classList.add('lantern'); }, e => console.warn('playing with the drawn veg:', e.message));

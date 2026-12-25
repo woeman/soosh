@@ -2,8 +2,8 @@
 (() => {
   const K = Cast.Kit, { TAU, INK, smooth, part } = K;
   const GLOVE = '#b27fe0', LILAC = '#dcbcf4'; // the drawn look: a mitten, and the eyeshadow that makes ink readable on dark purple
-  const PLUM = '#8f4a8a', ROSE = '#a8557f'; // the lifelike look: limbs in its own skin, a little lit, and painted lips
-  const EX = 0.25, EY = -0.04, SHOULDER = 0.62;
+  const PLUM = '#9a4fa4', ROSE = '#a8557f'; // the lifelike look: limbs in its own skin, a little lit, and painted lips
+  const SHOULDER = 0.62;
   const mix = (a, b, q) => a + (b - a) * q;
   const bump = (q, a, b, c, d) => smooth(part(q, a, b)) * (1 - smooth(part(q, c, d))); // up between a and b, down between c and d
 
@@ -14,14 +14,14 @@
     if (Produce.on) { // a soft shimmer, strongest over the lid
       [-1, 1].forEach(s => {
         if (o.side && o.side !== s) return;
-        LifeKit.pic(c, 'egg-shade', (s * (EX + 0.015) + (o.dx || 0)) * k, (EY - 0.05 + (o.dy || 0)) * k, 0.29 * k * m, 0.29 * k * m, q => LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, -0.12, 0.3, 0.88, [[0, 'rgba(196,112,190,0.75)'], [0.45, 'rgba(180,98,178,0.5)'], [1, 'rgba(150,80,155,0)']])));
+        LifeKit.pic(c, 'egg-shade', (s * (LifeKit.EX + 0.015) + (o.dx || 0)) * k, (LifeKit.EY - 0.05 + (o.dy || 0)) * k, 0.29 * k * m, 0.29 * k * m, q => LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, -0.12, 0.3, 0.88, [[0, 'rgba(196,112,190,0.75)'], [0.45, 'rgba(180,98,178,0.5)'], [1, 'rgba(150,80,155,0)']])));
       });
       return;
     }
     c.fillStyle = LILAC;
     [-1, 1].forEach(s => {
       if (o.side && o.side !== s) return;
-      c.beginPath(); c.ellipse((s * EX + (o.dx || 0)) * k, (EY - 0.03 + (o.dy || 0)) * k, 0.2 * k * m, 0.215 * k * m, 0, 0, TAU); c.fill();
+      c.beginPath(); c.ellipse((s * LifeKit.EX + (o.dx || 0)) * k, (LifeKit.EY - 0.03 + (o.dy || 0)) * k, 0.2 * k * m, 0.215 * k * m, 0, 0, TAU); c.fill();
     });
   }
   // y: where the lash leaves the eye, up: how far it flicks (minus droops)
@@ -29,7 +29,7 @@
     c.strokeStyle = INK; c.lineWidth = 0.055 * k; c.lineCap = 'round';
     [-1, 1].forEach(s => {
       if (o.side && o.side !== s) return;
-      const x = s * (EX + 0.16) + (o.dx || 0), yy = EY + y + (o.dy || 0);
+      const x = s * (LifeKit.EX + 0.16) + (o.dx || 0), yy = LifeKit.EY + y + (o.dy || 0);
       if (Produce.on) { LifeKit.swell(c, (x - s * 0.02) * k, yy * k, (x + s * 0.07) * k, (yy + 0.01) * k, (x + s * 0.12) * k, (yy - up) * k, 0.03 * k); return; }
       c.beginPath(); c.moveTo((x - s * 0.02) * k, yy * k); c.quadraticCurveTo((x + s * 0.06) * k, yy * k, (x + s * 0.1) * k, (yy - up) * k); c.stroke();
     });
@@ -37,15 +37,15 @@
   // brows with a pale edge
   function brows(c, k, inn, out, o = {}) {
     if (Produce.on) { // the light catches the ridge above them
-      c.save(); c.translate(0, -0.035 * k); const y = (EY + (o.dy || 0) - 0.045) * k;
-      [-1, 1].forEach(s => { if (!o.side || o.side === s) LifeKit.swell(c, s * (EX + 0.16) * k, y - out * k, s * EX * k, y - ((inn + out) / 2 + 0.035 + (o.arch || 0)) * k, s * (EX - 0.12) * k, y - inn * k, 0.078 * k, 'rgba(222,146,204,0.9)'); });
+      c.save(); c.translate(0, -0.035 * k); const y = (LifeKit.EY + (o.dy || 0) - 0.045) * k;
+      [-1, 1].forEach(s => { if (!o.side || o.side === s) LifeKit.swell(c, s * (LifeKit.EX + 0.16) * k, y - out * k, s * LifeKit.EX * k, y - ((inn + out) / 2 + 0.035 + (o.arch || 0)) * k, s * (LifeKit.EX - 0.12) * k, y - inn * k, 0.078 * k, 'rgba(222,146,204,0.9)'); });
       K.brows(c, k, inn, out, { weight: 1.15, ...o }); c.restore(); return;
     }
     c.save(); c.translate(0, -0.045 * k); // a touch higher than most, to clear the eyeshadow
     c.strokeStyle = 'rgba(220,188,244,0.6)'; c.lineWidth = 0.11 * k; c.lineCap = 'round';
     [-1, 1].forEach(s => {
       if (o.side && o.side !== s) return;
-      c.beginPath(); c.moveTo(s * (EX + 0.13) * k, (EY - out) * k); c.quadraticCurveTo(s * EX * k, (EY - (inn + out) / 2 - (o.arch || 0)) * k, s * (EX - 0.1) * k, (EY - inn) * k); c.stroke();
+      c.beginPath(); c.moveTo(s * (LifeKit.EX + 0.13) * k, (LifeKit.EY - out) * k); c.quadraticCurveTo(s * LifeKit.EX * k, (LifeKit.EY - (inn + out) / 2 - (o.arch || 0)) * k, s * (LifeKit.EX - 0.1) * k, (LifeKit.EY - inn) * k); c.stroke();
     });
     K.brows(c, k, inn, out, { weight: 1.1, ...o }); c.restore();
   }
@@ -67,7 +67,7 @@
     K.shut(c, k, kind, o);
     [-1, 1].forEach(s => {
       if (o.side && o.side !== s) return;
-      const x = (s * EX + (o.dx || 0)) * k, y = (EY + (o.dy || 0)) * k;
+      const x = (s * LifeKit.EX + (o.dx || 0)) * k, y = (LifeKit.EY + (o.dy || 0)) * k;
       if (kind === 'rest') { LifeKit.swell(c, x - a, y - 0.035 * k, x, y + 0.125 * k, x + a, y - 0.035 * k, 0.045 * k, col); LifeKit.swell(c, x - a, y, x, y + 0.17 * k, x + a, y, 0.048 * k); }
       else if (kind === 'happy') { LifeKit.swell(c, x - a, y + 0.035 * k, x, y - 0.25 * k, x + a, y + 0.035 * k, 0.045 * k, col); LifeKit.swell(c, x - a, y + 0.07 * k, x, y - 0.2 * k, x + a, y + 0.07 * k, 0.052 * k); }
       else { LifeKit.swell(c, x + s * a, y - 0.12 * k, x, y - 0.1 * k, x - s * a * 0.8, y - 0.005 * k, 0.034 * k, col); LifeKit.swell(c, x + s * a, y - 0.075 * k, x, y - 0.05 * k, x - s * a * 0.8, y + 0.025 * k, 0.04 * k); LifeKit.swell(c, x + s * a, y + 0.105 * k, x, y + 0.09 * k, x - s * a * 0.8, y + 0.025 * k, 0.04 * k); }

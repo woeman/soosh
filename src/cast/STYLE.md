@@ -35,6 +35,8 @@ Seven scared veg, seven temperaments. A player who watches the board for a minut
 
 - When the pictures in `art/` load, `Produce.on` is true and `src/lifekit.js` takes over the functions of `Cast.Kit`. They take the same arguments, so write each act once, with the kit, and it works in both looks.
 - The kit also gains `Kit.stream` (pouring tears) and `Kit.mitt` (a round hand). `Produce.body` draws the body or part of it, for leaves, caps and stones that move. `Produce.spot` turns picture pixels into units of r.
+- They are chubby babies: round bodies, big glossy eyes set wide apart and low, tiny mouths, rosy cheeks, little feet. `EX` and `EY` in `src/lifekit.js` say where the eyes are; use `LifeKit.EX` rather than a number.
+- `art/veg.webp` holds bodies without faces or feet. `Produce.feet` stands them on their own feet, unless the act draws `Kit.legs`. If a body picture changes, measure again: `EYES` and `SIZE` in `src/produce.js`, and the cut lines at the top of the carrot, avocado, radish and shiitake files.
 - No outlines or flat bright fills in the lifelike look. Paint anything with a gradient through `LifeKit.pic`, which keeps a picture per size.
 - Limbs take the colour of the lifelike skin.
 - See your work with `node build.mjs && node tests/life.cjs <veg> out.png 60`, and at 22, the size on a phone.

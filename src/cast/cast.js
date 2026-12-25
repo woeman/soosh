@@ -123,12 +123,14 @@ const Cast = (() => {
   function paint(c, t, r, f, dpr) {
     const act = f.act;
     c.save();
+    Kit.walked = false;
     if (act) {
       const p = act.pose ? act.pose(f) : null, w = f.w;
       if (p && !f.still) { c.translate((p.x || 0) * r * w, (p.y || 0) * r * w + r * 0.9); c.rotate((p.rot || 0) * w); c.scale(1 + ((p.sx || 1) - 1) * w, 1 + ((p.sy || 1) - 1) * w); c.translate(0, -r * 0.9); }
       if (act.back) { c.save(); act.back(c, r, f); c.restore(); }
     }
     if (act && act.body) { c.save(); act.body(c, r, f); c.restore(); } else Art.drawBody(c, t, r, dpr);
+    if (Produce.on && !Kit.walked) Produce.feet(c, t, r, f.t, f.mood === 'happy' || f.mood === 'hope' ? 1 : 0, dpr);
     drawFace(c, t, r, act, f);
     if (act && act.front) { c.save(); act.front(c, r, f); c.restore(); }
     c.restore();
