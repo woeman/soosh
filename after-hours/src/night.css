@@ -45,7 +45,7 @@ button:focus-visible{outline:3px solid #f4cc81;outline-offset:3px}
 #shelterSprites canvas{width:26px;height:26px;flex:none;margin-left:-5px}
 #shelterCount{font-size:16px;font-weight:800;white-space:nowrap;margin-left:auto}
 #watchPill{bottom:calc(env(safe-area-inset-bottom) + 77px);max-width:90%;min-height:42px;background:#ecd3a0;color:#342719;border-radius:9px}
-#skip{z-index:20;right:16px;top:calc(env(safe-area-inset-top) + 14px);min-height:44px;background:#1e231efa;color:#fff2d5;border:1px solid #d6b784a0;border-radius:10px;padding:8px 12px}
+#skip{z-index:20;right:16px;bottom:auto;top:calc(env(safe-area-inset-top) + 14px);min-height:44px;background:#1e231efa;color:#fff2d5;border:1px solid #d6b784a0;border-radius:10px;padding:8px 12px}
 #film{position:absolute;inset:0;z-index:12;overflow:hidden;pointer-events:none;isolation:isolate;--film-duration:2220ms;animation:film-out var(--film-duration) linear both}
 #film .film-image,#film .film-light,#film .film-mist,#film .film-wipe{position:absolute;inset:0}
 .film-image{background:linear-gradient(0deg,#100e0dd1,transparent 42%),var(--hero) 50% 43%/cover no-repeat,#1a1714;transform-origin:52% 30%;animation:portrait-in var(--film-duration) cubic-bezier(.24,.55,.34,1) both}
@@ -84,3 +84,14 @@ button:focus-visible{outline:3px solid #f4cc81;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#spatial-intro{display:none!important;}}
 
 .classic-entry{display:block;color:#ead3aa;text-align:center;font-size:.85rem;text-underline-offset:3px;padding:8px}.classic-entry:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+/* a panel taller than the screen scrolls inside itself */
+.screen{grid-template-rows:minmax(0,1fr)}
+.panel{max-height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+
+.panel>[data-back]{position:sticky;bottom:0;flex:none}
+/* a phone held sideways: the text and buttons sit in a column beside the board */
+.side #hud{right:auto;margin:0;width:var(--side);padding-left:max(12px,env(safe-area-inset-left))}
+.side #brief{left:max(12px,env(safe-area-inset-left));right:auto;width:calc(var(--side) - 24px);margin-top:min(6vh,24px)}
+.side #refuge{left:calc(var(--side)/2);width:min(calc(var(--side) - 24px),380px)}
+.side #watchPill{left:calc(var(--side)/2)}
+@media (max-height:680px){#watchPill{bottom:calc(env(safe-area-inset-bottom) + 60px)}}
