@@ -10,8 +10,9 @@
 
   // ---------- save ----------
   const SAVE_KEY = 'soosh-v1';
-  let save = { stars: [], sfx: true, mus: true, live: true, last: 0 };
+  let save = { stars: [], beds: [], sfx: true, mus: true, live: true, last: 0 };
   try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) {}
+  Beds.mend(save, LEVELS, TYPES.length);
   const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 
   // ---------- sound (made in code) ----------
@@ -59,6 +60,7 @@
       step: () => { noise(0.06, 500, 300, 0.08, 0, 2); },
       door: () => { tone(120, 90, 0.6, 'sawtooth', 0.04); noise(0.8, 900, 300, 0.12, 0.1, 0.5); },
       cold: () => { noise(1.2, 3000, 800, 0.12, 0, 0.4); },
+      tok: () => { tone(620, 380, 0.06, 'triangle', 0.16); noise(0.04, 1500, 900, 0.12, 0, 2); },
       ding: () => { tone(1568, 1560, 0.9, 'sine', 0.22); tone(3136, 3130, 0.5, 'sine', 0.06); },
       shing: () => { noise(0.25, 6000, 9000, 0.12, 0, 3); },
       // a soft snore: a rumble going in, then a whistle going out
@@ -572,12 +574,14 @@
     if (game.movesLeft > 0) { const extra = game.movesLeft * 300; game.score += extra; popups.push({ x: W / 2, y: by0 + bh / 2, text: '+' + extra, life: 0, big: true }); scoreTween = { from: shownScore, to: game.score, t0: clock }; }
     game.movesLeft = 0; updateHud();
     await wait(0.4);
-    save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, stars); persist();
-    const lv = LEVELS[levelIdx];
+    const had = save.stars[levelIdx] || 0; save.stars[levelIdx] = Math.max(had, stars);
+    const lv = LEVELS[levelIdx], bed = Beds.free(save, levelIdx, lv, game.collected); persist();
+    if (stars > had || watching) setTimeout(() => window.Garden && Garden.prepare(Beds.list(save)), 700);
     const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '10px';
     wrap.innerHTML = `<p class="cardTitle">Escaped!</p><div class="stars">${[1, 2, 3].map(k => `<i class="${k <= stars ? 'on' : ''}"></i>`).join('')}</div><p class="note">${game.score.toLocaleString()}</p>`;
     const last = levelIdx === LEVELS.length - 1;
     const v = await card(wrap, [{ label: last ? 'Finish' : 'Next', v: 'next' }, { label: 'Replay', v: 'again', cls: 'small' }, { label: 'Menu', v: 'menu', cls: 'small' }], { auto: watching ? 2400 : 0 });
+    await toGarden(g => (stars > had ? g.arrive(Beds.list(save), bed, had, watching) : watching && levelIdx % 2 ? g.show(Beds.list(save)) : null));
     busy = false;
     if (v === 'again') return enterLevel(levelIdx);
     if (v === 'menu') return toTitle();
@@ -586,6 +590,19 @@
       return toTitle(true);
     }
     return enterLevel(last ? 0 : levelIdx + 1);
+  }
+  // go() opens the garden and is done when it closes
+  async function toGarden(go) {
+    if (!window.Garden) return;
+    const shown = go(window.Garden); if (!shown) return;
+    mode = 'garden'; $('#hud').classList.add('hide'); $('#score').classList.add('hide'); $('#skip').hidden = watching; await shown; $('#skip').hidden = true;
+  }
+  async function visitGarden() {
+    if (!window.Garden || mode !== 'title') return;
+    await kitchenLoaded(12000);
+    if (mode !== 'title') return;
+    titleLive = false; mode = 'garden'; Music.play('sleep'); setTimeout(hideScreens, 340);
+    await Garden.visit(Beds.list(save)); toTitle();
   }
   async function loseFlow() {
     busy = true;
@@ -623,7 +640,7 @@
     if (game && !demo) layout();
     if (on) botTurn();
   }
-  $('#skip').addEventListener('click', () => { if (window.Scenes) window.Scenes.skip(); });
+  $('#skip').addEventListener('click', () => { if (mode === 'garden') return Garden.skip(); if (window.Scenes) window.Scenes.skip(); });
   $('#watchPill').addEventListener('click', () => { Sfx.wake(); setWatching(false); });
 
   // ---------- input ----------
@@ -704,6 +721,7 @@
   $('#playBtn').onclick = () => { Sfx.wake(); demo = false; setWatching(false); enterLevel(firstUnfinished()); };
   $('#watchBtn').onclick = () => { Sfx.wake(); demo = false; watching = true; $('#watchPill').hidden = false; enterLevel(save.last || 0); };
   $('#levelsBtn').onclick = () => { Sfx.wake(); openLevels(); };
+  $('#gardenBtn').onclick = () => { Sfx.wake(); visitGarden(); };
   $('#setBtn').onclick = () => { Sfx.wake(); openSettings(); };
   document.querySelectorAll('[data-back]').forEach(b => (b.onclick = () => (game && mode === 'pause' ? showScreen('pause') : toTitle())));
   function firstUnfinished() { for (let i = 0; i < LEVELS.length; i++) if (!save.stars[i]) return i; return save.last || 0; }
@@ -745,6 +763,7 @@
     startLevel((Math.random() * 6) | 0);
     showHud(false); layout();
     mode = 'play';
+    $('#gardenBtn').hidden = !save.beds.length;
     showScreen('title');
     mode = 'title';
     Music.play('menu');
@@ -783,7 +802,7 @@
     if (demo && !titleLive) demoTick();
     if (mode === 'play' && !busy && !watching && game && game.settled() && clock - lastAct > 7 && !hintCells) showHint();
     if (scoreTween) { const k = clamp((clock - scoreTween.t0) / 0.5, 0, 1); shownScore = Math.round(scoreTween.from + (scoreTween.to - scoreTween.from) * ease(k)); $('#scoreN').textContent = shownScore.toLocaleString(); if (k >= 1) scoreTween = null; }
-    if (window.Scenes && window.Scenes.active) { requestAnimationFrame(frame); return; }
+    if ((window.Scenes && window.Scenes.active) || mode === 'garden') { requestAnimationFrame(frame); return; }
     if (titleLive) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawParticles(dt); requestAnimationFrame(frame); return; }
     draw(dt);
     requestAnimationFrame(frame);

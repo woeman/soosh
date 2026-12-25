@@ -82,9 +82,12 @@ Things worth exploring:
 
 Keep it original: no characters, logos or looks from existing games.
 
+## Where the escaped veg go
+
+The chef's back garden, in the snow behind the kitchen, while he sleeps at the lit window. Each cleared level adds one bed, and each bed melts a circle of spring. It was picked from five pitches (a garden, a boat, a village, a hot spring, a patchwork quilt). It is a reason to come back, never a chore: nothing to water, nothing to buy, no timer, nothing lost.
+
 ## Open questions
 
-- Should escaped veg go somewhere (a garden, a boat, a little village) that fills up over time?
 - Cooked food later: how does it fit with the fear story (it's already cooked)?
 - More obstacles: cling wrap, a rubber band around a bunch, a bowl of soy that spreads?
 - Does the chef ever get a name?
