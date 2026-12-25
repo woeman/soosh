@@ -8,6 +8,12 @@ There is no timer. Each level has a goal and a number of moves, and running out 
 
 While you play, the chef sleeps at his counter behind the board. He breathes and snores, and a noisy run of matches makes him stir or sit up for a look round, so everyone on the board freezes until he drops off again. That is only for show: it never costs a move.
 
+## Today's board
+
+**Today's board** on the title screen is one fresh board a day, the same for everyone, picked by the date on your device. Even the veg that drop in later are the same for the same moves. There are no streaks, stars or scores to keep up, and a missed day is never mentioned. Clearing it puts a small tick beside the date until tomorrow, and you can play it again as often as you like. Leave half way and it waits for you until midnight.
+
+A year has 366 boards. About 50 belong to a date, such as a fir tree on 25 December, and most of the rest follow the seasons. Each year they come back with the veg swapped round.
+
 ## Chapter stories
 
 | Chapter | Story |
@@ -94,6 +100,8 @@ src/shell.html    the page: screens, buttons, HUD
 src/style.css     the look of the menus and HUD
 src/logic.js      board rules (no drawing)
 src/levels.js     the 60 levels, written by levels/pick.mjs
+src/daily.js      today's board: which one, and dealing it the same for everyone
+src/daily-boards.js  the 366 daily boards, written by levels/daily.mjs
 src/art.js        every picture, drawn in code: veg, faces, board, knife, frost
 src/produce.js    the lifelike look: swaps the drawn veg, board, knife and frost for the pictures in art/
 src/lifekit.js    lifelike eyes, brows, mouths, limbs, tears and steam, in place of the drawn kit in src/cast/cast.js
@@ -115,6 +123,7 @@ vendor/           three.js 0.170 and its loaders (MIT licence)
 music/            tracks from Cadence (see Music below)
 manifest.webmanifest, icons/   what a phone needs to install the game
 tests/bot.mjs     plays every level, and the sleepy hand examples, with the bot and checks the rules hold
+tests/daily.mjs   checks today's board for every date, and that everyone gets the same one
 tests/story.mjs   pictures of a chapter story at chosen moments
 tests/beds.mjs    checks garden beds, old saves and long level lists
 tests/levels.mjs  checks the levels are well formed, winnable and fair
