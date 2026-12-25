@@ -1,11 +1,11 @@
 /* ===== Sound effects, all made in code: nothing to download. =====
    This file has the instruments and the small everyday sounds. The match sounds are in sfx-match.js and the escapes in sfx-escape.js.
-   Every note is from C D E G A, so any of them can ring together, and over the music. */
+   Every note is written in C D E G A, so any of them can ring together. key() then moves them all to suit the tune that is playing. */
 const makeSfx = on => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const PENT = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
   const MOST = 56; // notes at once. Past this new ones are dropped, so a huge cascade can't choke a phone
-  let ac = null, master = null, room = null, hiss = null, live = 0, most = MOST;
+  let ac = null, master = null, room = null, hiss = null, live = 0, most = MOST, shift = 1;
   const ok = () => on() && ac;
   function wake() {
     if (ac) { if (ac.state !== 'running') ac.resume(); return; }
@@ -34,6 +34,7 @@ const makeSfx = on => {
   function tone(f0, f1, dur, type = 'sine', vol = 0.3, delay = 0, o = {}) {
     if (!ok() || live >= most) return;
     const t = ac.currentTime + delay, s = ac.createOscillator(), g = ac.createGain(), up = Math.min(o.attack || 0.012, dur * 0.5);
+    f0 *= shift; f1 *= shift;
     s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + up); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(g); out(g, s, o); s.start(t); s.stop(t + dur + 0.05);
@@ -63,7 +64,7 @@ const makeSfx = on => {
   const leaving = (spare, f) => (...a) => { const was = most; most -= spare; f(...a); most = was; };
   const quietKit = { ...kit, ...Object.fromEntries(Object.entries({ tone, noise, mallet, bell }).map(([k, f]) => [k, leaving(24, f)])) };
   return {
-    wake, attach, tone, noise, mallet, bell, busy: () => live,
+    wake, attach, tone, noise, mallet, bell, busy: () => live, key: (semitones = 0) => { shift = Math.pow(2, semitones / 12); },
   select: () => { tone(700, 1100, 0.09, 'sine', 0.2); },
   swap: () => { tone(380, 520, 0.12, 'triangle', 0.18); },
   nope: () => { tone(300, 240, 0.11, 'square', 0.07); tone(280, 200, 0.13, 'square', 0.07, 0.12); },
