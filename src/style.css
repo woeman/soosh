@@ -153,7 +153,7 @@ h1 { white-space: nowrap; }
 /* a phone on its side: cards must fit in about 340 px */
 @media (min-aspect-ratio: 115/100) and (max-height: 520px) {
   .screen { padding: 8px 20px; }
-  #cardBody { gap: 6px !important; } #cardBody .big { min-height: 46px; } #cardBody .small { min-height: 38px; } #cardBody .tipRow canvas { zoom: .8; } #cardBody .cardChef { width: 96px; height: 96px; }
+  #cardBody { gap: 6px !important; } #cardBody .big { min-height: 46px; } #cardBody .small { min-height: 38px; } #cardBody .tipRow canvas { zoom: .8; } #cardBody .cardChef { width: 96px; height: 96px; } #cardBody .cardGoals canvas { width: 48px; height: 48px; } #cardBody .cardGoals span { line-height: 1.1; } #cardBody .tipRow canvas { height: 44px; }
 }
 
 /* saying things plainly */
@@ -185,7 +185,7 @@ details { display: grid; gap: 8px; } summary { cursor: pointer; font-weight: 600
 .helper { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center; text-align: left; } .helper > div { display: grid; justify-items: center; gap: 4px; } .helper .say { font-size: 15px; line-height: 1.25; }
 .tipRow canvas { max-width: 60%; }
 /* stars won, and levels left half way, on the level buttons */
-.lvl.going::after { content: '…'; position: absolute; left: -3px; top: -5px; width: 22px; height: 22px; border-radius: 50%; background: #f2563f; color: #fff; font-size: 16px; line-height: 14px; text-align: center; }
+.lvl.going::after { content: '…'; position: absolute; left: -7px; top: 36%; width: 22px; height: 22px; border-radius: 50%; background: #f2563f; color: #fff; font-size: 16px; line-height: 14px; text-align: center; }
 @media (pointer: coarse) { .keys { display: none; } }
 @media (max-height: 700px) { #cardBody { gap: 8px; padding-top: 16px; } #cardBody > div { gap: 8px !important; } }
 /* on its side, How to play lays the three helpers next to each other */
