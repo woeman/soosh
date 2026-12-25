@@ -374,6 +374,8 @@ const Scenes = {
   get isLive() { return !!L; },
   // a match was made: 0.1 is a quiet one, 1 wakes him by itself
   noise(k) { if (L && live.state === 'nap') live.noise += k; },
+  // someone poked him: first he only grumbles, the third poke wakes him
+  poke() { if (!L || (live.state !== 'nap' && live.state !== 'stir')) return; live.noise += 0.45; live.stirFrom = -9; sfx('snort'); },
   wakeUp(hold) { if (!L) return; live.hold = !!hold; live.state = 'wake'; live.since = liveT; sfx('snort'); },
   settle() { live.hold = false; },
   play(name, o) {
@@ -438,7 +440,7 @@ function step3(dt, noDraw) {
 }
 function loop(now) {
   if (!P) return;
-  const el = (now - lastT) / 1000, dt = Math.min(0.05, el); lastT = now; const st = P; st.t += dt;
+  const el = (now - lastT) / 1000, dt = Math.min(0.05, el); lastT = now; const st = P; st.t += dt * (st.skipped ? 1.9 : 1); // after Skip the camera hurries down to the board
   if (el > 0 && el < 1) pace(el, 1 / 22);
   step3(dt);
   if (st.t >= st.def.dur) { Scenes.active = false; const hold = () => { if (P !== st) return; R.render(scene, cam); raf = requestAnimationFrame(hold); }; K.lamps.forEach(h => (h.visible = true)); K.lanterns.forEach(h => (h.visible = true)); st.res(); return; }
