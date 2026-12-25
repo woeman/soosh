@@ -2,7 +2,7 @@
 (() => {
   const K = Cast.Kit, { smooth, part, hump, clamp, TAU, INK } = K, sin = Math.sin;
   const L = [-0.58, 0.42], R = [0.58, 0.42]; // where the arms join
-  const skin = () => Produce.on ? '#5c9636' : '#79c25c';
+  const skin = () => Produce.on ? '#6fae3c' : '#79c25c';
   // a spot on the face (in k) as a spot on the body (in r)
   const at = (x, y) => { const P = Art.FACE[0]; return [P.x + x * P.k, P.y + y * P.k]; };
   const mix = (a, b, q) => a + (b - a) * q;
@@ -33,7 +33,7 @@
   function coolLife(c, k, f, o) {
     const crack = o.crack || 0, lx = clamp(o.lx == null ? (f.lx || 0) : o.lx, -1, 1), ly = clamp((o.ly == null ? (f.ly || 0) : o.ly) * 0.5 + 0.3, -1, 1), b = f.blink || 0;
     if (b > 0.45) K.shut(c, k, 'rest');
-    else if (crack > 0.5) K.wide(c, k, { size: 1.12, pupil: 0.95, lx, ly: ly - 0.2, squint: Math.max(0.3, b * 1.5), slant: -0.34 });
+    else if (crack > 0.5) K.wide(c, k, { size: 1.02, pupil: 1.12, lx, ly: ly - 0.2, squint: Math.max(0.2, b * 1.5), slant: -0.34 });
     else K.eyes(c, k, { size: 1.02, lx: lx * 1.2, ly, lid: Math.max(mix(0.46, 0.3, crack * 2), b) });
     if (crack > 0.5) K.brows(c, k, 0.46, 0.23, { weight: 1.45 });
     else { K.brows(c, k, 0.27, 0.23, { side: -1, weight: 1.15 }); K.brows(c, k, 0.35, 0.3, { side: 1, arch: 0.05, weight: 1.15 }); }
@@ -41,10 +41,11 @@
   // the resting smile, held far too long: teeth clenched, one corner already slipping
   function fake(c, k, t) {
     if (!Produce.on) return fine(c, k, t);
+    c.save(); c.translate(0, 0.07 * k); c.scale(0.68, 0.68);
     const j = sin(t * 17) * 0.012, sh = () => { c.beginPath(); c.moveTo(-0.22 * k, (0.2 + j) * k); c.bezierCurveTo(-0.1 * k, 0.27 * k, 0.1 * k, 0.21 * k, 0.21 * k, (0.33 - j) * k); c.bezierCurveTo(0.2 * k, 0.43 * k, 0.1 * k, 0.37 * k, 0, 0.385 * k); c.bezierCurveTo(-0.12 * k, 0.4 * k, -0.2 * k, 0.33 * k, -0.22 * k, (0.2 + j) * k); c.closePath(); };
     c.lineJoin = c.lineCap = 'round'; sh(); c.strokeStyle = INK; c.lineWidth = 0.055 * k; c.stroke(); c.fillStyle = '#fbf1e4'; c.fill();
     c.strokeStyle = 'rgba(90,40,30,0.75)'; c.lineWidth = 0.014 * k; c.beginPath(); c.moveTo(-0.17 * k, 0.3 * k); c.bezierCurveTo(-0.08 * k, 0.34 * k, 0.08 * k, 0.28 * k, 0.19 * k, 0.36 * k);
-    [[-0.12, 0.24, 0.37], [-0.03, 0.25, 0.385], [0.06, 0.25, 0.375], [0.14, 0.28, 0.385]].forEach(([x, y0, y1]) => { c.moveTo(x * k, y0 * k); c.lineTo(x * k, y1 * k); }); c.stroke();
+    [[-0.12, 0.24, 0.37], [-0.03, 0.25, 0.385], [0.06, 0.25, 0.375], [0.14, 0.28, 0.385]].forEach(([x, y0, y1]) => { c.moveTo(x * k, y0 * k); c.lineTo(x * k, y1 * k); }); c.stroke(); c.restore();
   }
   // the smile that says everything is fine, with a quiver at the corner that says it isn't
   function fine(c, k, t, w = 1) {

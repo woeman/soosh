@@ -2,7 +2,7 @@
 (() => {
   const K = Cast.Kit, { TAU, INK, smooth, part } = K;
   const GLOVE = '#b27fe0', LILAC = '#dcbcf4'; // the drawn look: a mitten, and the eyeshadow that makes ink readable on dark purple
-  const PLUM = '#8f4a8a', ROSE = '#a8557f'; // the lifelike look: limbs in its own skin, a little lit, and painted lips
+  const PLUM = '#9a4fa4', ROSE = '#a8557f'; // the lifelike look: limbs in its own skin, a little lit, and painted lips
   const SHOULDER = 0.62;
   const mix = (a, b, q) => a + (b - a) * q;
   const bump = (q, a, b, c, d) => smooth(part(q, a, b)) * (1 - smooth(part(q, c, d))); // up between a and b, down between c and d

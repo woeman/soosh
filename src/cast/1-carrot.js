@@ -1,7 +1,7 @@
 /* ===== Carrot: the would-be hero. Volunteers first, thinks second. The face says brave; the leaves tell the truth. ===== */
 (() => {
   const K = Cast.Kit, { TAU, INK, clamp, smooth, part, hump } = K;
-  const T = 1, real = () => Produce.on, skin = () => (real() ? '#f5892b' : '#ffb060');
+  const T = 1, real = () => Produce.on, skin = () => (real() ? '#ff8f33' : '#ffb060');
   const mid = () => 0;
   const mix = (a, b, q) => a + (b - a) * q;
   const wave = (f, speed) => Math.sin(f.t * speed + f.seed);

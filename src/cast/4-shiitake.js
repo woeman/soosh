@@ -1,7 +1,7 @@
 // Shiitake: painfully shy. The worst thing in the world is being looked at, so everything is done from under the cap.
 (() => {
   const K = Cast.Kit, { clamp, smooth, hump, part } = K, { sin, cos, abs, max, min, PI } = Math;
-  const CREAM = '#e2bf90', DOWN = 0.69; // DOWN: how far the cap drops to touch the board
+  const CREAM = '#f3d8ae', DOWN = 0.69; // DOWN: how far the cap drops to touch the board
 
   // ---------- the body in two pieces ----------
   // Same shapes as BODY[4] in art.js. Like the whole bodies there, each piece is painted once per size and kept, because gradients are slow.

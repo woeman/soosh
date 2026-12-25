@@ -1,7 +1,7 @@
 /* ===== Lemon: sour, melodramatic, and in floods of tears at anything. Over it a second later. Terrified of being squeezed. ===== */
 {
   const K = Cast.Kit, { TAU, INK, clamp, smooth, part, hump } = K;
-  const SKIN = '#fdc02e', DARK = '#a86a08', JUICE = '#ffe45c';
+  const SKIN = '#ffd23c', DARK = '#a86a08', JUICE = '#ffe45c';
   const swell = (...a) => LifeKit.swell(...a), pic = (...a) => LifeKit.pic(...a), radial = (...a) => LifeKit.radial(...a), blob = (...a) => LifeKit.blob(...a);
   // Hands held up to the face come from the lower edge: arms swung in from the sides look like a big grin at phone size.
   const SHOULDER = [[-0.84, 0.16], [0.76, 0.14]], ELBOW = [[-0.66, 0.52], [0.58, 0.52]];

@@ -2193,12 +2193,14 @@ const Cast = (() => {
   function paint(c, t, r, f, dpr) {
     const act = f.act;
     c.save();
+    Kit.walked = false;
     if (act) {
       const p = act.pose ? act.pose(f) : null, w = f.w;
       if (p && !f.still) { c.translate((p.x || 0) * r * w, (p.y || 0) * r * w + r * 0.9); c.rotate((p.rot || 0) * w); c.scale(1 + ((p.sx || 1) - 1) * w, 1 + ((p.sy || 1) - 1) * w); c.translate(0, -r * 0.9); }
       if (act.back) { c.save(); act.back(c, r, f); c.restore(); }
     }
-    if (act && act.body && !Produce.newBody) { c.save(); act.body(c, r, f); c.restore(); } else Art.drawBody(c, t, r, dpr);
+    if (act && act.body) { c.save(); act.body(c, r, f); c.restore(); } else Art.drawBody(c, t, r, dpr);
+    if (Produce.on && !Kit.walked) Produce.feet(c, t, r, f.t, f.mood === 'happy' || f.mood === 'hope' ? 1 : 0, dpr);
     drawFace(c, t, r, act, f);
     if (act && act.front) { c.save(); act.front(c, r, f); c.restore(); }
     c.restore();
@@ -2262,7 +2264,7 @@ const Cast = (() => {
 (() => {
   const K = Cast.Kit, { smooth, part, hump, clamp, TAU, INK } = K, sin = Math.sin;
   const L = [-0.58, 0.42], R = [0.58, 0.42]; // where the arms join
-  const skin = () => Produce.on ? '#5c9636' : '#79c25c';
+  const skin = () => Produce.on ? '#6fae3c' : '#79c25c';
   // a spot on the face (in k) as a spot on the body (in r)
   const at = (x, y) => { const P = Art.FACE[0]; return [P.x + x * P.k, P.y + y * P.k]; };
   const mix = (a, b, q) => a + (b - a) * q;
@@ -2293,7 +2295,7 @@ const Cast = (() => {
   function coolLife(c, k, f, o) {
     const crack = o.crack || 0, lx = clamp(o.lx == null ? (f.lx || 0) : o.lx, -1, 1), ly = clamp((o.ly == null ? (f.ly || 0) : o.ly) * 0.5 + 0.3, -1, 1), b = f.blink || 0;
     if (b > 0.45) K.shut(c, k, 'rest');
-    else if (crack > 0.5) K.wide(c, k, { size: 1.12, pupil: 0.95, lx, ly: ly - 0.2, squint: Math.max(0.3, b * 1.5), slant: -0.34 });
+    else if (crack > 0.5) K.wide(c, k, { size: 1.02, pupil: 1.12, lx, ly: ly - 0.2, squint: Math.max(0.2, b * 1.5), slant: -0.34 });
     else K.eyes(c, k, { size: 1.02, lx: lx * 1.2, ly, lid: Math.max(mix(0.46, 0.3, crack * 2), b) });
     if (crack > 0.5) K.brows(c, k, 0.46, 0.23, { weight: 1.45 });
     else { K.brows(c, k, 0.27, 0.23, { side: -1, weight: 1.15 }); K.brows(c, k, 0.35, 0.3, { side: 1, arch: 0.05, weight: 1.15 }); }
@@ -2301,10 +2303,11 @@ const Cast = (() => {
   // the resting smile, held far too long: teeth clenched, one corner already slipping
   function fake(c, k, t) {
     if (!Produce.on) return fine(c, k, t);
+    c.save(); c.translate(0, 0.07 * k); c.scale(0.68, 0.68);
     const j = sin(t * 17) * 0.012, sh = () => { c.beginPath(); c.moveTo(-0.22 * k, (0.2 + j) * k); c.bezierCurveTo(-0.1 * k, 0.27 * k, 0.1 * k, 0.21 * k, 0.21 * k, (0.33 - j) * k); c.bezierCurveTo(0.2 * k, 0.43 * k, 0.1 * k, 0.37 * k, 0, 0.385 * k); c.bezierCurveTo(-0.12 * k, 0.4 * k, -0.2 * k, 0.33 * k, -0.22 * k, (0.2 + j) * k); c.closePath(); };
     c.lineJoin = c.lineCap = 'round'; sh(); c.strokeStyle = INK; c.lineWidth = 0.055 * k; c.stroke(); c.fillStyle = '#fbf1e4'; c.fill();
     c.strokeStyle = 'rgba(90,40,30,0.75)'; c.lineWidth = 0.014 * k; c.beginPath(); c.moveTo(-0.17 * k, 0.3 * k); c.bezierCurveTo(-0.08 * k, 0.34 * k, 0.08 * k, 0.28 * k, 0.19 * k, 0.36 * k);
-    [[-0.12, 0.24, 0.37], [-0.03, 0.25, 0.385], [0.06, 0.25, 0.375], [0.14, 0.28, 0.385]].forEach(([x, y0, y1]) => { c.moveTo(x * k, y0 * k); c.lineTo(x * k, y1 * k); }); c.stroke();
+    [[-0.12, 0.24, 0.37], [-0.03, 0.25, 0.385], [0.06, 0.25, 0.375], [0.14, 0.28, 0.385]].forEach(([x, y0, y1]) => { c.moveTo(x * k, y0 * k); c.lineTo(x * k, y1 * k); }); c.stroke(); c.restore();
   }
   // the smile that says everything is fine, with a quiver at the corner that says it isn't
   function fine(c, k, t, w = 1) {
@@ -2554,7 +2557,7 @@ const Cast = (() => {
 /* ===== Carrot: the would-be hero. Volunteers first, thinks second. The face says brave; the leaves tell the truth. ===== */
 (() => {
   const K = Cast.Kit, { TAU, INK, clamp, smooth, part, hump } = K;
-  const T = 1, real = () => Produce.on, skin = () => (real() ? '#f5892b' : '#ffb060');
+  const T = 1, real = () => Produce.on, skin = () => (real() ? '#ff8f33' : '#ffb060');
   const mid = () => 0;
   const mix = (a, b, q) => a + (b - a) * q;
   const wave = (f, speed) => Math.sin(f.t * speed + f.seed);
@@ -2868,7 +2871,7 @@ const Cast = (() => {
 // The joke only this veg has: the stone is a tiny somebody. Its eyes open in just a few acts; the rest of the time it's a stone.
 (() => {
   const K = Cast.Kit, { TAU, INK, smooth, clamp } = K;
-  const SKIN = '#8fa832', PX = 126, PY = 174; // mitten colour; the middle of the stone in the picture
+  const SKIN = '#a6c04a', PX = 126, PY = 174; // mitten colour; the middle of the stone in the picture
   const home = () => (Produce.on ? 0.24 : 0.44), HX = -0.021; // where the stone sits, in units of r
   const mix = (a, b, q) => a + (b - a) * q;
   // 0 -> 1 between two moments (seconds)
@@ -3136,7 +3139,7 @@ const Cast = (() => {
   const mix = (a, b, q) => a + (b - a) * q;
   const buzz = (f, n = 0.02, s = 50) => Math.sin(f.t * s) * n; // shaking with rage, or something
 
-  const life = () => typeof Produce !== 'undefined' && Produce.on, skin = () => (life() ? '#de3656' : COL);
+  const life = () => typeof Produce !== 'undefined' && Produce.on, skin = () => (life() ? '#f0587f' : COL);
 
   // ---------- parts ----------
   // The lifelike picture cut in three (corners in picture pixels): each leaf with its stem, and the round body with the bud between them. They overlap by a hair, so no seam shows.
@@ -3166,7 +3169,7 @@ const Cast = (() => {
     [L, G].forEach((p, i) => { const [x, y] = p.hub, s = i ? 1 : -1, n = lean - UP, l = (1 + ((long.length ? long[i] : long) - 1) * 0.6) * (n < 0 ? 1 + 0.5 * n : 1 - 0.12 * n); // tall leaves would reach into the next cell
       c.save(); c.translate(x * r, y * r); c.rotate(s * n * (n < 0 ? 1.5 : 0.8)); c.scale(l, l); put(p, x, y); c.restore(); });
     put(B);
-    if (red > 0) { const g = c.globalAlpha; c.globalAlpha = g * Math.min(1, red); LifeKit.pic(c, 'flush', 0, -0.03 * r, 1.08 * r, 1.04 * r, q => LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, 0.1, 0.2, 1, [[0, 'rgba(225,0,20,0.3)'], [0.8, 'rgba(205,0,20,0.42)'], [1, 'rgba(205,0,20,0)']]))); c.globalAlpha = g; }
+    if (red > 0) { const g = c.globalAlpha; c.globalAlpha = g * Math.min(1, red); LifeKit.pic(c, 'flush', 0, -0.04 * r, 1.02 * r, 0.96 * r, q => LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, 0.1, 0.2, 1, [[0, 'rgba(225,0,20,0.3)'], [0.8, 'rgba(205,0,20,0.42)'], [1, 'rgba(205,0,20,0)']]))); c.globalAlpha = g; }
   }
   // The drawn body (when the pictures are missing) as in art.js, but in two pictures, so the leaves can move. Drawn once per size and kept, like the bodies in art.js.
   let kept = {};
@@ -3436,7 +3439,7 @@ const Cast = (() => {
 // Shiitake: painfully shy. The worst thing in the world is being looked at, so everything is done from under the cap.
 (() => {
   const K = Cast.Kit, { clamp, smooth, hump, part } = K, { sin, cos, abs, max, min, PI } = Math;
-  const CREAM = '#e2bf90', DOWN = 0.69; // DOWN: how far the cap drops to touch the board
+  const CREAM = '#f3d8ae', DOWN = 0.69; // DOWN: how far the cap drops to touch the board
 
   // ---------- the body in two pieces ----------
   // Same shapes as BODY[4] in art.js. Like the whole bodies there, each piece is painted once per size and kept, because gradients are slow.
@@ -3722,7 +3725,7 @@ const Cast = (() => {
 /* ===== Lemon: sour, melodramatic, and in floods of tears at anything. Over it a second later. Terrified of being squeezed. ===== */
 {
   const K = Cast.Kit, { TAU, INK, clamp, smooth, part, hump } = K;
-  const SKIN = '#fdc02e', DARK = '#a86a08', JUICE = '#ffe45c';
+  const SKIN = '#ffd23c', DARK = '#a86a08', JUICE = '#ffe45c';
   const swell = (...a) => LifeKit.swell(...a), pic = (...a) => LifeKit.pic(...a), radial = (...a) => LifeKit.radial(...a), blob = (...a) => LifeKit.blob(...a);
   // Hands held up to the face come from the lower edge: arms swung in from the sides look like a big grin at phone size.
   const SHOULDER = [[-0.84, 0.16], [0.76, 0.14]], ELBOW = [[-0.66, 0.52], [0.58, 0.52]];
@@ -4088,7 +4091,7 @@ const Cast = (() => {
 (() => {
   const K = Cast.Kit, { TAU, INK, smooth, part } = K;
   const GLOVE = '#b27fe0', LILAC = '#dcbcf4'; // the drawn look: a mitten, and the eyeshadow that makes ink readable on dark purple
-  const PLUM = '#8f4a8a', ROSE = '#a8557f'; // the lifelike look: limbs in its own skin, a little lit, and painted lips
+  const PLUM = '#9a4fa4', ROSE = '#a8557f'; // the lifelike look: limbs in its own skin, a little lit, and painted lips
   const SHOULDER = 0.62;
   const mix = (a, b, q) => a + (b - a) * q;
   const bump = (q, a, b, c, d) => smooth(part(q, a, b)) * (1 - smooth(part(q, c, d))); // up between a and b, down between c and d
@@ -4482,9 +4485,7 @@ const Cast = (() => {
 // Anything soft or shiny is painted once at a few sizes and kept, because 64 veg are drawn every frame.
 const LifeKit = (() => {
   const TAU = Math.PI * 2, INK = '#2b120b';
-  // CUTE PROTOTYPE: eye spacing and height, eye size, iris share, mouth size and lift, cheeks, brows
-  let EX = 0.25, EY = -0.04, L_ = { eye: 1, iris: 1, mouth: 1, lift: 0, cheek: 1, brow: 1, deep: 0 };
-  const look = o => { EX = o.ex || EX; EY = o.ey == null ? EY : o.ey; Object.assign(L_, o); kept.clear(); };
+  const EX = 0.36, EY = 0; // the eyes: how far from the middle, and how high, in k. Wide apart and low is what makes them babies
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   let who = 0; // whose face is being drawn: sets the colour of the eyelids and lips
   const SKIN = [['#4a7a2c', '#234816'], ['#ec7f28', '#a3430a'], ['#d6d680', '#8f8a34'], ['#dd4c69', '#8e1735'], ['#cfa97c', '#80552e'], ['#f0c028', '#a87404'], ['#84467f', '#3c123a']];
@@ -4514,28 +4515,21 @@ const LifeKit = (() => {
   }
 
   // ---------- eyes ----------
-  const white = c => {
-    if (L_.button) { blob(c, 0, 0, 0.9, 0.9, radial(c, 0, 0, 0.75, 0.9, [[0, 'rgba(255,250,244,0.95)'], [0.9, 'rgba(255,250,244,0.9)'], [1, 'rgba(255,250,244,0)']])); return; }
-    if (L_.deep) { blob(c, 0, 0.03, 1, 1, radial(c, 0, 0.03, 0.8, 1, [[0, 'rgba(60,16,8,0.5)'], [1, 'rgba(60,16,8,0)']])); blob(c, 0, 0, 0.84, 0.84, radial(c, 0, 0.18, 0.2, 0.9, [[0, '#ffffff'], [0.7, '#fdf6f0'], [1, '#dfc0b4']])); return; } // the ball, sitting in a soft hollow
-    blob(c, 0, 0, 1, 1, radial(c, 0, 0, 0.8, 1, [[0, 'rgba(50,12,6,0.75)'], [1, 'rgba(50,12,6,0)']]));
-    blob(c, 0, 0, 0.86, 0.86, '#38160d'); blob(c, 0, 0.02, 0.82, 0.82, radial(c, 0, 0.18, 0.2, 0.9, [[0, '#ffffff'], [0.62, '#fbf4ee'], [1, '#c9a99c']]));
+  const white = c => { // the ball, sitting in a soft hollow
+    blob(c, 0, 0.03, 1, 1, radial(c, 0, 0.03, 0.8, 1, [[0, 'rgba(60,16,8,0.5)'], [1, 'rgba(60,16,8,0)']])); blob(c, 0, 0, 0.84, 0.84, radial(c, 0, 0.18, 0.2, 0.9, [[0, '#ffffff'], [0.7, '#fdf6f0'], [1, '#dfc0b4']]));
   };
   const iris = star => c => {
-    if (L_.deep) { blob(c, 0, 0, 0.98, 0.98, '#1a0805'); blob(c, 0, 0, 0.93, 0.93, radial(c, 0, 0.55, 0.05, 1.25, [[0, '#b8672e'], [0.35, '#6b3213'], [0.75, '#240c06'], [1, '#160603']])); blob(c, 0, -0.05, 0.6, 0.6, 'rgba(13,4,3,0.75)');
+    blob(c, 0, 0, 0.98, 0.98, '#1a0805'); blob(c, 0, 0, 0.93, 0.93, radial(c, 0, 0.55, 0.05, 1.25, [[0, '#b8672e'], [0.35, '#6b3213'], [0.75, '#240c06'], [1, '#160603']])); blob(c, 0, -0.05, 0.6, 0.6, 'rgba(13,4,3,0.75)');
       c.fillStyle = '#fff'; if (star) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 0.22 : 0.52; c.lineTo(-0.28 + Math.cos(a) * q, -0.34 + Math.sin(a) * q); } c.fill(); } else blob(c, -0.32, -0.38, 0.33, 0.35, '#fff');
-      blob(c, 0.38, 0.2, 0.15, 0.15, 'rgba(255,255,255,0.95)'); blob(c, 0.02, 0.62, 0.42, 0.2, radial(c, 0.02, 0.62, 0, 0.42, [[0, 'rgba(255,205,150,0.6)'], [1, 'rgba(255,205,150,0)']])); return; }
-    blob(c, 0, 0, 0.98, 0.98, '#1c0a06'); blob(c, 0, 0, 0.88, 0.88, radial(c, 0, 0.35, 0.05, 1, [[0, '#c07a3a'], [0.45, '#80431c'], [1, '#32140a']]));
-    blob(c, 0, 0, 0.55, 0.55, '#0d0403'); c.fillStyle = '#fff';
-    if (star) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 0.2 : 0.5; c.lineTo(-0.28 + Math.cos(a) * q, -0.34 + Math.sin(a) * q); } c.fill(); } else blob(c, -0.32, -0.38, 0.27, 0.25, '#fff');
-    blob(c, 0.36, 0.38, 0.13, 0.12, 'rgba(255,240,220,0.85)');
+      blob(c, 0.38, 0.2, 0.15, 0.15, 'rgba(255,255,255,0.95)'); blob(c, 0.02, 0.62, 0.42, 0.2, radial(c, 0.02, 0.62, 0, 0.42, [[0, 'rgba(255,205,150,0.6)'], [1, 'rgba(255,205,150,0)']]));
   };
   // one open eye of half-width w. o: lx, ly (-1..1), iris (size against the white), lid (0..1 from the top), slant (+ is cross), low (0..1 lid from below), water, star
   function eye(c, x, y, w, h, s, o) {
     const [skin, dark] = SKIN[who], i = w * o.iris;
     c.save(); c.translate(x, y); pic(c, 'white', 0, 0, w * 1.16, h * 1.16, white);
     let gx = clamp(o.lx || 0, -1, 1) * (w * 0.93 - i), gy = clamp(o.ly || 0, -1, 1) * (h * 0.93 - i); const far = Math.hypot(gx / Math.max(0.01, w * 0.93 - i), gy / Math.max(0.01, h * 0.93 - i)); if (far > 1) { gx /= far; gy /= far; }
-    pic(c, o.star ? 'star' : 'iris', gx, gy, i, L_.deep ? i * h / w : i, iris(o.star));
-    if (o.water) { const g = c.createLinearGradient(0, h * 0.35, 0, h * 0.95); g.addColorStop(0, L_.deep ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.95)'); g.addColorStop(0.25, L_.deep ? 'rgba(214,236,250,0.12)' : 'rgba(214,236,250,0.4)'); g.addColorStop(1, L_.deep ? 'rgba(170,215,245,0.45)' : 'rgba(150,200,232,0.8)'); c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, w * 0.9, h * 0.92, 0, 0.13 * Math.PI, 0.87 * Math.PI); c.quadraticCurveTo(0, h * 0.62, w * 0.82, h * 0.36); c.fill(); }
+    pic(c, o.star ? 'star' : 'iris', gx, gy, i, i * h / w, iris(o.star));
+    if (o.water) { const g = c.createLinearGradient(0, h * 0.35, 0, h * 0.95); g.addColorStop(0, 'rgba(255,255,255,0.7)'); g.addColorStop(0.25, 'rgba(214,236,250,0.12)'); g.addColorStop(1, 'rgba(170,215,245,0.45)'); c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, w * 0.9, h * 0.92, 0, 0.13 * Math.PI, 0.87 * Math.PI); c.quadraticCurveTo(0, h * 0.62, w * 0.82, h * 0.36); c.fill(); }
     const cover = (a, b, top) => { // the part of the eye above (or below) the line Y = a + bX, in eye units
       const q = 1 + b * b, d = Math.sqrt(Math.max(0, q - a * a)), X0 = (-a * b - d) / q, X1 = (-a * b + d) / q, W = w * 1.06, H = h * 1.06, a0 = Math.atan2(a + b * X0, X0), a1 = Math.atan2(a + b * X1, X1);
       c.fillStyle = skin; c.beginPath(); c.ellipse(0, 0, W, H, 0, a0, a1, !top); c.closePath(); c.fill(); c.lineWidth = w * 0.09; c.strokeStyle = dark; c.beginPath(); c.ellipse(0, 0, W, H, 0, a0, a1, !top); c.stroke();
@@ -4549,22 +4543,22 @@ const LifeKit = (() => {
   // the round of a closed lid, under the line that shows how it is closed
   function lid(c, x, y, k, m = 1) {
     const [skin, dark] = SKIN[who];
-    pic(c, 'lid' + who, x, y, 0.2 * L_.eye * k * m, 0.17 * L_.eye * k * m, q => { blob(q, 0, 0, 1, 1, radial(q, -0.15, -0.3, 0.1, 1.15, [[0, tone(skin, 0.18)], [0.55, skin], [0.84, dark], [0.9, dark]])); q.globalCompositeOperation = 'destination-in'; blob(q, 0, 0, 1, 1, radial(q, 0, 0, 0.6, 1, [[0, 'rgba(0,0,0,0.95)'], [1, 'rgba(0,0,0,0)']])); });
+    pic(c, 'lid' + who, x, y, 0.26 * k * m, 0.22 * k * m, q => { blob(q, 0, 0, 1, 1, radial(q, -0.15, -0.3, 0.1, 1.15, [[0, tone(skin, 0.18)], [0.55, skin], [0.84, dark], [0.9, dark]])); q.globalCompositeOperation = 'destination-in'; blob(q, 0, 0, 1, 1, radial(q, 0, 0, 0.6, 1, [[0, 'rgba(0,0,0,0.95)'], [1, 'rgba(0,0,0,0)']])); });
   }
 
   const Kit = {
     eyes(c, k, o = {}) {
-      const w = 0.182 * L_.eye * k * (o.size || 1), b = clamp(o.blink || 0);
+      const w = 0.237 * k * (o.size || 1), b = clamp(o.blink || 0);
       if (b > 0.8) return Kit.shut(c, k, 'rest', o);
-      both(o, s => eye(c, (s * EX + (o.dx || 0)) * k, (EY + (o.dy || 0)) * k, w, w * (L_.deep ? 1.16 : 1.1), s, { ...o, iris: 0.7 * L_.iris, lx: (o.lx || 0) * 0.75, ly: (o.ly || 0) * 0.75, water: o.water && !L_.button, lid: Math.max(o.lid || 0, b), slant: (o.slant || 0) * (1 - b) }));
+      both(o, s => eye(c, (s * EX + (o.dx || 0)) * k, (EY + (o.dy || 0)) * k, w, w * 1.16, s, { ...o, iris: 0.92, lx: (o.lx || 0) * 0.75, ly: (o.ly || 0) * 0.75, lid: Math.max(o.lid || 0, b), slant: (o.slant || 0) * (1 - b) }));
     },
     wide(c, k, o = {}) {
-      const w = 0.186 * L_.eye * k * (o.size || 1);
-      both(o, s => eye(c, (s * EX + (o.dx || 0)) * k, (EY + (o.dy || 0)) * k, w, w * 1.13, s, { ...o, iris: clamp(0.42 * (L_.button ? 1.7 : L_.deep ? 1.5 : 1) * (o.pupil || 1), 0.2, 0.84), lid: (o.squint || 0) * 0.5, low: (o.squint || 0) * (L_.deep ? 0.2 : 0.45) }));
+      const w = 0.242 * k * (o.size || 1);
+      both(o, s => eye(c, (s * EX + (o.dx || 0)) * k, (EY + (o.dy || 0)) * k, w, w * 1.13, s, { ...o, iris: clamp(0.68 * (o.pupil || 1), 0.3, 0.84), lid: (o.squint || 0) * 0.5, low: (o.squint || 0) * 0.2 }));
     },
     shut(c, k, kind = 'rest', o = {}) {
       both(o, s => {
-        const x = (s * EX + (o.dx || 0)) * k, y = (EY + (o.dy || 0)) * k, a = 0.155 * (1 + (L_.eye - 1) * 0.7) * k, dim = who === 0 || who === 6;
+        const x = (s * EX + (o.dx || 0)) * k, y = (EY + (o.dy || 0)) * k, a = 0.188 * k, dim = who === 0 || who === 6;
         if (kind !== 'happy') lid(c, x, y, k);
         if (kind === 'happy') swell(c, x - a, y + 0.07 * k, x, y - 0.2 * k, x + a, y + 0.07 * k, 0.05 * k);
         else if (kind === 'rest') { if (dim) swell(c, x - a, y + 0.035 * k, x, y + 0.225 * k, x + a, y + 0.035 * k, 0.05 * k, tone(SKIN[who][0], 0.45)); swell(c, x - a, y, x, y + 0.17 * k, x + a, y, (dim ? 0.05 : 0.042) * k); } // a light edge, so it shows on dark skin
@@ -4573,11 +4567,11 @@ const LifeKit = (() => {
       });
     },
     brows(c, k, inn = 0.32, out = 0.22, o = {}) {
-      both(o, s => { const y = (EY + (o.dy || 0) - 0.03 - (L_.eye - 1) * 0.2) * k, z = L_.brow; swell(c, s * (EX + 0.16 * z) * k, y - out * k, s * EX * k, y - ((inn + out) / 2 + 0.035 + (o.arch || 0)) * k, s * (EX - 0.12 * z) * k, y - inn * k, 0.036 * k * (o.weight || 1)); });
+      both(o, s => { const y = (EY + (o.dy || 0) - 0.09) * k, z = 0.62; swell(c, s * (EX + 0.16 * z) * k, y - out * k, s * EX * k, y - ((inn + out) / 2 + 0.035 + (o.arch || 0)) * k, s * (EX - 0.12 * z) * k, y - inn * k, 0.036 * k * (o.weight || 1)); });
     },
     mouth(c, k, kind, o = {}) {
       const w = (o.w || 1) * k, op = o.open == null ? 1 : o.open, t = o.t || 0, [, dark] = SKIN[who];
-      c.save(); c.translate((o.dx || 0) * k, (0.27 + L_.lift + (o.dy || 0)) * k); c.scale(L_.mouth, L_.mouth);
+      c.save(); c.translate((o.dx || 0) * k, (0.22 + (o.dy || 0)) * k); c.scale(0.74, 0.74);
       // an open mouth: the path is filled dark, with the tongue at the bottom and a soft lip round it
       const inside = (y0, y1) => { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#2a0509'); g.addColorStop(1, '#7d1a24'); c.fillStyle = g; c.fill(); };
       const lip = () => { c.lineJoin = 'round'; c.lineWidth = 0.042 * k; c.strokeStyle = dark; c.stroke(); c.lineWidth = 0.02 * k; c.strokeStyle = INK; c.stroke(); };
@@ -4601,7 +4595,7 @@ const LifeKit = (() => {
       }
       c.restore();
     },
-    blush(c, k, t, m = 1) { const g = c.globalAlpha; c.globalAlpha = g * 0.75; [-1, 1].forEach(s => pic(c, 'blush' + (t === 6 || t === 3 || t === 0 ? 1 : 0), s * (EX + 0.19 + (L_.eye - 1) * 0.12) * k, (0.15 + (L_.cheek - 1) * 0.1) * k, 0.19 * k * m * L_.cheek, 0.13 * k * m * L_.cheek, q => blob(q, 0, 0, 1, 1, radial(q, 0, 0, 0, 1, t === 6 || t === 3 || t === 0 ? [[0, 'rgba(255,150,170,0.65)'], [1, 'rgba(255,150,170,0)']] : [[0, 'rgba(240,80,70,0.7)'], [1, 'rgba(240,80,70,0)']])))); c.globalAlpha = g; },
+    blush(c, k, t, m = 1) { const g = c.globalAlpha; c.globalAlpha = g * 0.75; [-1, 1].forEach(s => pic(c, 'blush' + (t === 6 || t === 3 || t === 0 ? 1 : 0), s * 0.59 * k, 0.185 * k, 0.257 * k * m, 0.176 * k * m, q => blob(q, 0, 0, 1, 1, radial(q, 0, 0, 0, 1, t === 6 || t === 3 || t === 0 ? [[0, 'rgba(255,150,170,0.65)'], [1, 'rgba(255,150,170,0)']] : [[0, 'rgba(240,80,70,0.7)'], [1, 'rgba(240,80,70,0)']])))); c.globalAlpha = g; },
     // a bead of water, x, y its centre and s its size
     drop(c, x, y, s, a = 1) {
       const g = c.globalAlpha; c.globalAlpha = g * a;
@@ -4618,15 +4612,16 @@ const LifeKit = (() => {
     // a soft round limb ending in a mitten
     arm(c, r, x0, y0, x1, y1, col, bend = 0) {
       const mx = (x0 + x1) / 2 - (y1 - y0) * bend, my = (y0 + y1) / 2 + (x1 - x0) * bend, line = (w, q, d = 0) => { const g = c.createRadialGradient(x0 * r, y0 * r, 0.06 * r, x0 * r, y0 * r, 0.26 * r); g.addColorStop(0, q.replace(/^rgb\((.*)\)$/, 'rgba($1,0)')); g.addColorStop(1, q); c.lineWidth = w * r; c.strokeStyle = g; c.beginPath(); c.moveTo((x0 - d) * r, (y0 - d) * r); c.quadraticCurveTo((mx - d) * r, (my - d) * r, (x1 - d) * r, (y1 - d) * r); c.stroke(); };
-      c.lineCap = 'round'; line(0.2, tone(col, -0.62)); line(0.15, tone(col, -0.12)); line(0.05, tone(col, 0.35), 0.025); Kit.mitt(c, x1 * r, y1 * r, 0.17 * r, col);
+      c.lineCap = 'round'; line(0.2, tone(col, -0.42)); line(0.155, tone(col, -0.06)); line(0.05, tone(col, 0.35), 0.025); Kit.mitt(c, x1 * r, y1 * r, 0.17 * r, col);
     },
-    mitt(c, x, y, s, col) { pic(c, 'mitt' + col, x, y, s * 1.15, s * 1.15, q => { blob(q, 0, 0, 0.95, 0.95, tone(col, -0.62)); blob(q, 0, 0, 0.83, 0.83, radial(q, -0.28, -0.34, 0.05, 1.15, [[0, tone(col, 0.55)], [0.4, tone(col, 0.05)], [1, tone(col, -0.45)]])); }); },
+    mitt(c, x, y, s, col) { pic(c, 'mitt' + col, x, y, s * 1.15, s * 1.15, q => { blob(q, 0, 0, 0.95, 0.95, tone(col, -0.42)); blob(q, 0, 0, 0.87, 0.87, radial(q, -0.28, -0.34, 0.05, 1.2, [[0, tone(col, 0.6)], [0.45, tone(col, 0.1)], [1, tone(col, -0.3)]])); }); },
     legs(c, r, ph, col, o = {}) {
+      Cast.Kit.walked = true; // so the resting feet are left out
       const y0 = o.y == null ? 0.7 : o.y, st = o.stride == null ? 0.42 : o.stride; c.lineCap = 'round';
       [0, Math.PI].forEach(q => {
         const x0 = (q ? 0.2 : -0.2) * r, x1 = x0 + Math.sin(ph + q) * r * st, y1 = r * (1.2 - Math.max(0, Math.cos(ph + q)) * 0.2);
-        [[0.19, -0.62], [0.14, -0.15]].forEach(([w, f]) => { c.lineWidth = w * r; c.strokeStyle = tone(col, f); c.beginPath(); c.moveTo(x0, r * y0); c.lineTo(x1, y1); c.stroke(); });
-        pic(c, 'foot' + col, x1 + r * 0.08, y1, r * 0.23, r * 0.23, n => { blob(n, 0, 0, 0.95, 0.62, tone(col, -0.62)); blob(n, 0, -0.02, 0.84, 0.5, radial(n, -0.2, -0.25, 0.05, 1.1, [[0, tone(col, 0.45)], [0.5, col], [1, tone(col, -0.4)]])); });
+        [[0.2, -0.42], [0.15, -0.1]].forEach(([w, f]) => { c.lineWidth = w * r; c.strokeStyle = tone(col, f); c.beginPath(); c.moveTo(x0, r * y0); c.lineTo(x1, y1); c.stroke(); });
+        pic(c, 'foot' + col, x1 + r * 0.06, y1 - 0.02 * r, r * 0.27, r * 0.27, n => { blob(n, 0, 0, 0.95, 0.68, tone(col, -0.42)); blob(n, 0, -0.02, 0.87, 0.6, radial(n, -0.2, -0.28, 0.05, 1.15, [[0, tone(col, 0.55)], [0.5, tone(col, 0.08)], [1, tone(col, -0.3)]])); });
       });
     },
   };
@@ -4635,7 +4630,7 @@ const LifeKit = (() => {
   function face(c, t, r, f) {
     const P = Art.FACE[t], k = P.k * r, mood = f.mood || 'scared', L = { lx: f.lx, ly: f.ly, blink: f.blink }; who = t;
     c.save(); c.translate(P.x * r, P.y * r);
-    if (!(Produce.newBody && (t === 4 || t === 5 || t === 0 && mood === 'scared') && ['scared', 'hide', 'freeze'].includes(mood)) && Cast.face(c, t, k, mood, f)) { c.restore(); return; }
+    if (Cast.face(c, t, k, mood, f)) { c.restore(); return; }
     Kit.blush(c, k, t, mood === 'happy' ? 1.25 : 1);
     if (mood === 'happy') { Kit.shut(c, k, 'happy'); Kit.brows(c, k, 0.3, 0.26, { arch: 0.04 }); Kit.mouth(c, k, 'grin'); }
     else if (mood === 'squeeze') { Kit.shut(c, k, 'tight'); Kit.brows(c, k, 0.24, 0.24); Kit.mouth(c, k, 'teeth', { open: 0 }); }
@@ -4657,7 +4652,7 @@ const LifeKit = (() => {
     c.fillStyle = g; c.beginPath(); c.moveTo(x - 0.06 * k, y); c.quadraticCurveTo(x - 0.03 * k + n, (y + b) / 2, x - 0.075 * k, b); c.quadraticCurveTo(x, b + 0.07 * k, x + 0.075 * k, b); c.quadraticCurveTo(x + 0.05 * k - n, (y + b) / 2, x + 0.06 * k, y); c.fill();
     for (let i = 0; i < 2; i++) { const q = (t * 1.5 + i * 0.5 + (s > 0 ? 0.3 : 0)) % 1; blob(c, x + n, y + (b - y) * q, 0.018 * k, 0.03 * k, 'rgba(255,255,255,0.9)'); }
   });
-  return { look, get EX() { return EX; }, get EY() { return EY; }, Kit, face, swell, pic, radial, blob, tone, SKIN, set who(t) { who = t; } };
+  return { EX, EY, Kit, face, swell, pic, radial, blob, tone, SKIN, set who(t) { who = t; } };
 })();
 
 /* ===== Life hand: the chef's sleepy hand and sleeve, painted to match the 3D chef. Same shapes and poses as in art.js, which keeps each one as a picture. ===== */
@@ -4714,24 +4709,15 @@ const LifeHand = (() => {
 
 /* ===== Produce: the lifelike veg, board and knife ("Lantern Light"). Swaps the drawn pictures in art.js for the painted ones in art/. ===== */
 // If the pictures can't load, nothing is swapped and the game plays with the drawn ones.
-// art/veg.webp is 7 columns (Logic.TYPES' order) of 256 px: the veg without faces, then soy fish, bamboo mat, wasabi and the knife (four wide). lifekit.js draws the faces.
+// art/veg.webp is 7 columns (Logic.TYPES' order) of 256 px: the veg without faces, then soy fish, bamboo mat, wasabi and the knife (four wide), then a strip 48 px tall with each veg's own feet. lifekit.js draws the faces.
 const Produce = (() => {
   const TAU = Math.PI * 2, C = 256, img = {};
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // where each face sits, measured from the pictures: the middle of the eyes and the gap between them, in picture pixels
-  let EYES = [[140, 134, 43], [138, 136, 46], [132, 102, 45], [129.5, 148, 49], [131, 175, 46], [128.5, 133, 55], [131, 148, 50]];
-  let SIZE = [[1.13, 1.05], [1.1, 1.06], [1.03, 1.03], [1.08, 1.06], [1.02, 1.04], [1.04, 1.04], [1.06, 1.04]]; // evens out thin and leafy veg
-  // CUTE PROTOTYPES: ?cute=eyes, ?cute=baby, ?cute=mochi
-  const CUTE = (location.search.match(/cute=(\w+)/) || window.CUTE_ || [0, 'baby'])[1], FACES = {
-    eyes: { ex: 0.3, ey: 0, eye: 1.36, iris: 1.29, mouth: 0.72, lift: -0.02, cheek: 1.3, brow: 0.7, deep: 1 },
-    baby: { ex: 0.36, ey: 0, eye: 1.3, iris: 1.31, mouth: 0.74, lift: -0.05, cheek: 1.35, brow: 0.62, deep: 1 },
-    mochi: { ex: 0.44, ey: 0.02, eye: 0.98, iris: 1.38, button: 1, mouth: 0.66, lift: -0.13, cheek: 1.5, brow: 0.5, deep: 1 },
-  };
-  if (CUTE === 'eyes') EYES = [[132, 140, 44], [138, 142, 47], [132, 100, 42], [129.5, 152, 50], [131, 180, 46], [128.5, 142, 55], [131, 158, 50]];
-  if (CUTE === 'baby') { EYES = [[128, 146, 44], [128, 138, 49], [128, 94, 40], [128, 134, 54], [128, 178, 46], [128, 140, 57], [128, 142, 57]]; SIZE = [[1.2, 1.06], [1.08, 1.05], [1.04, 1.04], [1.07, 1.05], [1.04, 1.12], [1.03, 1.05], [1.02, 1.05]]; }
-  if (CUTE === 'mochi') { EYES = [[128, 162, 52], [128, 146, 48], [128, 104, 42], [128, 146, 52], [128, 204, 42], [128, 160, 54], [128, 178, 54]]; SIZE = [[1.03, 1.07], [1.1, 1.06], [1.04, 1.16], [1.06, 1.06], [1.04, 1.26], [1.03, 1.08], [1.02, 1.16]]; }
-  const load = k => new Promise((ok, no) => { const i = new Image(); i.onload = () => { img[k] = i; ok(); }; i.onerror = () => no(new Error('art/' + k)); i.src = `art/${k === 'veg' && (CUTE === 'baby' || CUTE === 'mochi') ? 'veg-' + CUTE : k}.webp`; });
+  const EYES = [[128, 146, 46], [128, 138, 49], [128, 94, 40], [128, 134, 54], [128, 178, 46], [128, 140, 57], [128, 142, 57]];
+  const SIZE = [[1.2, 1.06], [1.08, 1.05], [1.04, 1.04], [1.07, 1.05], [1.04, 1.12], [1.03, 1.05], [1.02, 1.05]]; // evens out thin and leafy veg
+  const load = k => new Promise((ok, no) => { const i = new Image(); i.onload = () => { img[k] = i; ok(); }; i.onerror = () => no(new Error('art/' + k)); i.src = `art/${k}.webp`; });
 
   // Each picture is shrunk once per size and kept, because shrinking the big sheet 64 times a frame is slow and looks gritty.
   const cache = new Map();
@@ -4752,6 +4738,11 @@ const Produce = (() => {
   function body(c, t, r, dpr = 2, x0 = 0, y0 = 0, x1 = C, y1 = C) {
     const w = 2.62 * r * SIZE[t][0], h = 2.62 * r * SIZE[t][1];
     stamp(c, t * C + x0, y0, x1 - x0, y1 - y0, -w / 2 + w * x0 / C, 1.05 * r - h * 0.977 + h * y0 / C, w * (x1 - x0) / C, h * (y1 - y0) / C, dpr);
+  }
+  // The bodies are footless, so that they can walk. Standing, they get their own two feet back. tap: 0..1, how high they are lifted in turn
+  function feet(c, t, r, clock = 0, tap = 0, dpr = 2) {
+    const w = 2.62 * r * SIZE[t][0], h = 2.62 * r * SIZE[t][1];
+    [0, 1].forEach(s => stamp(c, t * C + s * 128, 2 * C, 128, 48, (s - 1) * w / 2, 1.05 * r + h * (208 / C - 0.977) - tap * 0.09 * r * Math.max(0, Math.sin(clock * 9 + s * Math.PI)), w / 2, h * 48 / C, dpr));
   }
   // picture pixels to units of r, for props that must touch a certain spot
   const spot = (t, x, y) => [(x / C - 0.5) * 2.62 * SIZE[t][0], 1.05 + (y / C - 0.977) * 2.62 * SIZE[t][1]];
@@ -4848,10 +4839,10 @@ const Produce = (() => {
     on: false,
     flare(x, y, r) { if (api.on && !calm && flares.length < 24) flares.push({ x, y, r, a: 0 }); },
     shine(c, dt) { for (let k = 0; k < flares.length; k++) { const f = flares[k]; f.a += dt / 0.55; if (f.a >= 1) { flares.splice(k--, 1); continue; } c.save(); c.translate(f.x, f.y); glow(c, f.r * (0.5 + f.a * 0.9), (1 - f.a) * 0.55, '#ffd27a'); c.restore(); } },
-    mat, body, spot, newBody: CUTE === 'mochi',
+    mat, body, spot, feet,
   };
   // The game starts when this settles: with the painted veg, or with the drawn ones if they are missing or very slow.
-  const pictures = Promise.all([load('veg'), load('board')]).then(() => { if (api.late) return; if (FACES[CUTE]) LifeKit.look(FACES[CUTE]); Object.assign(Art, { piece, pieceFast, pieceCanvas, fishBody, knife, board, frost }); EYES.forEach(([x, y, g], t) => { const p = spot(t, x, y), k = g / C * 2.62 * SIZE[t][0] / 0.5 * [1.08, 1.1, 1.04, 1.08, 1.06, 1.08, 1.08][t]; Object.assign(Art.FACE[t], { x: p[0], y: p[1] + 0.04 * k, k }); }); Object.assign(Cast.Kit, LifeKit.Kit); Object.assign(Art, { drawBody: (c, t, r, dpr) => body(c, t, r, dpr), face: LifeKit.face, lifeHand: LifeHand }); api.on = true; document.body.classList.add('lantern'); }, e => console.warn('playing with the drawn veg:', e.message));
+  const pictures = Promise.all([load('veg'), load('board')]).then(() => { if (api.late) return; Object.assign(Art, { piece, pieceFast, pieceCanvas, fishBody, knife, board, frost }); EYES.forEach(([x, y, g], t) => { const p = spot(t, x, y), k = g / C * 2.62 * SIZE[t][0] / 0.5 * [1.08, 1.1, 1.04, 1.08, 1.06, 1.08, 1.08][t]; Object.assign(Art.FACE[t], { x: p[0], y: p[1] + 0.04 * k, k }); }); Object.assign(Cast.Kit, LifeKit.Kit); Object.assign(Art, { drawBody: (c, t, r, dpr) => body(c, t, r, dpr), face: LifeKit.face, lifeHand: LifeHand }); api.on = true; document.body.classList.add('lantern'); }, e => console.warn('playing with the drawn veg:', e.message));
   api.ready = Promise.race([pictures, new Promise(r => setTimeout(() => { if (!api.on) api.late = true; r(); }, 12000))]);
   return api;
 })();

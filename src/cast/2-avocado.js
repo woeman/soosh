@@ -2,7 +2,7 @@
 // The joke only this veg has: the stone is a tiny somebody. Its eyes open in just a few acts; the rest of the time it's a stone.
 (() => {
   const K = Cast.Kit, { TAU, INK, smooth, clamp } = K;
-  const SKIN = '#8fa832', PX = 126, PY = 174; // mitten colour; the middle of the stone in the picture
+  const SKIN = '#a6c04a', PX = 126, PY = 174; // mitten colour; the middle of the stone in the picture
   const home = () => (Produce.on ? 0.24 : 0.44), HX = -0.021; // where the stone sits, in units of r
   const mix = (a, b, q) => a + (b - a) * q;
   // 0 -> 1 between two moments (seconds)
