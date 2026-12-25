@@ -408,7 +408,7 @@
   }
   // every chapter opens with its own story; other levels may have a smaller scene
   const PER = Math.ceil(LEVELS.length / CHAPTERS.length), chapterAt = i => (i % PER ? 0 : i / PER + 1);
-  const sceneOf = i => { const s = 'chapter' + chapterAt(i); return chapterAt(i) && window.Scenes && window.Scenes.has(s) ? s : LEVELS[i].scene; };
+  const sceneOf = i => (chapterAt(i) ? 'chapter' + chapterAt(i) : LEVELS[i].scene);
   async function enterLevel(i, board, again) { // again: another try at the same level, so no scene
     leaveBoard(); hideScreens();
     const lv = LEVELS[i];
@@ -416,8 +416,8 @@
     if (!board && !watching) dropBoard();
     titleLive = false; if (window.Scenes) window.Scenes.stopLive && window.Scenes.stopLive();
     const run = ++levelRun;
-    if (lv.scene && !board && !again) { mode = 'wait'; await kitchenLoaded(12000); if (run !== levelRun) return; }
-    if (lv.scene && !board && !again && kitchen()) await runScene(sceneOf(i));
+    if (sceneOf(i) && !board && !again) { mode = 'wait'; await kitchenLoaded(12000); if (run !== levelRun) return; }
+    if (sceneOf(i) && !board && !again && kitchen()) await runScene(sceneOf(i));
     if (run !== levelRun) return;
     mode = 'play'; goLive();
     Music.play('board');
@@ -433,7 +433,7 @@
     mode = 'scene';
     showHud(true); layout(); showHud(false);
     $('#skip').hidden = watching;
-    Music.play(name === 'sleep' || name === 'chapter6' ? 'sleep' : 'chef');
+    Music.play(name === 'chapter6' ? 'sleep' : 'chef');
     const ch = $('#chapter'); if (name.startsWith('chapter')) { ch.textContent = CHAPTERS[levelIdx / PER]; ch.hidden = false; }
     const pieces = game ? [...sprites.values()].map(s => ({ x: s.x, y: s.y, t: s.t, s: s.s })) : [];
     try {

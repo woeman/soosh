@@ -183,44 +183,9 @@ function tickFly(st, v, t) {
 function snoreZ(at, k = 1) { K.bubble('z', at, 2.6, 0.12 * k); }
 function headAt(up = 0.3) { return K.chef.B.Head.getWorldPosition(V(0, 0, 0)).add(V(0.12, up, 0.06)); }
 
-// ---------- the story scenes ----------
+// ---------- the smaller scenes: he fetches more, and the ending. The six chapter stories are in src/stories/ ----------
 const { door: DX, noren: NX, stand: SZ } = ROOM;
 const SCENES = {
-  intro: {
-    dur: 17, night: false, topFrom: 14.2,
-    cam: [[0, [-1.25, 1.62, 1.0], [-2.3, 1.15, -2.6], 44], [1.5, [-0.9, 1.6, 0.9], [-2.2, 1.15, -2.0], 44], [3.4, [0.55, 1.5, 0.95], [-0.05, 1.12, -1.15], 44], [5.2, [0.45, 1.58, 0.72], [0, 1.05, -0.9], 44], [6.6, [-0.42, 1.28, 0.5], [0.02, 1.16, -1.1], 40], [9.4, [-0.3, 1.32, 0.42], [0.02, 1.16, -1.1], 38], [10.6, [0.35, 1.5, 0.85], [0, 1.08, -1.1], 42], [13.8, [0.2, 1.6, 0.8], [0, 1.0, -0.8], 42]],
-    start(st) { st.spr.forEach(v => (v.s.visible = false)); fillCrate(8); st.rod = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.3, 10), new THREE.MeshStandardMaterial({ color: 0xc9ced4, metalness: 1, roughness: 0.3 })); st.rod.visible = false; st.group.add(st.rod); },
-    update(st, t, dt, snap) {
-      const w = walkTo([[0.35, DX, -3.6], [1.7, DX, -1.75], [3.4, -0.05, SZ]], t);
-      const cold = seg(t, 0, 0.6) - seg(t, 2.2, 3.1);
-      let p = w.walking ? walkPose(w) : stand(t);
-      st.once('door', () => { sfx('door'); sfx('cold'); });
-      if (t < 3.6) { place(st, w, dt); carry(p); }
-      else if (t < 5.7) { place(st, w, dt); pour(p, seg(t, 3.7, 4.3) - seg(t, 5.1, 5.6)); }
-      else if (t < 6) { place(st, w, dt); restCrate(); }
-      else if (t < 9.6) {
-        // sharpening the knife
-        place(st, w, dt); restCrate();
-        const k = seg(t, 6, 6.5) - seg(t, 9.2, 9.6), s = Math.sin((t - 6.4) * 8), on = t > 6.4 && t < 9.2;
-        p.left = V(0.17, 1.2, -1.02); p.right = V(-0.17 + s * 0.05, 1.2 + s * 0.05, -0.99); p.hold = k; p.look = [0, 0.18, 0]; p.face = 'happy';
-        st.rod.visible = k > 0.6; st.rod.position.set(0.1, 1.33, -0.93); st.rod.rotation.set(0.1, 0, 0.5);
-        if (k > 0.6) { st.knife.position.set(-0.035 + s * 0.05, 1.25 + s * 0.05, -0.905); st.knife.rotation.set(-Math.PI / 2 + 0.3, Math.PI, 0.35, 'ZYX'); }
-        const stroke = Math.floor(((t - 6.4) * 8) / Math.PI); if (on && stroke !== st.lastStroke) { st.lastStroke = stroke; sfx('shing'); }
-      } else {
-        // a long day: he sits, and nods off
-        st.rod.visible = false; restCrate(); const q = seg(t, 9.6, 10.5);
-        K.chef.root.position.set(lerp(-0.05, ROOM.nap.x, q), lerp(0, ROOM.nap.y, q), lerp(SZ, ROOM.nap.z, q)); K.chef.root.rotation.y *= 0.8;
-        p = doze(clamp((t - 10.5) / 2.4, 0, 1)); if (t < 10.5) { p.time = 1; }
-        if (t > 12.6) p = napPose(t);
-      }
-      if (t > 9.4 || t < 6.4) { st.knife.position.copy(st.knifeHome); st.knife.rotation.set(0, 0, 0); }
-      if (t > 3.95) st.once('fly', () => { K.crate.inside.visible = false; fly(st.spr, 3.95, 1.2 / Math.max(1, st.spr.length), V(-0.05, 1.12, -0.72)); });
-      if (t > 6.7) st.once('panic', () => { st.spr.forEach(v => st.setMood(v, 'shock')); st.spr.filter((_, k) => k % 11 === 0).forEach(v => K.bubble('!', v.home.clone().add(V(0, 0.09, 0)), 1.6, 0.09)); sfx('eep'); });
-      if (t > 12.5) { st.once('relief', () => { st.spr.forEach(v => st.setMood(v, 'scared')); }); const n = Math.floor((t - 12.5) / 1.1); if (n !== st.lastZ && t < 15) { st.lastZ = n; if (n % 2 === 0) sfx('snore'); snoreZ(headAt()); } }
-      if (t > 13.2) st.once('hope', () => st.spr.filter((_, k) => k % 5 === 0).forEach(v => st.setMood(v, 'hope')));
-      K.chef.pose(p, t, dt, snap); return cold;
-    },
-  },
   restock: {
     dur: 19, night: false, topFrom: 16.4,
     cam: [[0, [1.25, 1.6, 1.0], [2.3, 1.15, -2.4], 44], [1.4, [1.0, 1.6, 0.9], [1.9, 1.15, -1.9], 44], [3.0, [0.4, 1.48, 0.3], [0.02, 1.32, -1.3], 40], [5.4, [0.25, 1.45, 0.25], [0, 1.32, -1.3], 38], [7.0, [-0.6, 1.6, 0.7], [-1.9, 1.15, -2.0], 46], [9.0, [-0.5, 1.6, 0.7], [-2.1, 1.15, -2.2], 46], [11.4, [0.5, 1.5, 0.9], [0, 1.1, -1.15], 44], [13.6, [0.35, 1.55, 0.75], [0, 1.02, -0.8], 42], [16, [0.2, 1.6, 0.8], [0, 1.0, -0.8], 42]],
@@ -248,29 +213,6 @@ const SCENES = {
       if (t > 16.2) st.once('z', () => { sfx('snore'); snoreZ(headAt()); });
       K.chef.pose(p, t, dt, snap); return cold;
     },
-  },
-  sleep: {
-    dur: 14, night: true, topFrom: 11.4,
-    cam: [[0, [-1.5, 1.75, 1.3], [0.4, 1.15, -1.6], 48], [4.2, [1.15, 1.5, 0.75], [0, 1.05, -1.1], 42], [5.4, [0.42, 1.2, 0.38], [0.1, 0.98, -0.5], 40], [7.0, [0.38, 1.2, 0.36], [0.1, 1.0, -0.6], 40], [7.6, [0.24, 1.32, 0.3], [0, 1.14, -1.1], 42], [9.6, [0.22, 1.34, 0.4], [0, 1.1, -1.1], 42], [11.2, [0.2, 1.6, 0.8], [0, 1.0, -0.8], 42]],
-    start(st) { K.crate.visible = false; K.chef.root.position.copy(ROOM.nap); K.chef.root.rotation.set(0, 0, 0); st.brave = st.spr.slice().sort((a, b) => b.p.x - a.p.x || a.p.y - b.p.y)[3] || st.spr[0]; if (st.brave) st.brave.own = true; },
-    update(st, t, dt, snap) {
-      let p = napPose(t);
-      if (t > 6.9 && t < 9.4) { // he half wakes, looks about, and drops off again
-        const q = t - 6.9; p = q < 1.5 ? { clip: 'Sleep_on_Desk', time: 17 + Math.min(1.3, q * 2.6), fade: 0.1, face: q > 0.2 ? 'wide' : 'sleep', head: [-0.42, Math.sin(q * 4.2) * 0.45, 0] } : doze(clamp((q - 1.5) / 1.0, 0, 1)); if (q >= 1.5) p.time = 3.4 + (q - 1.5) * 2.8;
-      }
-      K.clockSpin = t * 0.45;
-      const n = Math.floor(t / 2.2); if (n !== st.lastZ && (t < 6.4 || t > 9.8) && t < 12) { st.lastZ = n; snoreZ(headAt()); sfx('snore'); }
-      const b = st.brave;
-      if (b) { // one brave veg tries to sneak off
-        let off = 0; if (t > 4.6 && t < 6.9) off = Math.min(4, Math.floor((t - 4.6) / 0.5) + 1) * 0.036; else if (t >= 6.9) off = lerp(0.144, 0, seg(t, 8.3, 8.8));
-        b.s.position.copy(b.home); b.s.position.x += off; b.s.scale.setScalar(b.size); if (t > 4.6 && t < 6.6) b.s.position.y += Math.abs(Math.sin(((t - 4.6) / 0.5) * Math.PI)) * 0.03; if (t > 8.3 && t < 8.8) b.s.position.y += Math.sin(((t - 8.3) / 0.5) * Math.PI) * 0.07;
-        st.setMood(b, t > 4.4 && t < 6.9 ? 'hope' : t >= 6.9 && t < 9 ? 'shock' : 'scared');
-      }
-      if (t > 6.9) st.once('snort', () => { sfx('snort'); st.spr.forEach(v => v !== b && st.setMood(v, 'shock')); if (b) K.bubble('!', b.home.clone().add(V(0.14, 0.1, 0)), 1.2, 0.1); });
-      if (t > 9.4) st.once('calm', () => { st.spr.forEach(v => st.setMood(v, 'scared')); });
-      K.chef.pose(p, t, dt, snap); return 0;
-    },
-    end() { K.clockSpin = 0; },
   },
   ending: {
     dur: 13.5, night: false, topFrom: 99,
@@ -378,14 +320,13 @@ const Scenes = {
   poke() { if (!L || (live.state !== 'nap' && live.state !== 'stir')) return; live.noise += 0.45; live.stirFrom = -9; sfx('snort'); },
   wakeUp(hold) { if (!L) return; live.hold = !!hold; live.state = 'wake'; live.since = liveT; sfx('snort'); },
   settle() { live.hold = false; },
-  has: name => ready && !!SCENES[name],
   play(name, o) {
     const def = SCENES[name];
     if (!def || !ready) return Promise.resolve();
     Scenes.stopLive(); resize();
     return new Promise(res => {
       if (P) cleanup();
-      if (def.time) K.setTime(def.time); else K.setNight(def.night); K.chef.root.position.set(0, 0, -3.6); K.chef.root.rotation.set(0, name === 'intro' ? 0 : -0.1, 0); K.crate.visible = false;
+      if (def.time) K.setTime(def.time); else K.setNight(def.night); K.chef.root.position.set(0, 0, -3.6); K.chef.root.rotation.set(0, -0.1, 0); K.crate.visible = false;
       P = setupPlay(name, o); P.def = def; P.res = res; P.snap = true; def.start(P);
       Scenes.active = true; keys.clear(); drag = null;
       step3(0); canvas.classList.add('cut', 'on'); canvas.offsetWidth; canvas.classList.remove('cut');
@@ -408,7 +349,7 @@ const Scenes = {
   share: () => ({ R, K, scene, assets }),
   _K: () => K, _three: () => ({ R, scene, cam }),
 };
-function dispose(st) { scene.remove(st.group); st.group.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); st.tex.dispose(); st.mask.dispose(); }
+function dispose(st) { scene.remove(st.group); (st.props || []).forEach(p => p.traverse(o => { if (o.material && o.material.map) o.material.map.dispose(); })); st.group.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); st.tex.dispose(); st.mask.dispose(); }
 // a chapter story hands over: everyone is back in their own square, and the props are gone
 function goHome(st) { (st.props || []).forEach(o => (o.visible = false)); st.spr.forEach(v => { v.own = false; v.fly = null; v.s.visible = true; v.s.material.rotation = 0; v.s.position.copy(v.home); st.setMood(v, 'scared'); }); }
 function cleanup() { if (!P) return; if (P.def.end) P.def.end(); dispose(P); K.clearBubbles(); P = null; }

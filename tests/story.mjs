@@ -22,7 +22,7 @@ await p.evaluate(ch => { window.Off.enterLevel((ch - 1) * Math.ceil(Logic.LEVELS
 await p.waitForFunction(() => window.Scenes.active, null, { timeout: 60000 }); await p.evaluate(() => { document.querySelector('#three').style.transition = 'none'; });
 const shots = []; let skipped = false;
 for (const t of times) {
-  if (skipAt && t >= skipAt && !skipped) { skipped = true; await p.evaluate(t => { window.Scenes._at(t); window.Scenes.skip(); }, skipAt); }
+  if (skipAt && t > skipAt && !skipped) { skipped = true; await p.evaluate(t => { window.Scenes._at(t); window.Scenes.skip(); }, skipAt); }
   // the camera and actors at this moment, without waiting for real time to pass
   shots.push([t, await p.evaluate(t => { window.Scenes._at(Math.max(0.05, t)); return document.querySelector('#three').toDataURL('image/jpeg', 0.85); }, t)]);
 }
