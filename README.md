@@ -142,7 +142,7 @@ BRIEF.md          design brief
 
 To change the game, edit the files in `src/` and run `node build.mjs`. To check the rules and level balance: `node tests/bot.mjs 40` and `node tests/levels.mjs`. To make or reorder levels, see `levels/README.md`.
 
-The veg, specials, knife and board are pictures made for this game with Meshy's image tools (`art/`), put on screen by `src/produce.js`. The pictures have no faces: the faces, arms, tears and steam are drawn in code by `src/lifekit.js`, so each veg can act the part written for it in `src/cast/`. If the pictures can't load, the game plays with veg drawn wholly in code (`src/art.js`). The chef and the kitchen props are 3D models made for this game with Meshy, then shrunk for phones (meshopt and WebP). The chef's face is one picture with four expressions, `models/chef-face.webp`, which `src/kitchen.js` projects onto his head. The characters, names and setting are original.
+The veg were made for this game with GPT Image, and the specials, knife and board with Meshy's image tools (`art/`), put on screen by `src/produce.js`. The veg pictures have no faces: the faces, arms, tears and steam are drawn in code by `src/lifekit.js`, so each veg can act the part written for it in `src/cast/`. If the pictures can't load, the game plays with veg drawn wholly in code (`src/art.js`). The chef and the kitchen props are 3D models made for this game with Meshy, then shrunk for phones (meshopt and WebP). The chef's face is one picture with four expressions, `models/chef-face.webp`, which `src/kitchen.js` projects onto his head. The characters, names and setting are original.
 
 ## Music
 
