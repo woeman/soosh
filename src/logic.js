@@ -402,12 +402,13 @@ const Logic = (() => {
     // A hint that helps: the move whose own match does most for the goal (it doesn't look ahead, so it won't play the game for you).
     hintMove() {
       const need = new Set(this.goalList().filter(gl => gl.kind === 'collect' && gl.have < gl.need).map(gl => gl.t));
+      const iceTop = [...Array(this.W)].map((_, x) => { for (let y = 0; y < this.H; y++) if (this.frost[this.idx(x, y)] > 0) return y; return 99; });
       let best = null, bs = -1;
       for (const [a, b] of this.findMoves()) {
         const g = this.clone(1);
         if (!g.swap(a, b) || !g.pending) continue;
         const cells = [...g.expand(g.pending).clear.keys()];
-        const s = cells.reduce((n, i) => n + (g.frost[i] > 0 ? 10 : 0) + (g.c[i] && need.has(g.c[i].t) ? 10 : 0) + 1, 0);
+        const s = cells.reduce((n, i) => n + (g.frost[i] > 0 ? 10 : 0) + (g.c[i] && need.has(g.c[i].t) ? 10 : 0) + (((i / g.W) | 0) > iceTop[i % g.W] ? 2 : 0) + 1, 0); // under the ice also helps: it brings new ones down onto it
         if (s > bs) { bs = s; best = [a, b]; }
       }
       return best || this.findMoves(1)[0] || null;

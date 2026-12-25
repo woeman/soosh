@@ -17,12 +17,15 @@
   // stars won in another tab are kept
   const persist = () => { goodStars(readSave().stars).forEach((n, i) => { save.stars[i] = Math.max(save.stars[i] || 0, n); }); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 
-  // The level you're in the middle of, so closing the game never costs you your board.
+  // Levels you're in the middle of, newest first, so leaving never costs you a board.
   const NOW_KEY = 'soosh-now-v1', levelKey = lv => JSON.stringify(lv);
-  const keepBoard = () => { try { localStorage.setItem(NOW_KEY, JSON.stringify({ key: levelKey(game.level), g: game.pack() })); } catch (e) {} };
-  const dropBoard = () => { try { localStorage.removeItem(NOW_KEY); } catch (e) {} };
+  const boards = () => { try { const a = JSON.parse(localStorage.getItem(NOW_KEY)); return Array.isArray(a) ? a.filter(o => o && o.g && o.g.movesLeft > 0 && Array.isArray(o.g.c) && o.g.c.length === o.g.W * o.g.H) : []; } catch (e) { return []; } };
+  const dropBoard = (add = []) => { const key = levelKey(game.level); try { localStorage.setItem(NOW_KEY, JSON.stringify([...add, ...boards().filter(o => o.key !== key)].slice(0, 6))); } catch (e) {} };
+  const keepBoard = () => dropBoard([{ key: levelKey(game.level), g: game.pack() }]);
+  const boardOf = i => { const o = boards().find(b => b.key === levelKey(LEVELS[i])); return o && o.g; };
   function keptBoard() {
-    try { const o = JSON.parse(localStorage.getItem(NOW_KEY)), i = o ? LEVELS.findIndex(lv => levelKey(lv) === o.key) : -1; return i >= 0 && o.g.movesLeft > 0 && o.g.c.length === o.g.W * o.g.H ? { i, g: o.g } : null; } catch (e) { return null; }
+    for (const o of boards()) { const i = LEVELS.findIndex(lv => levelKey(lv) === o.key); if (i >= 0) return { i, g: o.g }; }
+    return null;
   }
 
   // ---------- sound (made in code) ----------
@@ -287,15 +290,16 @@
     if (!iconCache[key]) iconCache[key] = Art.pieceCanvas(t, 0, mood, px);
     const c = document.createElement('canvas'); c.width = c.height = px; c.getContext('2d').drawImage(iconCache[key], 0, 0); return c;
   }
-  function frostIcon(px = 80) {
+  function frostIcon(px = 80, layers = 1) {
     const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
-    Art.frost(x, px * 0.1, px * 0.1, px * 0.8, 2, 0.4); return c;
+    Art.frost(x, px * 0.1, px * 0.1, px * 0.8, layers, 0.4); return c;
   }
   function starIcon(px = 80) {
     const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
     x.fillStyle = '#f2b400'; Art.star(x, px / 2, px / 2, px * 0.42, px * 0.18); return c;
   }
-  const goalIcon = (gl, mood, px) => (gl.kind === 'collect' ? icon(gl.t, mood, px) : gl.kind === 'frost' ? frostIcon(px) : starIcon(px));
+  const goalIcon = (gl, mood, px) => (gl.kind === 'collect' ? icon(gl.t, mood, px) : gl.kind === 'frost' ? frostIcon(px, thick() ? 2 : 1) : starIcon(px));
+  const thick = () => !!(game.level.frost || []).some(r => /[2-9]/.test(r));
   function buildHud() {
     const g = $('#goals'); g.innerHTML = ''; goalEls = [];
     game.goalList().forEach(gl => {
@@ -311,9 +315,11 @@
     list.forEach((gl, k) => {
       const e = goalEls[k]; if (!e) return;
       const left = Math.max(0, gl.need - visHave(gl, k));
-      e.b.textContent = left ? (gl.kind === 'score' ? shortNum(left) : left) : '✓';
+      e.b.textContent = !left ? '✓' : gl.kind === 'score' ? `${gl.have.toLocaleString()} / ${shortNum(gl.need)}` : left; // points count up
+      e.el.classList.toggle('points', gl.kind === 'score' && !!left);
       e.el.classList.toggle('done', !left);
     });
+    $('#score').classList.toggle('double', list.some(gl => gl.kind === 'score' && gl.have < gl.need));
     $('#movesN').textContent = game.movesLeft;
     $('#moves').classList.toggle('low', game.movesLeft <= 3 && !game.won());
     if (!ending) $('#pips').className = 'n' + game.stars();
@@ -338,7 +344,7 @@
     levelIdx = clamp(i, 0, LEVELS.length - 1);
     if (!demo) { save.last = levelIdx; persist(); }
     game = opts.board ? Game.unpack(LEVELS[levelIdx], opts.board) : new Game(LEVELS[levelIdx]);
-    pillRoom = watching && !demo ? 50 : 0; queued = null; hurry = false; met = []; coach();
+    pillRoom = watching && !demo ? 50 : 0; queued = null; hurry = false; met = []; coach(); showPill();
     goalShown = game.collected.slice(); pendingGoal = new Array(TYPES.length).fill(0);
     shownScore = game.score; scoreTween = null; sel = -1; hintCells = null; busy = ending = false; down = null;
     const mid = (x, y) => Math.abs(x - 3) + Math.abs(y - 4); // the key cursor starts on a real square
@@ -364,11 +370,17 @@
     if (demo) { startLevel((Math.random() * 6) | 0); showHud(false); mode = 'title'; titleKitchen(); } else if (game && (mode === 'play' || mode === 'pause' || mode === 'card')) goLive();
   }));
   addEventListener('kitchenlost', () => { hush = false; const t = titleLive; titleLive = false; if (t) toTitle(); else if (game) layout(); });
+  // walking away while the last swap is still settling: it counts
+  function leaveBoard() {
+    if (!busy || ending || demo || watching || !game) return;
+    while (game.next());
+    if (game.won()) { save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, game.stars()); persist(); dropBoard(); } else if (game.movesLeft > 0) keepBoard(); else dropBoard();
+  }
   async function enterLevel(i, board) {
-    hideScreens();
+    leaveBoard(); hideScreens();
     const lv = LEVELS[i];
-    if (!board && !watching) dropBoard();
     startLevel(i, { board });
+    if (!board && !watching) dropBoard();
     titleLive = false; if (window.Scenes) window.Scenes.stopLive && window.Scenes.stopLive();
     const run = ++levelRun;
     if (lv.scene && !board) { mode = 'wait'; await kitchenLoaded(12000); if (run !== levelRun) return; }
@@ -408,12 +420,12 @@
 
   function card(html, buttons, opts = {}) {
     return new Promise(res => {
-      const body = $('#cardBody'); body.innerHTML = '';
+      const from = performance.now(), was = document.activeElement, body = $('#cardBody'); body.innerHTML = '';
       if (typeof html === 'string') body.innerHTML = html; else body.append(html);
-      const row = document.createElement('div'); row.style.display = 'grid'; row.style.gap = '10px';
+      const row = document.createElement('div'); row.className = 'cardButtons';
       buttons.forEach((b, k) => {
         const el = document.createElement('button'); el.className = b.cls || (k ? 'small' : 'big primary'); el.innerHTML = b.label;
-        el.onclick = () => { Sfx.wake(); close(b.v); }; row.append(el);
+        el.onclick = () => { if (performance.now() - from < (opts.hold || 0)) return; Sfx.wake(); close(b.v); }; row.append(el);
       });
       body.append(row);
       const prev = mode; mode = 'card';
@@ -421,9 +433,9 @@
       const first = row.querySelector('button'); if (first && !matchMedia('(pointer:coarse)').matches) first.focus({ preventScroll: true });
       let auto = null;
       if (opts.auto) auto = setTimeout(() => close(buttons[0].v), opts.auto);
-      const tapAway = e => { if (opts.tapClose && e.target.id === 'card') close(buttons[0].v); };
+      const tapAway = e => { if (opts.tapClose && e.target.id === 'card' && performance.now() - from >= (opts.hold || 0)) close(buttons[0].v); };
       $('#card').addEventListener('pointerdown', tapAway);
-      function close(v) { clearTimeout(auto); $('#card').removeEventListener('pointerdown', tapAway); $('#card').hidden = true; mode = prev === 'card' ? 'play' : prev; res(v); }
+      function close(v) { clearTimeout(auto); $('#card').removeEventListener('pointerdown', tapAway); $('#card').hidden = true; mode = prev === 'card' ? 'play' : prev; if (was && was.getClientRects().length && !matchMedia('(pointer:coarse)').matches) was.focus({ preventScroll: true }); res(v); }
     });
   }
   // what the level wants, in a few plain words
@@ -444,10 +456,15 @@
     });
     wrap.append(g);
     if (!watching) { const w = goalWords(); if (w) { const p = document.createElement('p'); p.className = 'say'; p.textContent = w; wrap.insertBefore(p, g); } }
+    if (!watching && thick()) { // thick ice, then thin, then gone
+      const r = document.createElement('div'); r.className = 'tipRow'; const to = () => { const b = document.createElement('b'); b.textContent = '→'; return b; };
+      const free = document.createElement('b'); free.textContent = '✓'; free.style.cssText = 'font-size:30px;color:#2f9a55';
+      r.append(frostIcon(112, 2), to(), frostIcon(112, 1), to(), free); wrap.append(r);
+    }
     const m = document.createElement('p'); m.className = 'note'; m.textContent = game.movesLeft + ' moves'; wrap.append(m);
     if (!watching) {
       const st = document.createElement('p'); st.className = 'marks';
-      st.innerHTML = `Finish with ${Game.starMarks(game.level)[1]} left for <i>★★★</i>`; wrap.append(st);
+      st.innerHTML = `Moves left over: ${Game.starMarks(game.level)[0]} for <i>★★</i>, ${Game.starMarks(game.level)[1]} for <i>★★★</i>`; wrap.append(st);
     }
     return card(wrap, [{ label: 'Go', v: 1 }], { auto: watching ? 1400 : 0, tapClose: true });
   }
@@ -469,30 +486,45 @@
       const x = c.getContext('2d'); x.scale(2, 2);
       const cells = shape === 'L' ? [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]] : [...Array(n)].map((_, k) => [k, 0]);
       cells.forEach(([cx, cy]) => { x.save(); x.translate(cx * px + px / 2, cy * px + px / 2); Art.piece(x, kind, 0, px * 0.4, { mood: 'scared', t: 0 }); x.restore(); });
-      c.style.height = rows * (just ? 34 : 22) + 'px';
+      c.style.height = rows * (just ? 34 : 15) + 'px';
       const arrow = document.createElement('b'); arrow.textContent = '→'; arrow.style.fontSize = '24px';
       const out = document.createElement('canvas'); out.width = out.height = 160; const ox = out.getContext('2d'); ox.translate(80, 82);
-      Art.piece(ox, kind, just ? just[0].s : s, 52, { mood: 'scared', t: 0.5 }); out.style.height = out.style.width = (just ? 84 : 60) + 'px';
-      r.append(c, arrow, out); wrap.append(r);
-      const w = document.createElement('p'); w.className = 'say'; w.textContent = just ? does : `${name}. ${does}`; wrap.append(w);
+      Art.piece(ox, kind, just ? just[0].s : s, 52, { mood: 'scared', t: 0.5 }); out.style.height = out.style.width = (just ? 84 : 54) + 'px';
+      const w = document.createElement('p'); w.className = 'say'; w.innerHTML = just ? does : `<b>${name}</b><br>${does}`;
+      if (just) { r.append(c, arrow, out); wrap.append(r, w); } else { const pic = document.createElement('div'); pic.append(out, c); r.className = 'helper'; r.append(pic, w); wrap.append(r); }
     });
-    return card(wrap, [{ label: 'Got it', v: 1 }], { tapClose: true });
+    if (!just) {
+      const p = document.createElement('p'); p.className = 'say'; p.textContent = 'Swap two helpers together for something bigger. Moves left over at the end earn stars.'; wrap.append(p);
+      if (matchMedia('(pointer:fine)').matches) { const q = document.createElement('p'); q.className = 'note'; q.textContent = 'Keys: arrows move, Space picks, H hint, W watch, Esc pause'; wrap.append(q); }
+    }
+    return card(wrap, [{ label: 'Got it', v: 1 }], { tapClose: true, hold: just ? 500 : 0 }); // a stray tap can't close it unseen
   }
   // The very first level shows the move: a hand slides one veg into line, over and over, until they do it themselves.
   let coachMove = null, coachT = 0;
   function coach(moved) {
     const el = $('#coach'), on = !moved && game && !demo && !watching && !ending && mode === 'play' && (save.taught || 0) < 2 && levelIdx === 0;
     coachMove = on ? game.hintMove() : null; coachT = clock; el.hidden = !on;
-    if (on) { el.textContent = save.taught ? 'They got away! Now free the rest.' : 'Swap two to line up three of a kind'; el.style.left = bx0 + bw / 2 + 'px'; el.style.top = by0 + bh - pad * 0.3 + 'px'; }
+    if (on) { el.textContent = save.taught ? 'They got away! Now free the rest.' : 'Swap two to line up three of a kind'; placeCoach(); }
+  }
+  function placeCoach() { const el = $('#coach'); el.style.left = (flat() ? bx0 / 2 : bx0 + bw / 2) + 'px'; el.style.top = (flat() ? H * 0.8 : wide() ? by0 + bh + 6 : by0 - 26) + 'px'; }
+  // the first time someone plays with keys, name them once
+  function keyTip() {
+    if (save.keys || coachMove) return; save.keys = true; persist();
+    const el = $('#coach'); el.textContent = 'Arrows move · Space picks · H hint · W watch · Esc pause'; el.hidden = false; placeCoach(); later(7, () => { if (!coachMove) el.hidden = true; });
   }
   function drawCoach() {
     if (busy || mode !== 'play') return;
-    const [a, b] = coachMove, A = game.c[a], B = game.c[b]; if (!A || !B) return;
+    const at = showSwap(coachMove, coachT); if (!at) return;
+    at.forEach(([x, y], k) => { Art.rr(ctx, x - cs / 2 + 2, y - cs / 2 + 2, cs - 4, cs - 4, cs * 0.22); ctx.fillStyle = k ? 'rgba(255,255,235,0.45)' : 'rgba(255,255,235,0.8)'; ctx.fill(); ctx.lineWidth = cs * 0.07; ctx.strokeStyle = '#ff7a52'; ctx.stroke(); });
+  }
+  // a hand slides one of the two over to the other, again and again
+  function showSwap([a, b], since) {
+    const A = game.c[a], B = game.c[b]; if (!A || !B) return null;
     // the hand carries the one that ends up in line
     const c = game.c; [c[a], c[b]] = [B, A]; const swap = !game.lineAt(b) && game.lineAt(a); [c[a], c[b]] = [A, B];
     const [i, j] = swap ? [b, a] : [a, b], p = cellPx(i % game.W, (i / game.W) | 0), q = cellPx(j % game.W, (j / game.W) | 0);
-    [p, q].forEach(([x, y], k) => { Art.rr(ctx, x - cs / 2 + 2, y - cs / 2 + 2, cs - 4, cs - 4, cs * 0.22); ctx.fillStyle = k ? 'rgba(255,255,235,0.45)' : 'rgba(255,255,235,0.8)'; ctx.fill(); ctx.lineWidth = cs * 0.07; ctx.strokeStyle = '#ff7a52'; ctx.stroke(); });
-    coachHand = { x0: p[0], y0: p[1], x1: q[0], y1: q[1], t0: clock - Math.min(0.5, ((clock - coachT) % 1.5) * 0.55) };
+    coachHand = { x0: p[0], y0: p[1], x1: q[0], y1: q[1], t0: clock - Math.min(0.5, ((clock - since) % 1.5) * 0.55) };
+    return [p, q];
   }
   let coachHand = null;
   function chefFace() { const i = new Image(); i.src = 'models/chef-portrait.webp'; i.alt = ''; i.className = 'cardChef'; return i; }
@@ -526,12 +558,14 @@
   async function resolve() {
     let ph, guard = 0;
     while ((ph = game.next()) && guard++ < 200) {
+      if (hurry) { while (game.next()); placeAll(); updateHud(); return; } // straight to how it ends
       if (ph.type === 'clear') await animClear(ph);
       else if (ph.type === 'fall') await animFall(ph);
       else if (ph.type === 'shuffle') await animShuffle(ph);
       updateHud();
     }
   }
+  function placeAll() { sprites.clear(); effects = []; game.c.forEach((p, i) => { if (p) makeSprite(p, i % game.W, (i / game.W) | 0); }); visFrost = game.frost.slice(); }
   function animClear(ph) {
     let maxD = 0, k = 0;
     // the special being made glows first
@@ -551,6 +585,7 @@
         const x = c.i % game.W, y = (c.i / game.W) | 0;
         if (c.frostBefore > c.frostAfter) {
           visFrost[c.i] = c.frostAfter; const [px, py] = cellPx(x, y); burst(px, py, 'ice', 10); Sfx.crack();
+          if (c.frostAfter > 0) crackIt(px, py); // the count waits for the second crack, so say that the first one worked
         }
         if (c.id < 0) return;
         const sp = sprites.get(c.id); if (!sp) return;
@@ -588,6 +623,11 @@
     // neighbours flinch
     later(0.02, () => sprites.forEach(s => { if (Math.random() < 0.5) s.shock = Math.max(s.shock, 0.35 + Math.random() * 0.2); }));
     return wait(maxD + 0.2);
+  }
+  let crackT = -9;
+  function crackIt(px, py) {
+    const e = goalEls.find(e => e.gl.kind === 'frost'); if (e) { e.el.classList.add('bump'); setTimeout(() => e.el.classList.remove('bump'), 240); }
+    if (clock - crackT < 0.6) return; crackT = clock; popups.push({ x: px, y: py, text: 'Cracked!', life: 0, slow: true });
   }
   let scoreTween = null;
   const CHEERS = ['Nice!', 'Lovely!', 'Go, go, go!', 'Great escape!'];
@@ -631,6 +671,7 @@
   }
   function animShuffle(ph) {
     sprites.forEach(s => { s.shock = 0.9; });
+    popups.push({ x: bx0 + bw / 2, y: by0 + bh * 0.4, text: 'All change!', life: 0, cheer: true });
     ph.moves.forEach(m => { const sp = sprites.get(m.id); if (sp) { sp.sw = { fx: sp.x, fy: sp.y, tx: m.x, ty: m.ty, t0: clock, d: 0.6, arc: true }; } });
     return wait(0.62).then(() => { ph.moves.forEach(m => { const sp = sprites.get(m.id); if (sp) { sp.x = m.x; sp.y = sp.ty = m.ty; sp.sw = null; sp.t = m.t; } }); });
   }
@@ -639,10 +680,11 @@
     if (!game || demo || mode !== 'play') return;
     if (game.won()) return winFlow();
     if (game.movesLeft <= 0) return loseFlow();
-    if (watching) return botTurn();
+    lastAct = clock; // time to look starts when the board is still
+    if (watching) { met = []; return botTurn(); }
     if (game.movesUsed) keepBoard();
     // the first time they make one of the specials, say what it does
-    const now = game, fresh = met.find(m => !(save.met || {})[m.s === SP.COL ? SP.ROW : m.s]); met = [];
+    const now = game, fresh = met.find(m => game.c.some(p => p && p.id === m.id && p.s === m.s) && !(save.met || {})[m.s === SP.COL ? SP.ROW : m.s]); met = [];
     if (fresh) { queued = null; save.met = { ...save.met, [fresh.s === SP.COL ? SP.ROW : fresh.s]: 1 }; persist(); await specialsCard([fresh]); lastAct = clock; if (game !== now) return; }
     coach();
     if (queued) { // a swap they made while the last one was still settling
@@ -685,6 +727,7 @@
     if (v === 'again') return enterLevel(levelIdx);
     if (v === 'menu') return toTitle();
     if (lv.end && kitchen()) await runScene('ending', { toTitle: true });
+    if ((lv.end || last) && watching) return enterLevel(0); // round again
     if (lv.end || last) return toTitle(true);
     return enterLevel(levelIdx + 1);
   }
@@ -703,7 +746,7 @@
       game.goalList().filter(gl => gl.have < gl.need).forEach(gl => { const d = document.createElement('div'), s = document.createElement('span'), n = gl.need - gl.have; d.append(goalIcon(gl, 'scared', 96)); s.textContent = gl.kind === 'score' ? shortNum(n) + ' points' : n; d.append(s); g.append(d); });
       wrap.append(g);
     }
-    const v = await card(wrap, [{ label: '+5 moves', v: 'more' }, { label: 'Try again', v: 'again', cls: 'small' }, { label: 'Menu', v: 'menu', cls: 'small' }], { auto: watching ? 1600 : 0 });
+    const v = await card(wrap, [{ label: 'Keep going <small>+5 moves</small>', v: 'more' }, { label: 'Start again', v: 'again', cls: 'small' }, { label: 'Menu', v: 'menu', cls: 'small' }], { auto: watching ? 1600 : 0 });
     busy = ending = false; if (kitchen()) window.Scenes.settle();
     if (v === 'more') {
       game.movesLeft += 5; updateHud(); mode = 'play';
@@ -731,14 +774,16 @@
     if (turn !== botTurns || !watching || mode !== 'play') return;
     await playMove(m[0], m[1]);
   }
+  // While watching, and after taking over in the same level, the label under the board is the switch.
+  function showPill() { $('#watchPill').hidden = demo || !(watching || (pillRoom && mode === 'play')); $('#watchPill span').textContent = watching ? 'Watching · tap to play' : 'Watch again'; }
   function setWatching(on) {
     watching = on;
-    $('#watchPill').hidden = !on || demo;
+    showPill();
     if (window.Scenes && window.Scenes.active) $('#skip').hidden = on;
     if (on) { pillRoom = 50; coach(); if (game && !demo) refit(); botTurn(); } // turning it off leaves the board where it is, under their finger
   }
   $('#skip').addEventListener('click', () => { $('#skip').hidden = true; if (ending) hurry = true; else if (window.Scenes) window.Scenes.skip(); });
-  $('#watchPill').addEventListener('click', () => { Sfx.wake(); setWatching(false); });
+  $('#watchPill').addEventListener('click', () => { Sfx.wake(); setWatching(!watching); });
   $('#three').addEventListener('pointerdown', () => { if (watching && mode === 'scene') setWatching(false); });
 
   // ---------- input ----------
@@ -815,7 +860,7 @@
     if (k === 'w') { setWatching(!watching); return; }
     const dir = { arrowup: [0, -1], i: [0, -1], arrowdown: [0, 1], k: [0, 1], arrowleft: [-1, 0], j: [-1, 0], arrowright: [1, 0], l: [1, 0] }[k];
     if (watching && (dir || k === ' ' || k === 'enter')) { e.preventDefault(); setWatching(false); cursor.on = true; return; }
-    lastAct = clock;
+    lastAct = clock; if (dir) keyTip();
     if (dir) {
       e.preventDefault();
       if (!cursor.on) { cursor.on = true; if (sel >= 0) { cursor.x = sel % game.W; cursor.y = (sel / game.W) | 0; } return; }
@@ -855,6 +900,7 @@
   function openPause() { if (mode !== 'play' || demo || ending) return; down = null; mode = 'pause'; $('#pWatchName').textContent = watching ? 'Stop watching' : 'Watch it play'; $('#restartBtn').textContent = 'Restart level'; showScreen('pause'); }
   $('#menuBtn').onclick = () => { Sfx.wake(); openPause(); };
   $('#pWatchBtn').onclick = () => { setWatching(!watching); $('#resumeBtn').click(); };
+  $('#pSetBtn').onclick = () => openSettings();
   $('#helpBtn').onclick = () => specialsCard();
   $('#resumeBtn').onclick = () => { hideScreens(); mode = 'play'; lastAct = clock; if (!busy) afterSettle(); }; // the last move may have finished meanwhile
   $('#restartBtn').onclick = e => { // one stray tap shouldn't lose a board
@@ -877,7 +923,8 @@
       b.innerHTML = `${i + 1}<small>${'★'.repeat(st)}</small>`;
       const goal = lv.goal.collect ? +Object.keys(lv.goal.collect)[0] : null;
       if (goal != null) b.append(icon(goal, 'scared', 52));
-      b.onclick = () => { demo = false; setWatching(false); enterLevel(i); };
+      const kept = boardOf(i); if (kept) { b.classList.add('going'); b.title = 'Half way'; }
+      b.onclick = () => { leaveBoard(); demo = false; setWatching(false); enterLevel(i, boardOf(i)); };
       g.append(b);
     });
     mode = mode === 'pause' ? 'pause' : 'title';
@@ -901,7 +948,7 @@
   $('#musOn').onchange = e => { save.mus = e.target.checked; persist(); Music.again(); };
 
   function toTitle(fromEnding) {
-    levelRun++; hush = false; titleLive = false; if (window.Scenes) window.Scenes.stopLive();
+    leaveBoard(); levelRun++; hush = false; titleLive = false; if (window.Scenes) window.Scenes.stopLive();
     hideScreens(); setWatching(false);
     demo = true; watching = true;
     startLevel((Math.random() * 6) | 0);
@@ -937,11 +984,11 @@
   // ---------- drawing ----------
   let last = performance.now();
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000) * (hurry ? 2.5 : 1); last = now; clock += dt;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
     // timers
-    for (let k = 0; k < timers.length; k++) { const t = timers[k]; if (clock >= t.at) { timers.splice(k--, 1); try { t.fn(); } catch (e) { console.error(e); } } }
+    for (const t of timers.slice()) { if (hurry || clock >= t.at) { timers.splice(timers.indexOf(t), 1); try { t.fn(); } catch (e) { console.error(e); } } }
     if (demo && !titleLive) demoTick();
-    if (mode === 'play' && !busy && !watching && game && game.settled() && clock - lastAct > 7 && !hintCells) showHint();
+    if (mode === 'play' && !busy && !watching && game && game.settled() && clock - lastAct > 8 && !hintCells) showHint();
     if (scoreTween) { const k = clamp((clock - scoreTween.t0) / 0.5, 0, 1); shownScore = Math.round(scoreTween.from + (scoreTween.to - scoreTween.from) * ease(k)); $('#scoreN').textContent = shownScore.toLocaleString(); if (k >= 1) scoreTween = null; }
     if (window.Scenes && window.Scenes.active) { requestAnimationFrame(frame); return; }
     if (titleLive) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawParticles(dt); requestAnimationFrame(frame); return; }
@@ -965,8 +1012,9 @@
     if (hintCells) { // two squares ringed together, with an arrow for the swap
       const [p, q] = hintCells.map(i => cellPx(i % game.W, (i / game.W) | 0)), w = 0.5 + 0.5 * Math.sin((clock - hintT) * 5), g = cs * (0.03 - w * 0.05);
       const x = Math.min(p[0], q[0]) - cs / 2 + g, y = Math.min(p[1], q[1]) - cs / 2 + g, ww = Math.abs(p[0] - q[0]) + cs - g * 2, hh = Math.abs(p[1] - q[1]) + cs - g * 2;
-      Art.rr(ctx, x, y, ww, hh, cs * 0.24); ctx.fillStyle = `rgba(255,255,235,${0.45 + w * 0.3})`; ctx.fill();
-      ctx.lineWidth = cs * 0.13; ctx.strokeStyle = '#3b2418'; ctx.stroke(); ctx.lineWidth = cs * 0.075; ctx.strokeStyle = '#ff7a52'; ctx.stroke();
+      Art.rr(ctx, x, y, ww, hh, cs * 0.24); ctx.fillStyle = `rgba(255,255,235,${0.2 + w * 0.2})`; ctx.fill();
+      ctx.lineWidth = cs * 0.17; ctx.strokeStyle = '#3b2418'; ctx.stroke(); ctx.lineWidth = cs * 0.08; ctx.strokeStyle = '#fff'; ctx.stroke();
+      showSwap(hintCells, hintT);
     }
     if (coachMove) drawCoach();
     // selection
@@ -1129,7 +1177,7 @@
         const q = ease(age / d); ctx.save(); ctx.globalAlpha = (1 - age / d) * 0.8; ctx.strokeStyle = '#fff3c4'; ctx.lineWidth = cs * 0.13 * (1 - age / d) + 1; ctx.beginPath(); ctx.arc(f.px, f.py, cs * f.r * q, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
       } else if (f.kind === 'puff') {
         const d = 0.55; if (age > d) { effects.splice(k--, 1); continue; }
-        const q = ease(age / d), R = cs * (0.6 + f.r * 1.6) * q;
+        const q = ease(age / d), R = cs * (0.45 + f.r * 1.1) * q; // as far as it reaches
         ctx.save(); ctx.globalAlpha = 1 - age / d;
         const g = ctx.createRadialGradient(f.px, f.py, R * 0.2, f.px, f.py, R); g.addColorStop(0, 'rgba(210,245,150,0.9)'); g.addColorStop(1, 'rgba(120,190,60,0)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.px, f.py, R, 0, Math.PI * 2); ctx.fill();

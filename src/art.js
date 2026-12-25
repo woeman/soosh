@@ -356,7 +356,7 @@ const Art = (() => {
     const off = (t * 1.6) % 1;
     for (let k = -3; k <= 3; k++) { const x = (k + off - 0.5) * L * 0.3; if (Math.abs(x) > L * 0.92) continue; ctx.beginPath(); ctx.moveTo(x, y - H / 2 + 1); ctx.lineTo(x, y + H / 2 - 1); ctx.stroke(); }
     // little speed arrows
-    ctx.fillStyle = '#ff6f4e'; ctx.strokeStyle = INK; ctx.lineWidth = r * 0.07; ctx.lineJoin = 'round';
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = r * 0.15; ctx.lineJoin = 'round';
     [-1, 1].forEach(s => { ctx.beginPath(); ctx.moveTo(s * (L + 0.26 * r), y); ctx.lineTo(s * (L - 0.06 * r), y - 0.27 * r); ctx.lineTo(s * (L - 0.06 * r), y + 0.27 * r); ctx.closePath(); ctx.stroke(); ctx.fill(); });
     ctx.restore();
   }
