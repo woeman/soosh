@@ -570,6 +570,121 @@ const Art = (() => {
     ctx.restore();
   }
 
+  // ---------- the chef's sleepy hand ----------
+  // Two cells wide. The origin is the middle of the edge his fingertips reach, u is one cell, up is negative.
+  // pose: tuck 0..1 (thumb folded in under the cuff), curl 0..1 (fingers drawn in), wig 0..1 (how ticklish), ph (where in the wiggle)
+  const SKIN = '#8f4d2e', LINEN = '#5a4a52';
+  function handParts(u, pose) {
+    const { tuck = 0, curl = 0, wig = 0, ph = 0 } = pose, sway = k => Math.sin(ph * TAU + k * 2.1) * wig;
+    const parts = [];
+    // a finger is a soft sausage, a little fatter towards the tip
+    const finger = (k, x, y, ang, len, w) => parts.push({ k, x: x * u, y: y * u, a: ang + sway(k) * 0.17, len: len * u * (1 - curl * 0.34 + sway(k + 4) * 0.07), w: w * u * (1 + curl * 0.1) });
+    finger(0, -0.6, -1.06, 0.2, 0.93, 0.43);
+    finger(1, 0, -1.02, 0.01, 0.97, 0.45);
+    finger(2, 0.6, -1.06, -0.2, 0.9, 0.43);
+    finger(3, -0.5 + tuck * 0.2, -1.66, 0.7 - tuck * 0.6, 0.92 - tuck * 0.2, 0.42);
+    return parts;
+  }
+  function fingerPath(ctx, p) {
+    const w = p.w / 2, L = p.len;
+    ctx.beginPath(); ctx.moveTo(-w * 0.9, -w * 0.6);
+    ctx.bezierCurveTo(-w * 0.95, L * 0.35, -w * 1.12, L * 0.5, -w * 1.06, L - w * 0.95);
+    ctx.bezierCurveTo(-w * 1.0, L + w * 0.1, w * 1.0, L + w * 0.1, w * 1.06, L - w * 0.95);
+    ctx.bezierCurveTo(w * 1.12, L * 0.5, w * 0.95, L * 0.35, w * 0.9, -w * 0.6); ctx.closePath();
+  }
+  function palmPath(ctx, u) {
+    ctx.beginPath(); ctx.moveTo(-0.5 * u, -2.1 * u);
+    ctx.bezierCurveTo(-0.62 * u, -1.8 * u, -0.86 * u, -1.6 * u, -0.85 * u, -1.22 * u);
+    ctx.bezierCurveTo(-0.85 * u, -0.86 * u, -0.5 * u, -0.84 * u, -0.3 * u, -0.88 * u);
+    ctx.quadraticCurveTo(0, -0.78 * u, 0.3 * u, -0.88 * u);
+    ctx.bezierCurveTo(0.5 * u, -0.84 * u, 0.85 * u, -0.86 * u, 0.85 * u, -1.22 * u);
+    ctx.bezierCurveTo(0.86 * u, -1.6 * u, 0.62 * u, -1.8 * u, 0.5 * u, -2.1 * u); ctx.closePath();
+  }
+  function hand(ctx, u, pose) {
+    const parts = handParts(u, pose), lw = Math.max(1.2, u * 0.035);
+    const put = (p, fn) => { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); fingerPath(ctx, p); fn(p); ctx.restore(); };
+    ctx.lineJoin = ctx.lineCap = 'round';
+    // one ink outline round the whole hand, then the skin over it
+    ctx.strokeStyle = SKIN; ctx.lineWidth = lw * 2;
+    parts.forEach(p => put(p, () => ctx.stroke())); palmPath(ctx, u); ctx.stroke();
+    const flesh = p => {
+      const g = ctx.createLinearGradient(-p.w * 0.6, 0, p.w * 0.6, p.len * 0.25); g.addColorStop(0, '#ffdfc2'); g.addColorStop(0.5, '#ffcfa6'); g.addColorStop(1, '#f2ae83'); ctx.fillStyle = g; ctx.fill();
+      ctx.save(); ctx.clip();
+      const tip = ctx.createRadialGradient(0, p.len - p.w * 0.3, 0, 0, p.len - p.w * 0.3, p.w * 0.95); tip.addColorStop(0, 'rgba(255,120,105,0.5)'); tip.addColorStop(1, 'rgba(255,120,105,0)'); ctx.fillStyle = tip; ctx.fillRect(-p.w, 0, p.w * 2, p.len + p.w); ctx.restore();
+      // crease at the middle joint
+      ctx.strokeStyle = 'rgba(178,92,54,0.5)'; ctx.lineWidth = lw * 0.8;
+      [0, 0.1].forEach(d => { ctx.beginPath(); ctx.moveTo(-p.w * (0.2 - d * 0.6), p.len * (0.42 + d)); ctx.quadraticCurveTo(0, p.len * (0.46 + d), p.w * (0.2 - d * 0.6), p.len * (0.42 + d)); ctx.stroke(); });
+      // nail
+      const n = p.w * 0.27, y = p.len - p.w * 0.36;
+      rr(ctx, -n, y - n * 1.1, n * 2, n * 2.1, n * 0.9); ctx.fillStyle = '#ffd9d2'; ctx.fill(); ctx.strokeStyle = 'rgba(190,100,80,0.6)'; ctx.lineWidth = lw * 0.7; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.ellipse(-n * 0.3, y - n * 0.3, n * 0.25, n * 0.5, 0.2, 0, TAU); ctx.fill();
+    };
+    parts.forEach(p => put(p, flesh));
+    palmPath(ctx, u); const g = ctx.createRadialGradient(-0.3 * u, -1.55 * u, 0.1 * u, 0, -1.35 * u, 1.05 * u); g.addColorStop(0, '#ffe6cd'); g.addColorStop(0.55, '#ffd4ae'); g.addColorStop(1, '#f6bb91'); ctx.fillStyle = g; ctx.fill();
+    // where the thumb tucks in
+    ctx.strokeStyle = 'rgba(165,82,48,0.6)'; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(-0.71 * u, -1.66 * u); ctx.bezierCurveTo(-0.56 * u, -1.62 * u, -0.56 * u, -1.36 * u, -0.8 * u, -1.24 * u); ctx.stroke();
+    // baby dimples and rosy knuckles
+    [-0.56, 0, 0.56].forEach((x, k) => {
+      const y = k === 1 ? -1.05 : -1.1, r = ctx.createRadialGradient(x * u, y * u, 0, x * u, y * u, 0.24 * u); r.addColorStop(0, 'rgba(255,125,105,0.42)'); r.addColorStop(1, 'rgba(255,125,105,0)');
+      ctx.fillStyle = r; ctx.beginPath(); ctx.arc(x * u, y * u, 0.24 * u, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(165,82,48,0.65)'; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(x * u, (y - 0.04) * u, 0.075 * u, 0.25, Math.PI - 0.25); ctx.stroke();
+    });
+    // the webs between the fingers
+    ctx.strokeStyle = 'rgba(165,82,48,0.55)'; ctx.lineWidth = lw; [-0.3, 0.3].forEach(x => { ctx.beginPath(); ctx.moveTo(x * u, -0.87 * u); ctx.lineTo(x * u * 0.97, -1.0 * u); ctx.stroke(); });
+    shine(ctx, -0.08 * u, -1.56 * u, 0.24 * u, 0.075 * u, 0.42, -0.16);
+    // shade falling from the cuff
+    ctx.save(); palmPath(ctx, u); ctx.clip(); ctx.fillStyle = 'rgba(150,75,45,0.28)'; ctx.beginPath(); ctx.ellipse(0, -1.93 * u, 0.8 * u, 0.2 * u, 0, 0, TAU); ctx.fill(); ctx.restore();
+  }
+  // White jacket sleeve with a turned-back cuff; len cells long, its cuff sitting at the wrist.
+  function sleeve(ctx, u, len) {
+    const lw = Math.max(1.2, u * 0.035), arm = () => {
+      ctx.beginPath(); ctx.moveTo(-0.7 * u, -2.1 * u); let y = -2.1; const steps = [];
+      while (y > -2 - len) { steps.push(y); y -= 0.92; }
+      steps.forEach((v, k) => ctx.quadraticCurveTo(-(0.86 - (k % 2) * 0.03) * u, (v - 0.46) * u, -0.74 * u, (v - 0.92) * u));
+      ctx.lineTo(0.74 * u, (steps[steps.length - 1] - 0.92) * u);
+      steps.slice().reverse().forEach((v, k) => ctx.quadraticCurveTo((0.86 - (k % 2) * 0.03) * u, (v - 0.46) * u, (v === steps[0] ? 0.7 : 0.74) * u, v * u)); ctx.closePath();
+    };
+    ctx.lineJoin = ctx.lineCap = 'round';
+    const cloth = ctx.createLinearGradient(-0.85 * u, 0, 0.85 * u, 0); cloth.addColorStop(0, '#f6eee0'); cloth.addColorStop(0.3, '#fffcf3'); cloth.addColorStop(0.65, '#f5ecdd'); cloth.addColorStop(1, '#d3c4b4');
+    arm(); ctx.strokeStyle = LINEN; ctx.lineWidth = lw * 2; ctx.stroke(); ctx.fillStyle = cloth; ctx.fill();
+    ctx.save(); arm(); ctx.clip();
+    // soft folds where the sleeve has bunched up
+    for (let k = 0, y = -2.62; y > -2 - len; k++, y -= 0.92) {
+      const s = k % 2 ? -1 : 1;
+      ctx.strokeStyle = 'rgba(140,115,105,0.42)'; ctx.lineWidth = lw * 1.1;
+      ctx.beginPath(); ctx.moveTo(s * 0.78 * u, (y - 0.2) * u); ctx.quadraticCurveTo(s * 0.3 * u, (y + 0.02) * u, -s * 0.12 * u, (y - 0.08) * u); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-s * 0.78 * u, (y - 0.5) * u); ctx.quadraticCurveTo(-s * 0.5 * u, (y - 0.38) * u, -s * 0.24 * u, (y - 0.42) * u); ctx.stroke();
+      ctx.fillStyle = 'rgba(150,120,105,0.14)'; ctx.beginPath(); ctx.moveTo(s * 0.9 * u, (y - 0.24) * u); ctx.quadraticCurveTo(s * 0.3 * u, y * u, -s * 0.12 * u, (y - 0.08) * u); ctx.quadraticCurveTo(s * 0.35 * u, (y + 0.2) * u, s * 0.9 * u, (y + 0.08) * u); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(90,60,50,0.2)'; ctx.fillRect(-u, -2.42 * u, 2 * u, 0.13 * u);
+    ctx.restore();
+    // cuff, with a navy band like his apron
+    rr(ctx, -0.84 * u, -2.32 * u, 1.68 * u, 0.44 * u, 0.17 * u); ctx.lineWidth = lw * 2; ctx.strokeStyle = LINEN; ctx.stroke(); ctx.fillStyle = cloth; ctx.fill();
+    ctx.save(); rr(ctx, -0.84 * u, -2.32 * u, 1.68 * u, 0.44 * u, 0.17 * u); ctx.clip(); ctx.fillStyle = '#3d4f8f'; ctx.fillRect(-u, -2.03 * u, 2 * u, 0.065 * u); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(-u, -2.27 * u, 2 * u, 0.04 * u); ctx.restore();
+  }
+  // Just the outline of his hand, to show where it will land.
+  function handGhost(ctx, u) {
+    const parts = handParts(u, {}), each = fn => { parts.forEach(p => { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); fingerPath(ctx, p); fn(); ctx.restore(); }); palmPath(ctx, u); fn(); };
+    ctx.lineJoin = 'round';
+    [['#fffaf0', 0.17], ['#5a3418', 0.07]].forEach(([c, w]) => { ctx.strokeStyle = c; ctx.lineWidth = Math.max(2, u * w); each(() => ctx.stroke()); });
+    ctx.globalCompositeOperation = 'destination-out'; each(() => ctx.fill());
+  }
+  // Each pose is drawn once per size, with its flat shadow, and kept.
+  const handCache = new Map();
+  function handImage(u, dpr, kind, pose) {
+    const q = kind === 'sleeve' ? pose : { tuck: Math.round((pose.tuck || 0) * 3) / 3, curl: Math.round(pose.curl * 4) / 4, wig: Math.round(pose.wig * 3) / 3, ph: (Math.round(pose.ph * 8) % 8) / 8 };
+    if (kind === 'hand' && !q.wig) q.ph = 0;
+    const key = [u, dpr, kind, q.len || 0, q.tuck || 0, q.curl || 0, q.wig || 0, q.ph || 0].join();
+    let im = handCache.get(key); if (im) return im;
+    const w = 2.8 * u, h = (kind === 'sleeve' ? q.len + 0.4 : 2.4) * u, up = (kind === 'sleeve' ? q.len + 2.1 : 2.2) * u;
+    const make = () => { const c = document.createElement('canvas'); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr); const x = c.getContext('2d'); x.scale(dpr, dpr); x.translate(w / 2, up); return [c, x]; };
+    const [c, x] = make(); kind === 'sleeve' ? sleeve(x, u, q.len) : kind === 'ghost' ? handGhost(x, u) : hand(x, u, q);
+    const [d, y] = make(); y.setTransform(1, 0, 0, 1, 0, 0); y.drawImage(c, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#4a2410'; y.fillRect(0, 0, d.width, d.height);
+    im = { c, shadow: d, w, h, up }; handCache.set(key, im);
+    if (handCache.size > 40) handCache.delete(handCache.keys().next().value);
+    return im;
+  }
+
   // Bodies don't change, so each kind is drawn once per size and reused; only the faces are drawn live.
   const bodyCache = new Map();
   function body(t, r, dpr) {
@@ -593,5 +708,5 @@ const Art = (() => {
     Cast.paint(ctx, t, r, f, dpr);
   }
 
-  return { piece, pieceFast, drawBody, face, BODY, FACE, BLUSH, grad, outline, shine, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody };
+  return { piece, pieceFast, drawBody, face, BODY, FACE, BLUSH, grad, outline, shine, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody, handImage };
 })();

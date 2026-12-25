@@ -307,6 +307,8 @@ const Logic = (() => {
   // (swap it with a piece and every piece of that kind escapes).
   const SP = { NONE: 0, ROW: 1, COL: 2, PUFF: 3, FISH: 4 };
 
+  const HAND_W = 2; // the sleeping hand is this many columns wide
+
   function mulberry(seed) {
     let a = seed >>> 0;
     return function () {
@@ -333,6 +335,11 @@ const Logic = (() => {
       this.frost = new Array(N).fill(0);
       if (level.mask) level.mask.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === ' ' || ch === '_') this.active[y * this.W + x] = false; }));
       if (level.frost) level.frost.forEach((row, y) => [...row].forEach((ch, x) => { const d = +ch; if (d > 0 && this.active[y * this.W + x]) this.frost[y * this.W + x] = d; }));
+      // the sleeping chef's hand: two columns wide, reaching down from the top edge
+      this.hand = level.hand ? { x: level.hand.x, reach: level.hand.reach } : null;
+      this.handStart = this.hand ? this.hand.reach : 0;
+      this.tickle = null; // where the player's own match touched him
+      this.own = false; // is the next clear the player's own match?
       this.movesLeft = level.moves;
       this.movesUsed = 0;
       this.score = 0;
@@ -348,6 +355,8 @@ const Logic = (() => {
     idx(x, y) { return y * this.W + x; }
     xy(i) { return [i % this.W, (i / this.W) | 0]; }
     inside(x, y) { return x >= 0 && y >= 0 && x < this.W && y < this.H && this.active[y * this.W + x]; }
+    // Under his hand or sleeve? Those veg are stuck: no swaps, no matches, and specials pass over them.
+    covered(i) { const h = this.hand; if (!h) return false; const x = i % this.W; return x >= h.x && x < h.x + HAND_W && ((i / this.W) | 0) < h.reach; }
     newPiece(t, s = 0) { return { id: this.nextId++, t, s }; }
     randType() { return this.types[(this.rand() * this.n) | 0]; }
 
@@ -389,10 +398,10 @@ const Logic = (() => {
         }
       };
       const hRuns = [], vRuns = [];
-      scan(this.W, this.H, (y, x) => (this.inside(x, y) ? this.idx(x, y) : -1));
+      scan(this.W, this.H, (y, x) => (this.inside(x, y) && !this.covered(this.idx(x, y)) ? this.idx(x, y) : -1));
       runs.forEach(r => { r.dir = 'h'; hRuns.push(r); });
       runs.length = 0;
-      scan(this.H, this.W, (x, y) => (this.inside(x, y) ? this.idx(x, y) : -1));
+      scan(this.H, this.W, (x, y) => (this.inside(x, y) && !this.covered(this.idx(x, y)) ? this.idx(x, y) : -1));
       runs.forEach(r => { r.dir = 'v'; vRuns.push(r); });
       return hRuns.concat(vRuns);
     }
@@ -444,10 +453,10 @@ const Logic = (() => {
 
     // Try a swap of neighbouring cells a and b. Returns true if it's a real move.
     swap(a, b) {
-      if (this.pending || this.needFall) return false;
+      if (!this.settled()) return false;
       const [ax, ay] = this.xy(a), [bx, by] = this.xy(b);
       if (Math.abs(ax - bx) + Math.abs(ay - by) !== 1) return false;
-      if (!this.c[a] || !this.c[b] || this.movesLeft <= 0) return false;
+      if (!this.c[a] || !this.c[b] || this.movesLeft <= 0 || this.covered(a) || this.covered(b)) return false;
       const A = this.c[a], B = this.c[b];
       // special combos
       if (A.s === SP.FISH || B.s === SP.FISH || (A.s && B.s)) {
@@ -463,7 +472,7 @@ const Logic = (() => {
       this.afterMove(a, b);
       return true;
     }
-    afterMove(a, b) { this.movesLeft--; this.movesUsed++; this.chain = 0; this.lastSwap = [a, b]; }
+    afterMove(a, b) { this.own = true; this.movesLeft--; this.movesUsed++; this.chain = 0; this.lastSwap = [a, b]; }
 
     // After the swap, the piece that was moved by the player sits at `at`, its partner at `other`.
     planCombo(at, other) {
@@ -477,7 +486,7 @@ const Logic = (() => {
         plan.seeds.set(fi, 0);
         if (mate.s === SP.FISH) {
           plan.acts.push({ kind: 'fishall', i: fi, delay: 0 });
-          for (let i = 0; i < this.c.length; i++) if (this.c[i]) plan.seeds.set(i, Math.min(plan.seeds.get(i) ?? 9, 0.15 + this.dist(i, fi) * 0.05));
+          for (let i = 0; i < this.c.length; i++) if (this.c[i] && !this.covered(i)) plan.seeds.set(i, Math.min(plan.seeds.get(i) ?? 9, 0.15 + this.dist(i, fi) * 0.05));
           // so neither fish activates again
           P.s = 0; Q.s = 0;
           return plan;
@@ -488,7 +497,7 @@ const Logic = (() => {
         const act = plan.acts[0];
         for (let i = 0; i < this.c.length; i++) {
           const p = this.c[i];
-          if (!p || p.t !== T || i === fi) continue;
+          if (!p || p.t !== T || i === fi || this.covered(i)) continue;
           const d = 0.25 + this.dist(i, fi) * 0.045;
           act.targets.push(i);
           if (mate.s && mate.s !== SP.FISH) {
@@ -520,7 +529,7 @@ const Logic = (() => {
       const queue = [];
       const spent = new Set();
       const add = (i, d) => {
-        if (i < 0 || !this.c[i] || madeAt.has(i)) return;
+        if (i < 0 || !this.c[i] || madeAt.has(i) || this.covered(i)) return;
         if (clear.has(i) && clear.get(i) <= d) return;
         clear.set(i, d);
         if (this.c[i].s && !spent.has(i)) queue.push({ i, d });
@@ -541,7 +550,7 @@ const Logic = (() => {
           else if (s === SP.FISH) {
             // hit by something else: picks the most common kind
             const cnt = new Array(TYPES.length).fill(0);
-            this.c.forEach(p => { if (p && p.t >= 0 && !p.s) cnt[p.t]++; });
+            this.c.forEach((p, i) => { if (p && p.t >= 0 && !p.s && !this.covered(i)) cnt[p.t]++; });
             const T = cnt.indexOf(Math.max(...cnt));
             act = { kind: 'fish', i: q.i, t: T, targets: [] };
           }
@@ -562,7 +571,7 @@ const Logic = (() => {
           const r = act.r || 1;
           for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) if (xx >= 0 && yy >= 0 && xx < this.W && yy < this.H) add(this.idx(xx, yy), d0 + Math.hypot(xx - x, yy - y) * 0.06);
         } else if (act.kind === 'fish' && act.targets && !act.targets.length) {
-          this.c.forEach((p, i) => { if (p && p.t === act.t && i !== act.i) { act.targets.push(i); add(i, d0 + 0.2 + this.dist(i, act.i) * 0.04); } });
+          this.c.forEach((p, i) => { if (p && p.t === act.t && i !== act.i && !this.covered(i)) { act.targets.push(i); add(i, d0 + 0.2 + this.dist(i, act.i) * 0.04); } });
         }
       }
       return { clear, effects };
@@ -580,8 +589,12 @@ const Logic = (() => {
         this.needFall = false;
         const ph = this.doFall();
         this.chain++;
-        const m = this.planMatches(null);
-        if (m) this.pending = m;
+        if (!this.tickle) this.pending = this.planMatches(null);
+        return ph;
+      }
+      if (this.tickle) {
+        const ph = this.doHand();
+        this.pending = this.planMatches(null); // veg he was lying on may line up now
         return ph;
       }
       if (!this.won() && this.movesLeft > 0 && !this.findMoves(1).length) return this.doShuffle();
@@ -608,9 +621,52 @@ const Logic = (() => {
         if (this.frost[m.i] > 0) { cells.push({ i: m.i, id: -1, t: -9, s: 0, delay: 0, frostBefore: this.frost[m.i], frostAfter: this.frost[m.i] - 1 }); this.frost[m.i]--; }
         p.s = m.s; if (m.s === SP.FISH) p.t = -1;
       });
+      // only the match the player made moves him; cascades (and the bonus at the end) just make his fingers twitch
+      const touch = this.feel(cells.map(c => c.i));
+      if (this.own) this.tickle = touch;
+      const twitch = !!touch && !this.own;
+      this.own = false;
       const gain = Math.round(cells.filter(c => c.id > 0).length * 60 * mult + plan.made.length * 120 + effects.length * 80);
       this.score += gain;
-      return { type: 'clear', cells, made: plan.made.map(m => ({ ...m })), effects, converts: plan.converts, gain, chain: this.chain };
+      return { type: 'clear', cells, made: plan.made.map(m => ({ ...m })), effects, converts: plan.converts, gain, chain: this.chain, twitch };
+    }
+
+    // Which sides of the hand did a clear touch?
+    feel(cells) {
+      const h = this.hand; if (!h) return null;
+      let left = 0, right = 0, tips = 0;
+      new Set(cells).forEach(i => {
+        const [x, y] = this.xy(i);
+        if (y < h.reach && x === h.x - 1) left++;
+        else if (y < h.reach && x === h.x + HAND_W) right++;
+        else if (y === h.reach && x >= h.x && x < h.x + HAND_W) tips++;
+      });
+      return left || right || tips ? { left, right, tips } : null;
+    }
+    // He always shifts one step away from the tickle: from one side he rolls to the other, at the fingertips
+    // (or on both sides at once, or with no room to roll) he pulls back up. His palm is warm, so it melts
+    // a layer of frost wherever it lands.
+    doHand() {
+      const h = this.hand, { left, right, tips } = this.tickle, from = { ...h }, melted = [];
+      this.tickle = null;
+      const nx = h.x + Math.sign(left - right);
+      if (tips < Math.abs(left - right) && nx >= 0 && nx + HAND_W <= this.W) {
+        const was = this.c.map((p, i) => this.covered(i));
+        h.x = nx;
+        this.frost.forEach((f, i) => { if (f > 0 && this.covered(i) && !was[i]) { this.frost[i]--; melted.push({ i, frostAfter: f - 1 }); } });
+      } else if (--h.reach <= 0) this.hand = null;
+      return { type: 'hand', from, to: { ...h }, gone: !this.hand, melted, left, right, tips };
+    }
+
+    // Where would this swap send him? { x, reach } (reach 0: gone), or null if he stays or it is down to luck.
+    landing(a, b) {
+      if (!this.hand || !this.c[a] || !this.c[b]) return null;
+      const ss = [this.c[a].s, this.c[b].s];
+      if (ss.includes(SP.FISH) && (ss.includes(SP.ROW) || ss.includes(SP.COL))) return null; // which way each roller turns is chance
+      const g = this.clone(1);
+      if (!g.swap(a, b)) return null;
+      g.next();
+      return g.tickle ? g.doHand().to : null;
     }
 
     doFall() {
@@ -636,7 +692,7 @@ const Logic = (() => {
 
     doShuffle() {
       const cells = [];
-      for (let i = 0; i < this.c.length; i++) if (this.c[i]) cells.push(i);
+      for (let i = 0; i < this.c.length; i++) if (this.c[i] && !this.covered(i)) cells.push(i);
       for (let tries = 0; tries < 100; tries++) {
         const ps = cells.map(i => this.c[i]);
         for (let k = ps.length - 1; k > 0; k--) { const j = (this.rand() * (k + 1)) | 0; [ps[k], ps[j]] = [ps[j], ps[k]]; }
@@ -652,11 +708,11 @@ const Logic = (() => {
       const out = [];
       for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
         const a = this.idx(x, y);
-        if (!this.c[a]) continue;
+        if (!this.c[a] || this.covered(a)) continue;
         for (const [dx, dy] of [[1, 0], [0, 1]]) {
           if (!this.inside(x + dx, y + dy)) continue;
           const b = this.idx(x + dx, y + dy);
-          if (!this.c[b]) continue;
+          if (!this.c[b] || this.covered(b)) continue;
           const A = this.c[a], B = this.c[b];
           let ok = A.s === SP.FISH || B.s === SP.FISH || (A.s && B.s);
           if (!ok) {
@@ -673,7 +729,7 @@ const Logic = (() => {
       const p = this.c[i]; if (!p || p.t < 0) return false;
       const [x, y] = this.xy(i);
       const t = p.t;
-      const g = (xx, yy) => (this.inside(xx, yy) && this.c[this.idx(xx, yy)] ? this.c[this.idx(xx, yy)].t : -9);
+      const g = (xx, yy) => (this.inside(xx, yy) && this.c[this.idx(xx, yy)] && !this.covered(this.idx(xx, yy)) ? this.c[this.idx(xx, yy)].t : -9);
       let h = 1; for (let k = 1; g(x - k, y) === t; k++) h++; for (let k = 1; g(x + k, y) === t; k++) h++;
       if (h >= 3) return true;
       let v = 1; for (let k = 1; g(x, y - k) === t; k++) v++; for (let k = 1; g(x, y + k) === t; k++) v++;
@@ -685,11 +741,12 @@ const Logic = (() => {
       const g = this.level.goal, out = [];
       if (g.collect) for (const k in g.collect) out.push({ kind: 'collect', t: +k, need: g.collect[k], have: Math.min(this.collected[+k], g.collect[k]) });
       if (g.frost) { const left = this.frost.reduce((a, b) => a + (b > 0 ? 1 : 0), 0); out.push({ kind: 'frost', need: this.frostStart, have: this.frostStart - left }); }
+      if (g.hand) out.push({ kind: 'hand', need: this.handStart, have: this.handStart - (this.hand ? this.hand.reach : 0) });
       if (g.score) out.push({ kind: 'score', need: g.score, have: Math.min(this.score, g.score) });
       return out;
     }
     won() { return this.goalList().every(g => g.have >= g.need); }
-    settled() { return !this.pending && !this.needFall; }
+    settled() { return !this.pending && !this.needFall && !this.tickle; }
 
     // A hint that helps: the move whose own match does most for the goal (it doesn't look ahead, so it won't play the game for you).
     hintMove() {
@@ -699,8 +756,8 @@ const Logic = (() => {
       for (const [a, b] of this.findMoves()) {
         const g = this.clone(1);
         if (!g.swap(a, b) || !g.pending) continue;
-        const cells = [...g.expand(g.pending).clear.keys()];
-        const s = cells.reduce((n, i) => n + (g.frost[i] > 0 ? 10 : 0) + (g.c[i] && need.has(g.c[i].t) ? 10 : 0) + (((i / g.W) | 0) > iceTop[i % g.W] ? 2 : 0) + 1, 0); // under the ice also helps: it brings new ones down onto it
+        const cells = [...g.expand(g.pending).clear.keys()], hand = g.feel(cells); // his hand: fingertips push it back, sides roll it
+        const s = cells.reduce((n, i) => n + (g.frost[i] > 0 ? 10 : 0) + (g.c[i] && need.has(g.c[i].t) ? 10 : 0) + (((i / g.W) | 0) > iceTop[i % g.W] ? 2 : 0) + 1, hand ? hand.tips * 14 + (hand.left + hand.right) * 4 : 0); // under the ice also helps: it brings new ones down onto it
         if (s > bs) { bs = s; best = [a, b]; }
       }
       return best || this.findMoves(1)[0] || null;
@@ -716,12 +773,12 @@ const Logic = (() => {
     // Finale after a win: the moves left wake that many pieces as rollers, and every special on the board goes off with them.
     finale(max) {
       const plain = [], woken = [];
-      this.c.forEach((p, i) => { if (p && !p.s) plain.push(i); });
+      this.c.forEach((p, i) => { if (p && !p.s && !this.covered(i)) plain.push(i); });
       while (woken.length < max && this.movesLeft > 0 && plain.length) {
         const i = plain.splice((this.rand() * plain.length) | 0, 1)[0];
         this.movesLeft--; this.c[i].s = this.rand() < 0.5 ? SP.ROW : SP.COL; woken.push(i);
       }
-      const all = []; this.c.forEach((p, i) => { if (p && p.s) all.push(i); });
+      const all = []; this.c.forEach((p, i) => { if (p && p.s && !this.covered(i)) all.push(i); });
       if (!all.length) return null;
       this.pending = { seeds: new Map(all.map((i, k) => [i, k * 0.12])), made: [], acts: [], converts: [] }; this.chain = 0;
       return woken;
@@ -734,7 +791,8 @@ const Logic = (() => {
       g.frost = this.frost.slice();
       g.collected = this.collected.slice();
       g.rand = mulberry(seed == null ? (this.rand() * 1e9) | 0 : seed);
-      g.pending = null; g.needFall = false;
+      g.hand = this.hand && { ...this.hand };
+      g.pending = null; g.needFall = false; g.tickle = null; g.own = false;
       return g;
     }
     // Runs a move to the end on a copy, for hints and the watch-me-play bot.
@@ -765,7 +823,7 @@ const Logic = (() => {
     }
   }
 
-  // Levels. mask: '.' cell, ' ' no cell. frost: digits per cell. Type ids are TYPES' order.
+  // Levels. mask: '.' cell, ' ' no cell. frost: digits per cell. hand: { x: left column, reach: rows it covers from the top }. Type ids are TYPES' order.
   const LEVELS = [
     { n: 5, moves: 18, goal: { collect: { 1: 20 } }, scene: 'intro' },
     { n: 5, moves: 18, goal: { collect: { 0: 28, 3: 28 } } },
@@ -789,7 +847,7 @@ const Logic = (() => {
       mask: ['.. .. ..', '........', '........', ' ...... ', ' ...... ', '........', '........', '.. .. ..'] },
   ];
 
-  return { TYPES, SP, Game, LEVELS, mulberry };
+  return { TYPES, SP, Game, LEVELS, HAND_W, mulberry };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;
 
@@ -1367,6 +1425,121 @@ const Art = (() => {
     ctx.restore();
   }
 
+  // ---------- the chef's sleepy hand ----------
+  // Two cells wide. The origin is the middle of the edge his fingertips reach, u is one cell, up is negative.
+  // pose: tuck 0..1 (thumb folded in under the cuff), curl 0..1 (fingers drawn in), wig 0..1 (how ticklish), ph (where in the wiggle)
+  const SKIN = '#8f4d2e', LINEN = '#5a4a52';
+  function handParts(u, pose) {
+    const { tuck = 0, curl = 0, wig = 0, ph = 0 } = pose, sway = k => Math.sin(ph * TAU + k * 2.1) * wig;
+    const parts = [];
+    // a finger is a soft sausage, a little fatter towards the tip
+    const finger = (k, x, y, ang, len, w) => parts.push({ k, x: x * u, y: y * u, a: ang + sway(k) * 0.17, len: len * u * (1 - curl * 0.34 + sway(k + 4) * 0.07), w: w * u * (1 + curl * 0.1) });
+    finger(0, -0.6, -1.06, 0.2, 0.93, 0.43);
+    finger(1, 0, -1.02, 0.01, 0.97, 0.45);
+    finger(2, 0.6, -1.06, -0.2, 0.9, 0.43);
+    finger(3, -0.5 + tuck * 0.2, -1.66, 0.7 - tuck * 0.6, 0.92 - tuck * 0.2, 0.42);
+    return parts;
+  }
+  function fingerPath(ctx, p) {
+    const w = p.w / 2, L = p.len;
+    ctx.beginPath(); ctx.moveTo(-w * 0.9, -w * 0.6);
+    ctx.bezierCurveTo(-w * 0.95, L * 0.35, -w * 1.12, L * 0.5, -w * 1.06, L - w * 0.95);
+    ctx.bezierCurveTo(-w * 1.0, L + w * 0.1, w * 1.0, L + w * 0.1, w * 1.06, L - w * 0.95);
+    ctx.bezierCurveTo(w * 1.12, L * 0.5, w * 0.95, L * 0.35, w * 0.9, -w * 0.6); ctx.closePath();
+  }
+  function palmPath(ctx, u) {
+    ctx.beginPath(); ctx.moveTo(-0.5 * u, -2.1 * u);
+    ctx.bezierCurveTo(-0.62 * u, -1.8 * u, -0.86 * u, -1.6 * u, -0.85 * u, -1.22 * u);
+    ctx.bezierCurveTo(-0.85 * u, -0.86 * u, -0.5 * u, -0.84 * u, -0.3 * u, -0.88 * u);
+    ctx.quadraticCurveTo(0, -0.78 * u, 0.3 * u, -0.88 * u);
+    ctx.bezierCurveTo(0.5 * u, -0.84 * u, 0.85 * u, -0.86 * u, 0.85 * u, -1.22 * u);
+    ctx.bezierCurveTo(0.86 * u, -1.6 * u, 0.62 * u, -1.8 * u, 0.5 * u, -2.1 * u); ctx.closePath();
+  }
+  function hand(ctx, u, pose) {
+    const parts = handParts(u, pose), lw = Math.max(1.2, u * 0.035);
+    const put = (p, fn) => { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); fingerPath(ctx, p); fn(p); ctx.restore(); };
+    ctx.lineJoin = ctx.lineCap = 'round';
+    // one ink outline round the whole hand, then the skin over it
+    ctx.strokeStyle = SKIN; ctx.lineWidth = lw * 2;
+    parts.forEach(p => put(p, () => ctx.stroke())); palmPath(ctx, u); ctx.stroke();
+    const flesh = p => {
+      const g = ctx.createLinearGradient(-p.w * 0.6, 0, p.w * 0.6, p.len * 0.25); g.addColorStop(0, '#ffdfc2'); g.addColorStop(0.5, '#ffcfa6'); g.addColorStop(1, '#f2ae83'); ctx.fillStyle = g; ctx.fill();
+      ctx.save(); ctx.clip();
+      const tip = ctx.createRadialGradient(0, p.len - p.w * 0.3, 0, 0, p.len - p.w * 0.3, p.w * 0.95); tip.addColorStop(0, 'rgba(255,120,105,0.5)'); tip.addColorStop(1, 'rgba(255,120,105,0)'); ctx.fillStyle = tip; ctx.fillRect(-p.w, 0, p.w * 2, p.len + p.w); ctx.restore();
+      // crease at the middle joint
+      ctx.strokeStyle = 'rgba(178,92,54,0.5)'; ctx.lineWidth = lw * 0.8;
+      [0, 0.1].forEach(d => { ctx.beginPath(); ctx.moveTo(-p.w * (0.2 - d * 0.6), p.len * (0.42 + d)); ctx.quadraticCurveTo(0, p.len * (0.46 + d), p.w * (0.2 - d * 0.6), p.len * (0.42 + d)); ctx.stroke(); });
+      // nail
+      const n = p.w * 0.27, y = p.len - p.w * 0.36;
+      rr(ctx, -n, y - n * 1.1, n * 2, n * 2.1, n * 0.9); ctx.fillStyle = '#ffd9d2'; ctx.fill(); ctx.strokeStyle = 'rgba(190,100,80,0.6)'; ctx.lineWidth = lw * 0.7; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.ellipse(-n * 0.3, y - n * 0.3, n * 0.25, n * 0.5, 0.2, 0, TAU); ctx.fill();
+    };
+    parts.forEach(p => put(p, flesh));
+    palmPath(ctx, u); const g = ctx.createRadialGradient(-0.3 * u, -1.55 * u, 0.1 * u, 0, -1.35 * u, 1.05 * u); g.addColorStop(0, '#ffe6cd'); g.addColorStop(0.55, '#ffd4ae'); g.addColorStop(1, '#f6bb91'); ctx.fillStyle = g; ctx.fill();
+    // where the thumb tucks in
+    ctx.strokeStyle = 'rgba(165,82,48,0.6)'; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(-0.71 * u, -1.66 * u); ctx.bezierCurveTo(-0.56 * u, -1.62 * u, -0.56 * u, -1.36 * u, -0.8 * u, -1.24 * u); ctx.stroke();
+    // baby dimples and rosy knuckles
+    [-0.56, 0, 0.56].forEach((x, k) => {
+      const y = k === 1 ? -1.05 : -1.1, r = ctx.createRadialGradient(x * u, y * u, 0, x * u, y * u, 0.24 * u); r.addColorStop(0, 'rgba(255,125,105,0.42)'); r.addColorStop(1, 'rgba(255,125,105,0)');
+      ctx.fillStyle = r; ctx.beginPath(); ctx.arc(x * u, y * u, 0.24 * u, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(165,82,48,0.65)'; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(x * u, (y - 0.04) * u, 0.075 * u, 0.25, Math.PI - 0.25); ctx.stroke();
+    });
+    // the webs between the fingers
+    ctx.strokeStyle = 'rgba(165,82,48,0.55)'; ctx.lineWidth = lw; [-0.3, 0.3].forEach(x => { ctx.beginPath(); ctx.moveTo(x * u, -0.87 * u); ctx.lineTo(x * u * 0.97, -1.0 * u); ctx.stroke(); });
+    shine(ctx, -0.08 * u, -1.56 * u, 0.24 * u, 0.075 * u, 0.42, -0.16);
+    // shade falling from the cuff
+    ctx.save(); palmPath(ctx, u); ctx.clip(); ctx.fillStyle = 'rgba(150,75,45,0.28)'; ctx.beginPath(); ctx.ellipse(0, -1.93 * u, 0.8 * u, 0.2 * u, 0, 0, TAU); ctx.fill(); ctx.restore();
+  }
+  // White jacket sleeve with a turned-back cuff; len cells long, its cuff sitting at the wrist.
+  function sleeve(ctx, u, len) {
+    const lw = Math.max(1.2, u * 0.035), arm = () => {
+      ctx.beginPath(); ctx.moveTo(-0.7 * u, -2.1 * u); let y = -2.1; const steps = [];
+      while (y > -2 - len) { steps.push(y); y -= 0.92; }
+      steps.forEach((v, k) => ctx.quadraticCurveTo(-(0.86 - (k % 2) * 0.03) * u, (v - 0.46) * u, -0.74 * u, (v - 0.92) * u));
+      ctx.lineTo(0.74 * u, (steps[steps.length - 1] - 0.92) * u);
+      steps.slice().reverse().forEach((v, k) => ctx.quadraticCurveTo((0.86 - (k % 2) * 0.03) * u, (v - 0.46) * u, (v === steps[0] ? 0.7 : 0.74) * u, v * u)); ctx.closePath();
+    };
+    ctx.lineJoin = ctx.lineCap = 'round';
+    const cloth = ctx.createLinearGradient(-0.85 * u, 0, 0.85 * u, 0); cloth.addColorStop(0, '#f6eee0'); cloth.addColorStop(0.3, '#fffcf3'); cloth.addColorStop(0.65, '#f5ecdd'); cloth.addColorStop(1, '#d3c4b4');
+    arm(); ctx.strokeStyle = LINEN; ctx.lineWidth = lw * 2; ctx.stroke(); ctx.fillStyle = cloth; ctx.fill();
+    ctx.save(); arm(); ctx.clip();
+    // soft folds where the sleeve has bunched up
+    for (let k = 0, y = -2.62; y > -2 - len; k++, y -= 0.92) {
+      const s = k % 2 ? -1 : 1;
+      ctx.strokeStyle = 'rgba(140,115,105,0.42)'; ctx.lineWidth = lw * 1.1;
+      ctx.beginPath(); ctx.moveTo(s * 0.78 * u, (y - 0.2) * u); ctx.quadraticCurveTo(s * 0.3 * u, (y + 0.02) * u, -s * 0.12 * u, (y - 0.08) * u); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-s * 0.78 * u, (y - 0.5) * u); ctx.quadraticCurveTo(-s * 0.5 * u, (y - 0.38) * u, -s * 0.24 * u, (y - 0.42) * u); ctx.stroke();
+      ctx.fillStyle = 'rgba(150,120,105,0.14)'; ctx.beginPath(); ctx.moveTo(s * 0.9 * u, (y - 0.24) * u); ctx.quadraticCurveTo(s * 0.3 * u, y * u, -s * 0.12 * u, (y - 0.08) * u); ctx.quadraticCurveTo(s * 0.35 * u, (y + 0.2) * u, s * 0.9 * u, (y + 0.08) * u); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(90,60,50,0.2)'; ctx.fillRect(-u, -2.42 * u, 2 * u, 0.13 * u);
+    ctx.restore();
+    // cuff, with a navy band like his apron
+    rr(ctx, -0.84 * u, -2.32 * u, 1.68 * u, 0.44 * u, 0.17 * u); ctx.lineWidth = lw * 2; ctx.strokeStyle = LINEN; ctx.stroke(); ctx.fillStyle = cloth; ctx.fill();
+    ctx.save(); rr(ctx, -0.84 * u, -2.32 * u, 1.68 * u, 0.44 * u, 0.17 * u); ctx.clip(); ctx.fillStyle = '#3d4f8f'; ctx.fillRect(-u, -2.03 * u, 2 * u, 0.065 * u); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(-u, -2.27 * u, 2 * u, 0.04 * u); ctx.restore();
+  }
+  // Just the outline of his hand, to show where it will land.
+  function handGhost(ctx, u) {
+    const parts = handParts(u, {}), each = fn => { parts.forEach(p => { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); fingerPath(ctx, p); fn(); ctx.restore(); }); palmPath(ctx, u); fn(); };
+    ctx.lineJoin = 'round';
+    [['#fffaf0', 0.17], ['#5a3418', 0.07]].forEach(([c, w]) => { ctx.strokeStyle = c; ctx.lineWidth = Math.max(2, u * w); each(() => ctx.stroke()); });
+    ctx.globalCompositeOperation = 'destination-out'; each(() => ctx.fill());
+  }
+  // Each pose is drawn once per size, with its flat shadow, and kept.
+  const handCache = new Map();
+  function handImage(u, dpr, kind, pose) {
+    const q = kind === 'sleeve' ? pose : { tuck: Math.round((pose.tuck || 0) * 3) / 3, curl: Math.round(pose.curl * 4) / 4, wig: Math.round(pose.wig * 3) / 3, ph: (Math.round(pose.ph * 8) % 8) / 8 };
+    if (kind === 'hand' && !q.wig) q.ph = 0;
+    const key = [u, dpr, kind, q.len || 0, q.tuck || 0, q.curl || 0, q.wig || 0, q.ph || 0].join();
+    let im = handCache.get(key); if (im) return im;
+    const w = 2.8 * u, h = (kind === 'sleeve' ? q.len + 0.4 : 2.4) * u, up = (kind === 'sleeve' ? q.len + 2.1 : 2.2) * u;
+    const make = () => { const c = document.createElement('canvas'); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr); const x = c.getContext('2d'); x.scale(dpr, dpr); x.translate(w / 2, up); return [c, x]; };
+    const [c, x] = make(); kind === 'sleeve' ? sleeve(x, u, q.len) : kind === 'ghost' ? handGhost(x, u) : hand(x, u, q);
+    const [d, y] = make(); y.setTransform(1, 0, 0, 1, 0, 0); y.drawImage(c, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#4a2410'; y.fillRect(0, 0, d.width, d.height);
+    im = { c, shadow: d, w, h, up }; handCache.set(key, im);
+    if (handCache.size > 40) handCache.delete(handCache.keys().next().value);
+    return im;
+  }
+
   // Bodies don't change, so each kind is drawn once per size and reused; only the faces are drawn live.
   const bodyCache = new Map();
   function body(t, r, dpr) {
@@ -1390,7 +1563,7 @@ const Art = (() => {
     Cast.paint(ctx, t, r, f, dpr);
   }
 
-  return { piece, pieceFast, drawBody, face, BODY, FACE, BLUSH, grad, outline, shine, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody };
+  return { piece, pieceFast, drawBody, face, BODY, FACE, BLUSH, grad, outline, shine, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody, handImage };
 })();
 
 </script>
@@ -3490,6 +3663,7 @@ const Cast = (() => {
 /* ===== The game: screens, play, animation, sound, music slots, watch-me-play ===== */
 (() => {
   const { Game, LEVELS, TYPES, SP } = Logic;
+  const { HAND_W } = Logic;
   const $ = s => document.querySelector(s);
   const cv = $('#cv'), ctx = cv.getContext('2d');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3567,6 +3741,11 @@ const Cast = (() => {
       // a soft snore: a rumble going in, then a whistle going out
       snore: (k = 1) => { for (let j = 0; j < 9; j++) noise(0.09, 190 + j * 9, 130, (0.1 + j * 0.012) * k, j * 0.1, 2.2); noise(1.1, 700, 1500, 0.045 * k, 1.35, 3); tone(1150, 820, 0.9, 'sine', 0.012 * k, 1.45); },
       mumble: () => { [0, 0.16, 0.3, 0.52].forEach((d, j) => { tone(150 - j * 9, 120 - j * 6, 0.13, 'sawtooth', 0.035, d); noise(0.1, 420, 260, 0.06, d, 2.5); }); },
+      // the sleepy hand: a ticklish giggle, a sleeve sliding along the board, a big soft flop
+      tickle: (k = 1) => { [0, 0.09, 0.19, 0.28, 0.4].slice(0, 2 + k).forEach((d, j) => { tone(250 + (j % 2) * 55, 205, 0.08, 'triangle', 0.13, d); noise(0.06, 900, 500, 0.035, d, 2); }); },
+      slide: () => { noise(0.34, 600, 1500, 0.09, 0, 0.7); },
+      flop: () => { tone(120, 58, 0.26, 'sine', 0.3); noise(0.16, 420, 150, 0.2, 0, 0.7); },
+      melt: () => { noise(0.5, 2400, 5200, 0.06, 0, 0.7); [0, 0.07, 0.15].forEach((d, j) => tone(620 + j * 190, 900 + j * 220, 0.09, 'sine', 0.07, d)); },
       hush: () => { noise(0.5, 5200, 3400, 0.05, 0, 0.8); },
       splash: () => { noise(0.25, 900, 2600, 0.1, 0, 1.2); },
       thump: (k = 1) => { tone(130, 46, 0.22, 'sine', 0.3 * k); noise(0.08, 700, 200, 0.14 * k, 0, 0.8); },
@@ -3639,6 +3818,7 @@ const Cast = (() => {
 
   // ---------- layout ----------
   let W = 0, H = 0, dpr = 1, cs = 40, pad = 16, bx0 = 0, by0 = 0, bx = 0, by = 0, bw = 0, bh = 0;
+  let pawRoom = 0; // clear space above the board, where the chef's sleeve fades out
   let bgCanvas = null, surf = null;
   // Is the 3D kitchen up and running? Then the sleeping chef shows above the board (phone) or beside it (wide screen).
   const kitchen = () => !!(window.Scenes && window.Scenes.ready);
@@ -3683,6 +3863,7 @@ const Cast = (() => {
       if (!again && !flat() && Math.abs(end - hudEnd) > 1) return layout(true);
     }
     if (was !== [bx, by, cs].join()) settleLoose();
+    pawRoom = flat() ? by0 : by0 - top + 30;
     const sheet = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const b = c.getContext('2d'); b.scale(dpr, dpr); return [c, b]; };
     surf = game ? Art.board(game.W, game.H, cs, game.active, dpr) : Art.board(8, 8, cs, new Array(64).fill(true), dpr);
     const putBoard = b => {
@@ -3726,7 +3907,7 @@ const Cast = (() => {
   function goLive() {
     if (!kitchen()) return;
     titleLive = false; hush = false; layout();
-    if (window.Scenes.live({ ...liveView(), still: !save.live, onWake: chefWakes })) cover = 1;
+    if (window.Scenes.live({ ...liveView(), still: !save.live, armAway: !!paw, onWake: chefWakes })) cover = 1;
   }
   // he sits up: everyone holds their breath until he drops off again
   let hush = false;
@@ -3750,14 +3931,20 @@ const Cast = (() => {
   let watching = false, demo = false, botHand = null, shake = 0;
   let clock = 0, goalEls = [], moveN = 0; // moveN counts swaps
 
+  let paw = null; // the chef's sleepy hand as it looks right now: left column and reach, both gliding
+
   function makeSprite(p, x, y) {
-    const s = { id: p.id, t: p.t, s: p.s, x, y, ty: y, vy: 0, falling: false, sq: 0, sqv: 0, seed: Math.random() * 100, shock: 0, lx: 0, ly: 0, llx: 0, lly: 0, pop: 0, hop: 0, flash: 0, alpha: 1, sw: null, ox: 0, oy: 0, vox: 0, voy: 0, relief: 0, tilt: 0 };
+    const s = { id: p.id, t: p.t, s: p.s, x, y, ty: y, vy: 0, falling: false, sq: 0, sqv: 0, seed: Math.random() * 100, shock: 0, lx: 0, ly: 0, llx: 0, lly: 0, pop: 0, hop: 0, flash: 0, alpha: 1, sw: null, ox: 0, oy: 0, vox: 0, voy: 0, relief: 0, tilt: 0, held: 0 };
     sprites.set(p.id, s); return s;
   }
   function buildSprites() {
     sprites.clear(); escapers = []; particles = []; effects = []; popups = []; timers = [];
     game.c.forEach((p, i) => { if (p) makeSprite(p, i % game.W, (i / game.W) | 0); });
     visFrost = game.frost.slice();
+    placePaw();
+  }
+  function placePaw() {
+    paw = game.hand ? { x: game.hand.x, reach: game.hand.reach, lift: 0, sq: 0, sqv: 0, curl: 0, wig: 0, ph: 0, seen: 0, z: 2, mv: null } : null;
   }
   const later = (sec, fn) => timers.push({ at: clock + sec, fn });
   const wait = sec => new Promise(r => later(sec, r));
@@ -3783,11 +3970,15 @@ const Cast = (() => {
     const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
     Art.frost(x, px * 0.1, px * 0.1, px * 0.8, layers, 0.4); return c;
   }
+  function handIcon(px = 80) {
+    const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'), u = px * 0.4;
+    [['hand', { curl: 0, wig: 0, ph: 0 }], ['sleeve', { len: 1 }]].forEach(([k, q]) => { const im = Art.handImage(u, 1, k, q); x.drawImage(im.c, px * 0.52 - im.w / 2, px * 0.97 - im.up); }); return c;
+  }
   function starIcon(px = 80) {
     const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
     x.fillStyle = '#f2b400'; Art.star(x, px / 2, px / 2, px * 0.42, px * 0.18); return c;
   }
-  const goalIcon = (gl, mood, px) => (gl.kind === 'collect' ? icon(gl.t, mood, px) : gl.kind === 'frost' ? frostIcon(px, thick() ? 2 : 1) : starIcon(px));
+  const goalIcon = (gl, mood, px) => (gl.kind === 'collect' ? icon(gl.t, mood, px) : gl.kind === 'frost' ? frostIcon(px, thick() ? 2 : 1) : gl.kind === 'hand' ? handIcon(px) : starIcon(px));
   const thick = () => !!(game.level.frost || []).some(r => /[2-9]/.test(r));
   function buildHud() {
     const g = $('#goals'); g.innerHTML = ''; goalEls = [];
@@ -3837,7 +4028,7 @@ const Cast = (() => {
     goalShown = game.collected.slice(); pendingGoal = new Array(TYPES.length).fill(0);
     shownScore = game.score; scoreTween = null; sel = -1; hintCells = null; busy = ending = false; down = null;
     const mid = (x, y) => Math.abs(x - 3) + Math.abs(y - 4); // the key cursor starts on a real square
-    for (let y = 0, best = 99; y < game.H; y++) for (let x = 0; x < game.W; x++) if (game.inside(x, y) && mid(x, y) < best) { best = mid(x, y); cursor.x = x; cursor.y = y; }
+    for (let y = 0, best = 99; y < game.H; y++) for (let x = 0; x < game.W; x++) if (game.inside(x, y) && !game.covered(y * game.W + x) && mid(x, y) < best) { best = mid(x, y); cursor.x = x; cursor.y = y; }
     showHud(true);
     buildSprites(); buildHud(); // before the layout, which measures the goals
     layout();
@@ -3877,6 +4068,8 @@ const Cast = (() => {
     if (run !== levelRun) return;
     mode = 'play'; goLive();
     Music.play('board');
+    if (!board && game.hand && !save.handTip && !watching) { await handTip(); save.handTip = true; persist(); } // the first time they meet his hand
+    if (run !== levelRun) return;
     if (!board) await goalCard();
     if (run !== levelRun) return;
     lastAct = clock; coach();
@@ -3930,6 +4123,7 @@ const Cast = (() => {
   // what the level wants, in a few plain words
   function goalWords() {
     const kinds = game.goalList().map(gl => gl.kind);
+    if (kinds.includes('hand')) return kinds.includes('frost') ? 'Tickle his hand until it slips away, and melt the ice.' : 'Tickle his hand until it slips away.';
     if (kinds.includes('frost')) return game.frost.some(f => f > 1) ? 'Match on the ice to melt it. Thick ice takes two.' : 'Match on the ice to melt it.';
     if (kinds.includes('collect')) return 'Line up three to set them free.';
     return kinds.includes('score') ? 'Free anyone you like. Bigger matches score more.' : '';
@@ -4016,6 +4210,28 @@ const Cast = (() => {
     return [p, q];
   }
   let coachHand = null;
+  // tickle his fingertips and he pulls back, tickle his side and he rolls away, melting frost
+  function handTip() {
+    const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '10px';
+    const t = document.createElement('p'); t.className = 'cardTitle'; t.textContent = 'Tickle, tickle'; wrap.append(t);
+    const row = document.createElement('div'); row.className = 'tipRow'; row.style.gap = '16px'; wrap.append(row);
+    const u = 26, w = 5 * u, h = 5.4 * u;
+    [['up', [[1.5, 3], [2.5, 3], [3.5, 3]]], ['side', [[0, 0], [0, 1], [0, 2]]]].forEach(([dir, veg]) => {
+      const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; c.style.width = w + 'px'; c.style.height = h + 'px'; row.append(c);
+      const x = c.getContext('2d'); x.scale(2, 2); Art.rr(x, 0, 0, w, h, u * 0.5); x.fillStyle = '#ecca94'; x.fill(); x.save(); x.clip();
+      const side = dir === 'side', y0 = 0.5 * u;
+      if (side) [0, 1, 2].forEach(k => Art.frost(x, 3.6 * u, y0 + k * u, u, 1, k));
+      const cx = (side ? 2.1 : 2.5) * u, tips = y0 + (side ? 3 : 2.6) * u;
+      const put = (dx, dy, a) => { x.globalAlpha = a; [['hand', { curl: 0, wig: side || a < 1 ? 0 : 1, ph: 0.3 }], ['sleeve', { len: 3 }]].forEach(([k, q]) => { const im = Art.handImage(u, 2, k, q); x.drawImage(im.c, cx + dx - im.w / 2, tips + dy - im.up, im.w, im.h); }); x.globalAlpha = 1; };
+      put(0, 0, 1);
+      veg.forEach(([vx, vy]) => { x.save(); x.translate((vx + (side ? 0.6 : 0)) * u, y0 + (vy + 0.5) * u + (side ? 0 : u * 0.15)); Art.piece(x, side ? 3 : 1, 0, u * 0.48, { mood: 'happy', t: 0 }); x.restore(); });
+      x.translate(side ? 3.3 * u : 4.25 * u, side ? 4.35 * u : 1.7 * u); if (!side) x.rotate(-Math.PI / 2);
+      x.beginPath(); x.moveTo(-u * 0.55, 0); x.lineTo(u * 0.4, 0); x.moveTo(u * 0.05, -u * 0.35); x.lineTo(u * 0.45, 0); x.lineTo(u * 0.05, u * 0.35);
+      x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#3b2418'; x.lineWidth = u * 0.34; x.stroke(); x.strokeStyle = '#fff6e6'; x.lineWidth = u * 0.16; x.stroke();
+      x.restore();
+    });
+    return card(wrap, [{ label: 'Got it', v: 1 }], { tapClose: true });
+  }
   function chefFace() { const i = new Image(); i.src = 'models/chef-portrait.webp'; i.alt = ''; i.className = 'cardChef'; return i; }
 
   // ---------- moves ----------
@@ -4023,6 +4239,7 @@ const Cast = (() => {
     if (busy || mode !== 'play' || !game) return;
     busy = true; down = null; sel = -1; hintCells = null; lastAct = clock; moveN++;
     const A = sprites.get(game.c[a].id), B = sprites.get(game.c[b].id);
+    if (game.covered(a) || game.covered(b)) giggle(0.5);
     const ok = game.swap(a, b);
     const [ax, ay] = [a % game.W, (a / game.W) | 0], [bxx, byy] = [b % game.W, (b / game.W) | 0];
     if (!ok) {
@@ -4051,10 +4268,11 @@ const Cast = (() => {
       if (ph.type === 'clear') await animClear(ph);
       else if (ph.type === 'fall') await animFall(ph);
       else if (ph.type === 'shuffle') await animShuffle(ph);
+      else if (ph.type === 'hand') await animHand(ph);
       updateHud();
     }
   }
-  function placeAll() { sprites.clear(); effects = []; game.c.forEach((p, i) => { if (p) makeSprite(p, i % game.W, (i / game.W) | 0); }); visFrost = game.frost.slice(); }
+  function placeAll() { sprites.clear(); effects = []; game.c.forEach((p, i) => { if (p) makeSprite(p, i % game.W, (i / game.W) | 0); }); visFrost = game.frost.slice(); const had = !!paw; placePaw(); if (had && !paw && kitchen()) window.Scenes.relive({ armAway: false }); }
   function animClear(ph) {
     let maxD = 0, k = 0;
     // the special being made glows first
@@ -4109,6 +4327,7 @@ const Cast = (() => {
       const from = shownScore, to = game.score, t0 = clock;
       scoreTween = { from, to, t0 };
     });
+    if (ph.twitch) later(0.05, () => giggle(0.6)); // a cascade only makes his fingers twitch
     // neighbours flinch
     later(0.02, () => sprites.forEach(s => { if (Math.random() < 0.5) s.shock = Math.max(s.shock, 0.35 + Math.random() * 0.2); }));
     return wait(maxD + 0.2);
@@ -4158,6 +4377,32 @@ const Cast = (() => {
       later(0.05, check);
     }).then(() => wait(0.04));
   }
+  // He has been tickled: a giggle, then the hand lifts and flops one step away from the match.
+  const giggle = (k = 1) => { if (!paw) return; paw.wig = Math.max(paw.wig, k); };
+  async function animHand(ph) {
+    if (!paw) return;
+    const side = ph.to.x - ph.from.x, under = () => [...sprites.values()].filter(s => onHand(s));
+    giggle(1.4); Sfx.tickle(ph.gone ? 3 : 1);
+    if (kitchen()) window.Scenes.noise(0.03);
+    if (ph.gone || ph.left + ph.right + ph.tips > 2) { const [px, py] = cellPx(paw.x + (HAND_W - 1) / 2, paw.reach - 0.3); popups.push({ x: px, y: py, text: ph.gone ? 'hee hee!' : 'hee hee', life: 0 }); }
+    await wait(0.26);
+    const before = under();
+    Sfx.slide();
+    paw.mv = { fx: paw.x, fr: paw.reach, tx: ph.to.x, tr: ph.gone ? -1.4 : ph.to.reach, t0: clock, d: ph.gone ? 0.62 : 0.34, side };
+    if (side) sprites.forEach(s => { if (!onHand(s) && s.y < ph.to.reach && s.x >= ph.to.x && s.x < ph.to.x + HAND_W) s.shock = 0.5; }); // here it comes
+    await wait(paw.mv.d);
+    if (ph.gone) { paw = null; if (kitchen()) window.Scenes.relive({ armAway: false }); }
+    else {
+      Object.assign(paw, { x: ph.to.x, reach: ph.to.reach, mv: null, lift: 0, sqv: side ? -3.4 : -1.6 });
+      if (side) { Sfx.flop(); buzz(16); if (!reduced) shake = Math.max(shake, 0.16); sprites.forEach(q => { const dx = q.x - paw.x - 0.5, dy = Math.max(0, q.y - paw.reach + 1), d = Math.hypot(dx, dy); if (d < 2.6 && !onHand(q)) { q.vox += Math.sign(dx) * (2.6 - d) * 1.5; q.voy -= (2.6 - d) * 1.6; } }); }
+    }
+    // everyone he let go of can breathe again
+    before.forEach(s => { if (!onHand(s)) later(Math.random() * 0.18, () => { s.relief = 1.1; s.sqv = -2.4; const [px, py] = cellPx(s.x, s.y); if (Math.random() < (ph.gone ? 0.8 : 0.4)) particles.push({ kind: 'heart', x: px, y: py - cs * 0.3, vx: (Math.random() - 0.5) * cs, vy: -cs * 1.4, life: 0, max: 0.9, rot: 0, vr: 0, size: cs * 0.14 }); }); });
+    if (ph.melted.length) Sfx.melt();
+    ph.melted.forEach(m => { visFrost[m.i] = m.frostAfter; const [px, py] = cellPx(m.i % game.W, (m.i / game.W) | 0); burst(px, py, 'ice', 4); for (let k = 0; k < (reduced ? 1 : 3); k++) particles.push({ kind: 'steam', x: px + (Math.random() - 0.5) * cs * 0.8, y: py, vx: (Math.random() - 0.5) * cs * 0.4, vy: -cs * (0.6 + Math.random() * 0.7), life: -Math.random() * 0.2, max: 1, rot: 0, vr: 0, size: cs * (0.14 + Math.random() * 0.1) }); });
+    return wait(ph.gone ? 0.3 : ph.melted.length ? 0.24 : 0.14);
+  }
+  const onHand = s => !!paw && s.y > -0.5 && s.y < paw.reach - 0.5 && s.x > paw.x - 0.5 && s.x < paw.x + HAND_W - 0.5;
   function animShuffle(ph) {
     sprites.forEach(s => { s.shock = 0.9; });
     popups.push({ x: bx0 + bw / 2, y: by0 + bh * 0.4, text: 'All change!', life: 0, cheer: true });
@@ -4282,6 +4527,11 @@ const Cast = (() => {
     if (!game || !game.inside(x, y)) return -1;
     return y * game.W + x;
   }
+  // veg under the hand can't be picked up: he mumbles, and they beg you to be quiet
+  function stuck(i) {
+    if (!game.covered(i)) return false;
+    sel = -1; down = null; giggle(0.5); Sfx.mumble(); const s = sprites.get(game.c[i].id); if (s) { s.shock = 0.6; s.sqv = -1.5; } return true;
+  }
   cv.addEventListener('pointerdown', e => {
     Sfx.wake();
     if (mode !== 'play' || e.button > 0) return;
@@ -4297,6 +4547,7 @@ const Cast = (() => {
       const s = spriteAt(e.clientX, e.clientY); sel = -1; if (s) down = { who: s, x: e.clientX, y: e.clientY, id: e.pointerId }; return;
     }
     down = { i, x: e.clientX, y: e.clientY, id: e.pointerId };
+    if (stuck(i)) return;
     if (sel >= 0 && sel !== i && isNeighbour(sel, i)) { const a = sel; sel = -1; down = null; playMove(a, i); return; }
     if (sel === i) { down.off = true; return; } // a second tap lets go, but a slide still swaps
     sel = i; Sfx.select();
@@ -4365,7 +4616,7 @@ const Cast = (() => {
       e.preventDefault();
       if (!cursor.on) { cursor.on = true; return; }
       const i = cursor.y * game.W + cursor.x;
-      if (!game.inside(cursor.x, cursor.y) || busy) return;
+      if (!game.inside(cursor.x, cursor.y) || busy || stuck(i)) return;
       if (sel === i) sel = -1; else { sel = i; Sfx.select(); const sp = sprites.get(game.c[i].id); if (sp) { sp.shock = 0.5; sp.pop = 0.3; say(sp.t, 'eep'); } }
     } else if (k === 'h') { showHint(); }
   });
@@ -4523,6 +4774,7 @@ const Cast = (() => {
     const order = [...sprites.values()].sort((a, b) => a.y - b.y);
     order.forEach(s => drawSprite(s, dt, lookAtKnife, kx - cs * 1.2, ky));
     ctx.restore();
+    if (paw) { drawPaw(dt); drawLanding(); }
     // effects under escapers
     drawEffects(dt);
     // escapers
@@ -4535,6 +4787,65 @@ const Cast = (() => {
     ctx.restore();
     drawParticles(dt);
     drawPopups(dt);
+  }
+  // The sleeping hand: breathing slowly, sleeve running up past the edge of the board towards the chef.
+  function drawPaw(dt) {
+    const p = paw; let x = p.x, reach = p.reach;
+    if (p.mv) {
+      const k = clamp((clock - p.mv.t0) / p.mv.d, 0, 1), e = easeIO(k);
+      x = p.mv.fx + (p.mv.tx - p.mv.fx) * e; reach = p.mv.fr + (p.mv.tr - p.mv.fr) * e;
+      p.lift = Math.sin(k * Math.PI) * (p.mv.side ? 1 : 0.35); p.curl = Math.sin(k * Math.PI) * (p.mv.side ? 0.45 : 1);
+    } else p.curl = 0;
+    p.sqv += (-p.sq * 240 - p.sqv * 13) * dt; p.sq += p.sqv * dt;
+    p.wig = Math.max(0, p.wig - dt * 1.9); p.ph = (p.ph + dt * 2.6) % 1;
+    // now and then a finger twitches in his sleep, and a little z floats off
+    p.z -= dt;
+    if (p.z < 0 && mode === 'play' && !p.mv) { p.z = 5 + Math.random() * 4; if (!reduced) { p.wig = Math.max(p.wig, 0.34); [0, 0.5].forEach((d, j) => later(d, () => paw && particles.push({ kind: 'zed', x: bx + (paw.x + 1.7) * cs, y: by + Math.max(0.4, paw.reach - 1.9) * cs, vx: cs * 0.25, vy: -cs * 0.45, life: 0, max: 1.9, rot: 0, vr: 0, size: cs * (0.32 + j * 0.12) }))); } }
+    const breath = reduced ? 0 : Math.sin(clock * 1.5) * 0.012, wig = reduced ? 0 : Math.min(1, p.wig);
+    const s = 1 + p.lift * 0.07 + breath, px = bx + (x + HAND_W / 2) * cs, py = by + (reach - 0.06) * cs - p.lift * cs * 0.1;
+    // pulled back to the last row, his palm slips up inside the cuff, so the cuff still rests on the board
+    const in1 = clamp(2 - reach, 0, 1), tuck = in1 * (pawRoom < cs ? 0.92 : 0.76);
+    const paint = (c, pic) => {
+      const im = Art.handImage(cs, dpr, 'hand', { tuck: in1, curl: p.curl, wig, ph: p.ph }), sl = Art.handImage(cs, dpr, 'sleeve', { len: game.H + 1 });
+      c.save(); c.translate(px, py); c.rotate(p.mv && p.mv.side ? -p.mv.side * p.lift * 0.05 : 0); c.scale(s * (1 - p.sq * 0.5), s * (1 + p.sq * 0.35));
+      c.drawImage(im[pic], -im.w / 2, -im.up, im.w, im.h); const k = 1 + tuck * 0.08; c.drawImage(sl[pic], (-sl.w / 2) * k, -sl.up + tuck * cs, sl.w * k, sl.h); c.restore();
+    };
+    overBoard(px, p.mv && p.mv.tr < 0 ? 1 - clamp(((clock - p.mv.t0) / p.mv.d - 0.6) / 0.4, 0, 1) : 1, c => {
+      c.save(); c.globalAlpha = 0.26; c.translate(cs * (0.07 + p.lift * 0.16), cs * (0.09 + p.lift * 0.26)); paint(c, 'shadow'); c.restore();
+      paint(c, 'c');
+    });
+  }
+  // Draws something of his on its own small sheet, so that it can melt softly away above the board.
+  let pawSheet = null;
+  function overBoard(px, alpha, fn) {
+    const c = pawSheet || (pawSheet = document.createElement('canvas')), rise = Math.min(cs * 1.5, pawRoom), top = by0 - rise, x0 = Math.round(px - cs * 1.9);
+    const w = Math.ceil(cs * 3.8), h = Math.ceil(by + (game.H + 0.5) * cs - top), pw = Math.ceil(w * dpr), ph = Math.ceil(h * dpr), x = c.getContext('2d');
+    if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, pw, ph); x.setTransform(dpr, 0, 0, dpr, -x0 * dpr, -top * dpr);
+    x.save(); fn(x); x.restore();
+    const g = x.createLinearGradient(0, top, 0, by0 - Math.min(cs * 0.2, rise * 0.4)); [0, 0.1, 0.35, 0.7, 0.93, 1].forEach((a, k) => g.addColorStop(k / 5, `rgba(0,0,0,${a})`));
+    x.globalCompositeOperation = 'destination-in'; x.fillStyle = g; x.fillRect(x0 - 1, top - 1, w + 2, h + 2); x.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(c, x0, top, pw / dpr, ph / dpr); ctx.restore();
+  }
+  // Would the swap being thought about (the picked-up veg, or the hint) move him? Then a faint outline shows where he will land.
+  let plans = { key: '', list: [] };
+  function drawLanding() {
+    if (busy || mode !== 'play' || paw.mv || (sel < 0 && !hintCells)) return;
+    const key = [levelRun, game.movesUsed, sel, sel < 0 ? hintCells : ''].join();
+    if (plans.key !== key) {
+      const list = [], W = game.W, near = sel < 0 ? [] : [sel - W, sel + W, sel - 1, sel + 1].filter(i => i >= 0 && i < game.c.length && isNeighbour(sel, i));
+      (sel < 0 ? [hintCells] : near.map(i => [sel, i])).forEach(([a, b]) => { const to = game.landing(a, b); if (to) list.push({ to, b }); });
+      plans = { key, list, t0: clock };
+    }
+    if (!plans.list.length) return;
+    // one at a time, with a thin ring round the veg it would swap with
+    const t = clock - plans.t0, { to, b } = plans.list[Math.floor(t / 1.4) % plans.list.length], a = plans.list.length > 1 ? Math.min(1, Math.sin(((t / 1.4) % 1) * Math.PI) * 3) : Math.min(1, t * 5);
+    const im = Art.handImage(cs, dpr, 'ghost', {}), px = bx + (to.x + HAND_W / 2) * cs, py = by + (to.reach - 0.06) * cs;
+    overBoard(px, a * 0.85, c => {
+      if (to.x === paw.x) { c.beginPath(); c.rect(px - im.w, py - cs * 0.9, im.w * 2, cs * 2); c.clip(); } // only pulling back: his fingertips are enough
+      c.drawImage(im.c, px - im.w / 2, py - im.up, im.w, im.h);
+    });
+    if (sel >= 0) { const [qx, qy] = cellPx(b % game.W, (b / game.W) | 0); ctx.save(); ctx.globalAlpha = a * 0.9; ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 2; Art.rr(ctx, qx - cs / 2 + 3, qy - cs / 2 + 3, cs - 6, cs - 6, cs * 0.22); ctx.stroke(); ctx.restore(); }
   }
   function drawSprite(s, dt, lookKnife, kx, ky) {
     // movement
@@ -4558,26 +4869,30 @@ const Cast = (() => {
     // bumped by a match next door
     s.vox += (-s.ox * 190 - s.vox * 15) * dt; s.voy += (-s.oy * 190 - s.voy * 15) * dt; s.ox += s.vox * dt; s.oy += s.voy * dt;
     s.relief = Math.max(0, s.relief - dt);
-    const [px, py] = cellPx(s.x + clamp(s.ox, -0.3, 0.3), s.y + clamp(s.oy, -0.3, 0.3));
+    // under the hand they peep out: between the fingers, or from behind his sleeve
+    const held = onHand(s) && !(paw.mv && paw.lift > 0.5), row = held ? paw.reach - 1 - Math.round(s.y) : 0, dir = held ? (s.x > paw.x + 0.5 ? 1 : -1) : Math.sign(s.held);
+    s.held += ((held && !s.falling && !s.sw ? dir * (row < 1 ? -0.09 : row < 2 ? 0.27 : 0.3) : 0) - s.held) * Math.min(1, dt * 9);
+    const [px, py] = cellPx(s.x + clamp(s.ox, -0.3, 0.3) + s.held, s.y + clamp(s.oy, -0.3, 0.3));
     // where to look
     let tx = Math.sin(clock * 0.6 + s.seed) * 0.6, ty = Math.cos(clock * 0.45 + s.seed * 1.3) * 0.4;
     if (lookKnife) { const dx = kx - px, dy = ky - py, d = Math.hypot(dx, dy) || 1; tx = dx / d; ty = dy / d; }
     else if (sel >= 0) { const [sx2, sy2] = cellPx(sel % game.W, (sel / game.W) | 0); const dx = sx2 - px, dy = sy2 - py, d = Math.hypot(dx, dy); if (d > 1 && d < cs * 2.5) { tx = dx / d; ty = dy / d; } }
     s.lx += (tx - s.lx) * Math.min(1, dt * 6); s.ly += (ty - s.ly) * Math.min(1, dt * 6);
     // shivers come in little bursts
-    const shiver = reduced || hush ? 0 : (Math.sin(clock * 0.9 + s.seed * 7) > 0.82 ? 1 : 0.25) + (s.shock > 0 ? 1 : 0);
+    const shiver = reduced || hush || held ? 0 : (Math.sin(clock * 0.9 + s.seed * 7) > 0.82 ? 1 : 0.25) + (s.shock > 0 ? 1 : 0);
     const jx = Math.sin(clock * 61 + s.seed) * shiver * cs * 0.012, jy = Math.cos(clock * 57 + s.seed) * shiver * cs * 0.008;
     const blinkPh = (clock * 0.35 + s.seed) % 1, blink = blinkPh > 0.97 ? Math.sin(((blinkPh - 0.97) / 0.03) * Math.PI) : 0;
     const isHint = hintCells && hintCells.some(i => game.c[i] && game.c[i].id === s.id);
     let mood = 'scared';
     if (s.falling) mood = 'squeeze';
+    else if (held) mood = s.shock > 0.05 ? 'shock' : Math.sin(clock * 0.5 + s.seed * 5) > 0.8 ? 'hide' : 'freeze'; // holding their breath
     else if (hush) mood = 'freeze';
     else if (s.relief > 0) mood = 'phew';
     else if (s.shock > 0.05 || (sel >= 0 && game.c[sel] && game.c[sel].id === s.id)) mood = 'shock';
     else if (isHint) mood = 'hope';
     else if (!s.act && s.t >= 0 && Math.sin(clock * 0.31 + s.seed * 5) > 0.86) mood = Cast.WHO[s.t].fear || 'scared'; // everyone is scared in their own way
     // lean away from the knife when it glints, and towards each other the rest of the time
-    const lean = reduced ? 0 : lookKnife ? clamp((px - kx) / (cs * 6), -1, 1) * 0.12 : mood === 'hide' ? Math.sin(s.seed) * 0.16 : Math.sin(clock * 0.7 + s.seed * 3) * 0.035;
+    const lean = reduced ? 0 : held ? (row ? dir * 0.2 : 0) : lookKnife ? clamp((px - kx) / (cs * 6), -1, 1) * 0.12 : mood === 'hide' ? Math.sin(s.seed) * 0.16 : Math.sin(clock * 0.7 + s.seed * 3) * 0.035;
     s.tilt += (lean - s.tilt) * Math.min(1, dt * 7);
     const hintHop = isHint ? Math.abs(Math.sin((clock - hintT) * 6)) * cs * 0.08 : 0;
     const scale = 1 + s.pop * 0.25;
@@ -4692,7 +5007,8 @@ const Cast = (() => {
     for (let k = 0; k < particles.length; k++) {
       const p = particles[k]; p.life += dt;
       if (p.life > p.max) { particles.splice(k--, 1); continue; }
-      p.vy += (p.kind === 'heart' ? -0.2 : 9) * cs * dt * (p.kind === 'spark' ? 0.4 : 1); p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      if (p.life < 0) continue;
+      p.vy += (p.kind === 'zed' || p.kind === 'steam' ? 0 : p.kind === 'heart' ? -0.2 : 9) * cs * dt * (p.kind === 'spark' ? 0.4 : 1); p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
       const a = 1 - p.life / p.max;
       ctx.save(); ctx.globalAlpha = a; ctx.translate(p.x, p.y); ctx.rotate(p.rot);
       if (p.kind === 'spark') { ctx.fillStyle = '#fff7c0'; Art.star(ctx, 0, 0, p.size * 1.6, p.size * 0.5); }
@@ -4700,6 +5016,8 @@ const Cast = (() => {
       else if (p.kind === 'dust') { ctx.globalAlpha = a * 0.5; ctx.fillStyle = '#f3dcb8'; ctx.beginPath(); ctx.arc(0, 0, p.size * (1.6 - a * 0.6), 0, Math.PI * 2); ctx.fill(); }
       else if (p.kind === 'ice') { ctx.fillStyle = 'rgba(235,248,255,0.95)'; ctx.beginPath(); ctx.moveTo(0, -p.size * 1.4); ctx.lineTo(p.size * 0.7, 0); ctx.lineTo(0, p.size * 1.2); ctx.lineTo(-p.size * 0.6, 0); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#8fc7ef'; ctx.lineWidth = 1; ctx.stroke(); }
       else if (p.kind === 'wasabi') { ctx.fillStyle = '#9ccf4a'; ctx.beginPath(); ctx.arc(0, 0, p.size * 1.2, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(-p.size * 0.4, -p.size * 0.4, p.size * 0.4, 0, Math.PI * 2); ctx.fill(); }
+      else if (p.kind === 'steam') { ctx.globalAlpha = Math.sin(a * Math.PI) * 0.55; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, p.size * (2 - a), 0, Math.PI * 2); ctx.fill(); }
+      else if (p.kind === 'zed') { ctx.globalAlpha = Math.min(1, a * 1.6); ctx.rotate(Math.sin(p.life * 3) * 0.15); ctx.lineCap = ctx.lineJoin = 'round'; const z = p.size * 0.42; ctx.beginPath(); ctx.moveTo(-z, -z); ctx.lineTo(z, -z); ctx.lineTo(-z, z); ctx.lineTo(z, z); ctx.strokeStyle = '#3d4f8f'; ctx.lineWidth = z * 0.85; ctx.stroke(); ctx.strokeStyle = '#fff6e6'; ctx.lineWidth = z * 0.4; ctx.stroke(); }
       else if (p.kind === 'heart') { ctx.rotate(-p.rot); ctx.fillStyle = '#ff7a9a'; const s = p.size; ctx.beginPath(); ctx.moveTo(0, s * 0.9); ctx.bezierCurveTo(-s * 1.4, -s * 0.1, -s * 0.6, -s * 1.1, 0, -s * 0.35); ctx.bezierCurveTo(s * 0.6, -s * 1.1, s * 1.4, -s * 0.1, 0, s * 0.9); ctx.fill(); }
       ctx.restore();
     }
@@ -5430,6 +5748,9 @@ function liveCam(t) {
   cam.fov = clamp((2 * Math.atan((spanV * innerHeight) / v.h / 2 / dist) * 180) / Math.PI, 8, 100); L.zoom = wide ? 0.8 : 1;
   cam.position.copy(pos); cam.up.set(0, 1, 0); cam.setViewOffset(innerWidth, innerHeight, innerWidth / 2 - (v.x + v.w / 2), innerHeight / 2 - (v.y + v.h / 2), innerWidth, innerHeight); cam.lookAt(look);
 }
+// while his hand lies on the board, that arm is off the counter: he lets it drop out of sight, so he never shows three
+let away = 0;
+const ARM_DOWN = V(-0.34, 0.5, -1.3);
 let liveRaf = 0, liveLast = 0, liveT = 0, slow = 0, fast = 0, step = 1 / 31;
 function liveLoop(now) {
   if (!L) return; liveRaf = requestAnimationFrame(liveLoop);
@@ -5447,7 +5768,7 @@ function pace(el, limit) {
 }
 let shade = 0;
 function drawLive(dt) {
-  K.tick(liveT, dt, 0); K.chef.pose(livePose(liveT, dt), liveT, dt); if (L.st) { shiver(L.st, liveT); }
+  K.tick(liveT, dt, 0); const p = livePose(liveT, dt); away = L.still ? +!!L.armAway : clamp(away + (L.armAway ? dt : -dt) * 1.6, 0, 1); if (away) { p.right = ARM_DOWN; p.hold = smooth(away); } K.chef.pose(p, liveT, dt); if (L.st) { shiver(L.st, liveT); }
   liveCam(liveT);
   R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = live.state !== 'nap' || L.dirty || !(shade++ % 2); // asleep, his shadow hardly moves
   const c = L.clip; if (c) { R.setScissorTest(true); R.setScissor(c.x, innerHeight - c.y - c.h, c.w, c.h); } else R.setScissorTest(false);
@@ -5466,7 +5787,7 @@ const Scenes = {
     K.setNight(true); K.crate.visible = false; K.chef.root.position.copy(ROOM.nap); K.chef.root.rotation.set(0, 0, 0); K.clearBubbles();
     if (o.board) { L.st = setupPlay('live', o.board); tint(L.st, 0); }
     if (!o.keep) { live.state = 'nap'; live.noise = 0; live.hold = false; }
-    resize(); K.chef.pose(napPose(liveT), liveT, 0, true); drawLive(0);
+    away = o.armAway ? 1 : 0; resize(); K.chef.pose(napPose(liveT), liveT, 0, true); drawLive(0);
     canvas.classList.add('cut', 'live', 'on'); canvas.offsetWidth; canvas.classList.remove('cut');
     liveLast = performance.now(); liveRaf = requestAnimationFrame(liveLoop); return true;
   },
