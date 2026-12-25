@@ -2146,7 +2146,7 @@ const Cast = (() => {
 (() => {
   const K = Cast.Kit, { TAU, INK, clamp, smooth, part, hump } = K;
   const T = 1, real = () => Produce.on, skin = () => (real() ? '#f5892b' : '#ffb060');
-  const mid = () => (real() ? 0.11 : 0); // the lifelike carrot's trunk stands a little to the right
+  const mid = () => 0;
   const mix = (a, b, q) => a + (b - a) * q;
   const wave = (f, speed) => Math.sin(f.t * speed + f.seed);
   // a value that eases through a list of moments: [time, value, time, value, ...]
@@ -2170,12 +2170,12 @@ const Cast = (() => {
     cache.set(size, p); return p;
   }
   // The lifelike body cut along the gaps in the picture: the trunk, the left and right half of the leaves (they run on a little way under the crown), and the middle leaves again, to stand behind when the halves part.
-  const CROWN = [[95, 92], [102, 86], [110, 83], [120, 81.5], [151, 81.5], [152, 76], [163, 76], [165, 83]], live = new Map();
+  const CROWN = [[106, 50], [110, 57], [114, 60], [120, 61.5], [136, 61.5], [143, 60], [147, 55], [151, 50]], live = new Map();
   const CUT = [
-    [[0, 92], ...CROWN, [256, 83], [256, 256], [0, 256]],
-    [[0, 0], [138, 0], [140, 28], [140, 60], [139, 87], [116, 87], [110, 83], [102, 86], [95, 92], [0, 92]],
-    [[137, 0], [138, 28], [138.5, 60], [136, 87], [151, 87], [152, 76], [256, 76], [256, 0]],
-    [[121, 87], [118, 52], [104, 34], [96, 26], [98, 0], [159, 0], [159, 24], [157, 45], [152, 60], [150, 87]],
+    [[0, 50], ...CROWN, [256, 50], [256, 256], [0, 256]],
+    [[0, 0], [126, 0], [127, 40], [128, 64], [114, 62], [110, 57], [106, 50], [0, 50]],
+    [[126, 0], [127, 40], [128, 64], [143, 62], [147, 55], [151, 50], [256, 50], [256, 0]],
+    [[114, 62], [112, 40], [106, 30], [104, 0], [146, 0], [144, 40], [142, 62]],
   ];
   function cuts(r) {
     const size = Math.round(r * 2) / 2; let p = live.get(size); if (p) return p;
@@ -2188,7 +2188,7 @@ const Cast = (() => {
     live.set(size, p); return p;
   }
   function lifelike(c, r, f, lean, spread, len, shake) {
-    const p = cuts(r), w = grown(f), [x, y] = Produce.spot(T, 137, 82), put = q => c.drawImage(q.el, -1.6 * r, -1.8 * r, q.w * r, q.h * r);
+    const p = cuts(r), w = grown(f), [x, y] = Produce.spot(T, 128, 60), put = q => c.drawImage(q.el, -1.6 * r, -1.8 * r, q.w * r, q.h * r);
     [0, -1, 1].forEach(s => {
       c.save(); c.translate(x * r, y * r); c.rotate(w * (lean * 0.75 + s * (spread - 1) * 0.3 + Math.sin(f.t * 55 + s * 2) * 0.13 * shake)); c.scale(s ? 1 : 0.94, mix(1, len, w) * (s ? 1 : 0.94)); c.translate(-x * r, -y * r); put(p[s ? (s + 3) / 2 : 3]); c.restore();
     });
@@ -2206,8 +2206,8 @@ const Cast = (() => {
   // an arm on side s (-1 or 1); x is measured outwards, elbow > 0 bends it out when the hand is below the shoulder, < 0 when above
   function arm(c, r, f, s, x, y, elbow = 0) {
     const w = grown(f), a = c.globalAlpha;
-    const m = mid(), y0 = m ? 0.06 : -0.08;
-    c.globalAlpha = a * clamp(w * 3); K.arm(c, r, m + s * 0.56, y0, m + s * mix(0.7, x, w), mix(y0, y, w), skin(), -s * elbow * w); c.globalAlpha = a;
+    const m = 0, y0 = real() ? 0.1 : -0.08, x0 = real() ? 0.84 : 0.56;
+    c.globalAlpha = a * clamp(w * 3); K.arm(c, r, m + s * x0, y0, m + s * mix(0.7, x, w), mix(y0, y, w), skin(), -s * elbow * w); c.globalAlpha = a;
   }
   // the same arm without its mitten, for when the hand is a special one
   function stick(c, r, f, s, x, y, elbow = 0) {
@@ -2459,8 +2459,8 @@ const Cast = (() => {
 // The joke only this veg has: the stone is a tiny somebody. Its eyes open in just a few acts; the rest of the time it's a stone.
 (() => {
   const K = Cast.Kit, { TAU, INK, smooth, clamp } = K;
-  const SKIN = '#8fa832', PX = 131.5, PY = 177.5; // mitten colour; the middle of the stone in the picture
-  const home = () => (Produce.on ? 0.285 : 0.44), HX = 0.037; // where the stone sits, in units of r
+  const SKIN = '#8fa832', PX = 126, PY = 174; // mitten colour; the middle of the stone in the picture
+  const home = () => (Produce.on ? 0.24 : 0.44), HX = -0.021; // where the stone sits, in units of r
   const mix = (a, b, q) => a + (b - a) * q;
   // 0 -> 1 between two moments (seconds)
   const from = (a, t0, t1) => smooth((a - t0) / (t1 - t0));
@@ -2472,19 +2472,19 @@ const Cast = (() => {
   // ---------- the stone ----------
   // o: x, y, s (size), sx, sy, rot, open (its eyes, 0 none to 1 wide), lx, ly (where it looks), glad (^ ^ and a smile), doze (u u, 0 to 1)
   const cutStone = q => { // lifted from the picture, so at home it can't be told from the real one
-    const [x, y] = Produce.spot(2, PX, PY), R = 256 / 48 / (Produce.spot(2, 256, 0)[0] * 2);
-    q.save(); q.translate(-x * R, -y * R); Produce.body(q, 2, R, q.getTransform().a, 83, 129, 180, 226); q.restore();
-    q.globalCompositeOperation = 'destination-in'; q.save(); q.scale(0.935, 0.88); LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, 0, 0.95, 1, [[0, '#000'], [1, 'rgba(0,0,0,0)']])); q.restore();
+    const [x, y] = Produce.spot(2, PX, PY), R = 256 / 58.5 / (Produce.spot(2, 256, 0)[0] * 2);
+    q.save(); q.translate(-x * R, -y * R); Produce.body(q, 2, R, q.getTransform().a, 66, 121, 187, 227); q.restore();
+    q.globalCompositeOperation = 'destination-in'; q.save(); q.scale(0.965, 0.86); LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, 0, 0.95, 1, [[0, '#000'], [1, 'rgba(0,0,0,0)']])); q.restore();
   };
   const hollow = q => {
-    const { blob, radial } = LifeKit; q.scale(0.95, 0.895);
+    const { blob, radial } = LifeKit; q.scale(0.985, 0.88);
     blob(q, 0, 0, 1, 1, radial(q, 0, 0, 0.9, 1, [[0, '#8d7a22'], [1, 'rgba(141,122,34,0)']]));
     blob(q, 0, 0, 0.95, 0.95, radial(q, 0.08, 0.42, 0.1, 1.4, [[0, '#ecdc80'], [0.4, '#d3bd55'], [0.75, '#a08a2c'], [1, '#6f6018']]));
     q.lineWidth = 0.035; q.strokeStyle = 'rgba(255,246,176,0.75)'; q.beginPath(); q.arc(0, 0, 0.94, 0.15 * Math.PI, 0.85 * Math.PI); q.stroke();
   };
   function stone(c, r, o) {
     c.save(); c.translate((o.x + (Produce.on ? HX : 0)) * r, o.y * r); c.rotate(o.rot || 0); c.scale((o.s || 1) * (o.sx || 1), (o.s || 1) * (o.sy || 1));
-    if (Produce.on) LifeKit.pic(c, 'avostone', 0, 0, 0.506 * r, 0.506 * r, cutStone);
+    if (Produce.on) LifeKit.pic(c, 'avostone', 0, 0, 0.622 * r, 0.622 * r, cutStone);
     else {
       const g = c.createRadialGradient(-0.1 * r, -0.12 * r, r * 0.03, 0, -0.02 * r, r * 0.36); g.addColorStop(0, '#c98b55'); g.addColorStop(1, '#7b4524');
       c.fillStyle = g; c.beginPath(); c.arc(0, 0, 0.32 * r, 0, TAU); c.fill(); c.lineWidth = 0.05 * r; c.strokeStyle = '#5a311a'; c.stroke();
@@ -2500,7 +2500,7 @@ const Cast = (() => {
   }
   // the empty dip it leaves behind
   function dip(c, r) {
-    if (Produce.on) { LifeKit.pic(c, 'avodip', HX * r, home() * r, 0.506 * r, 0.506 * r, hollow); return; }
+    if (Produce.on) { LifeKit.pic(c, 'avodip', HX * r, home() * r, 0.622 * r, 0.622 * r, hollow); return; }
     c.fillStyle = '#cfdf78'; c.beginPath(); c.arc(0, home() * r, 0.352 * r, 0, TAU); c.fill();
     c.fillStyle = '#afc258'; c.beginPath(); c.arc(0, home() * r, 0.352 * r, Math.PI, TAU); c.quadraticCurveTo(0, 0.02 * r, -0.352 * r, home() * r); c.fill();
   }
@@ -2523,8 +2523,6 @@ const Cast = (() => {
   // The stone leaves little room, so in the lifelike look the eyes move up the forehead and the mouth grows into the gap.
   const base = (c, k, m = 1, up = 0) => {
     if (Produce.on) {
-      const P = Art.FACE[2], r = k / P.k, [x, y] = Produce.spot(2, 134, 129.5); // hides what's left of the picture's own mouth
-      if (!Produce.newBody) LifeKit.pic(c, 'avoskin', (x - P.x) * r, (y - P.y) * r, 0.29 * r, 0.075 * r, q => LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, 0, 0.6, 1, [[0, '#dcc053'], [1, 'rgba(220,192,83,0)']])));
       c.translate(0, -0.14 * k);
     }
     c.translate(0, -up * k); c.save(); if (Produce.on) c.translate(0, 0.07 * k); K.blush(c, k, 2, m); c.restore();
@@ -2733,11 +2731,10 @@ const Cast = (() => {
 
   // ---------- parts ----------
   // The lifelike picture cut in three (corners in picture pixels): each leaf with its stem, and the round body with the bud between them. They overlap by a hair, so no seam shows.
-  const BUD = [[129.7, 64], [130.3, 53], [133, 60], [139, 63], [139, 70], [134, 87]];
   const CUT = [
-    { box: [48, 0, 134, 92], hub: [122.5, 91], at: [[0, 0], [123, 0], [124, 44], [130.3, 53], [129.7, 64], [128, 72], [131, 87], [130, 89], [115, 89], [0, 89]] },
-    { box: [120, 0, 210, 92], hub: [139, 91], at: [[256, 0], [123, 0], [124, 44], [130.3, 53], [133, 60], [139, 63], [139, 70], [134, 87], [134, 89], [146, 89], [256, 89]] },
-    { box: [44, 48, 212, 256], at: [[0, 84], [113, 84], [115, 87.5], [131, 86.5], [128, 72], ...BUD, [145, 87], [147, 84], [256, 84], [256, 256], [0, 256]] },
+    { box: [72, 0, 131, 65], hub: [127, 60], at: [[0, 0], [129, 0], [129, 63], [122, 61], [118, 50], [0, 50]] },
+    { box: [127, 0, 188, 65], hub: [131, 60], at: [[129, 0], [129, 63], [136, 61], [141, 50], [256, 50], [256, 0]] },
+    { box: [20, 48, 236, 256], at: [[0, 50], [118, 50], [121, 58], [124, 61], [134, 61], [138, 58], [141, 50], [256, 50], [256, 256], [0, 256]] },
   ];
   const cuts = new Map();
   function pieces(r) {
@@ -2760,7 +2757,7 @@ const Cast = (() => {
     [L, G].forEach((p, i) => { const [x, y] = p.hub, s = i ? 1 : -1, n = lean - UP, l = (1 + ((long.length ? long[i] : long) - 1) * 0.6) * (n < 0 ? 1 + 0.5 * n : 1 - 0.12 * n); // tall leaves would reach into the next cell
       c.save(); c.translate(x * r, y * r); c.rotate(s * n * (n < 0 ? 1.5 : 0.8)); c.scale(l, l); put(p, x, y); c.restore(); });
     put(B);
-    if (red > 0) { const g = c.globalAlpha; c.globalAlpha = g * Math.min(1, red); LifeKit.pic(c, 'flush', 0, 0.05 * r, 0.8 * r, 0.76 * r, q => LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, 0.1, 0.2, 1, [[0, 'rgba(225,0,20,0.3)'], [0.8, 'rgba(205,0,20,0.42)'], [1, 'rgba(205,0,20,0)']]))); c.globalAlpha = g; }
+    if (red > 0) { const g = c.globalAlpha; c.globalAlpha = g * Math.min(1, red); LifeKit.pic(c, 'flush', 0, -0.03 * r, 1.08 * r, 1.04 * r, q => LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, 0.1, 0.2, 1, [[0, 'rgba(225,0,20,0.3)'], [0.8, 'rgba(205,0,20,0.42)'], [1, 'rgba(205,0,20,0)']]))); c.globalAlpha = g; }
   }
   // The drawn body (when the pictures are missing) as in art.js, but in two pictures, so the leaves can move. Drawn once per size and kept, like the bodies in art.js.
   let kept = {};
@@ -3055,29 +3052,28 @@ const Cast = (() => {
   const STEM = { paint: paintStem, x: -0.56, y: -0.21, w: 1.12, h: 1.2, pics: new Map() };
   const CAP = { paint: paintCap, x: -1.04, y: -0.85, w: 2.08, h: 0.96, pics: new Map() };
   // The lifelike mushroom cut from its picture: the hollow under the cap (behind the stem), the stem, and the cap with its front brim. Paths are in picture pixels.
-  const lip = c => { c.moveTo(35, 165); c.bezierCurveTo(38, 151, 62, 147, 78, 141); c.bezierCurveTo(98, 129, 118, 128.5, 131, 128.5); c.bezierCurveTo(152, 128.5, 170, 130, 184, 135); c.bezierCurveTo(206, 142, 221, 150, 222.5, 164); };
-  const hollow = c => { c.beginPath(); lip(c); c.lineTo(224, 178); c.bezierCurveTo(196, 200, 66, 200, 34, 180); c.closePath(); };
+  const ARCH = [[53, 176], [58, 163], [66, 150], [78, 141], [100, 134.5], [128, 133.5], [156, 134.5], [178, 141], [190, 150], [201, 163], [206, 176]];
+  const arch = c => ARCH.forEach(([x, y], i) => { const n = ARCH[i + 1]; if (!i) c.lineTo(x, y); else if (n) c.quadraticCurveTo(x, y, (x + n[0]) / 2, (y + n[1]) / 2); else c.lineTo(x, y); });
+  const lip = c => { c.moveTo(18, 163); c.quadraticCurveTo(28, 180, 53, 178); arch(c); c.quadraticCurveTo(228, 180, 238, 163); };
+  const hollow = c => { c.beginPath(); arch(c); c.bezierCurveTo(180, 188, 80, 188, 53, 176); c.closePath(); };
   const cut = (c, r) => { const [x, y] = Produce.spot(4, 0, 0), [u, v] = Produce.spot(4, 1, 1); c.translate(x * r, y * r); c.scale((u - x) * r, (v - y) * r); };
   const whole = (c, r) => Produce.body(c, 4, r, 1);
   function paintBrim(c, r) {
-    whole(c, r); cut(c, r); c.globalCompositeOperation = 'destination-out'; c.beginPath(); lip(c); c.lineTo(222.5, 256); c.lineTo(35, 256); c.closePath(); c.fill();
+    whole(c, r); cut(c, r); c.globalCompositeOperation = 'destination-out'; c.beginPath(); lip(c); c.lineTo(238, 256); c.lineTo(18, 256); c.closePath(); c.fill();
   }
   function paintHollow(c, r) {
     c.save(); cut(c, r); hollow(c); c.clip(); c.fillStyle = '#5a2a12'; c.fillRect(0, 100, 256, 120);
     LifeKit.blob(c, 129, 160, 94, 28, LifeKit.radial(c, 129, 150, 20, 95, [[0, '#4a2817'], [0.55, '#8a5f42'], [1, '#c9a27c']]));
     c.lineWidth = 0.9; c.strokeStyle = 'rgba(50,22,10,0.45)'; c.beginPath(); for (let i = 0; i < 64; i++) { const a = i / 64 * K.TAU; c.moveTo(129 + 30 * cos(a), 146 + 6 * sin(a)); c.lineTo(129 + 93 * cos(a), 160 + 27 * sin(a)); } c.stroke();
-    c.restore(); c.save(); // the real gills on both sides
-    cut(c, r); c.beginPath(); lip(c); c.lineTo(222.5, 192); c.lineTo(35, 192); c.closePath(); c.clip(); c.beginPath(); c.moveTo(0, 0); c.lineTo(77, 0); c.lineTo(75, 150); c.lineTo(68, 186); c.lineTo(68, 200); c.lineTo(0, 200); c.moveTo(256, 0); c.lineTo(183, 0); c.lineTo(185, 150); c.lineTo(192, 186); c.lineTo(192, 200); c.lineTo(256, 200); c.clip();
-    const [x, y] = Produce.spot(4, 0, 0), [u, v] = Produce.spot(4, 1, 1); c.scale(1 / ((u - x) * r), 1 / ((v - y) * r)); c.translate(-x * r, -y * r); whole(c, r); c.restore();
-    c.save(); cut(c, r); hollow(c); c.clip(); LifeKit.blob(c, 130, 150, 80, 60, LifeKit.radial(c, 130, 150, 40, 80, [[0, 'rgba(66,34,18,0.8)'], [0.6, 'rgba(66,34,18,0.6)'], [1, 'rgba(66,34,18,0)']])); c.restore();
+    LifeKit.blob(c, 130, 150, 80, 60, LifeKit.radial(c, 130, 150, 40, 80, [[0, 'rgba(66,34,18,0.8)'], [0.6, 'rgba(66,34,18,0.6)'], [1, 'rgba(66,34,18,0)']])); c.restore();
   }
   function paintFoot(c, r) {
     whole(c, r); cut(c, r); c.globalCompositeOperation = 'destination-in'; c.beginPath();
-    c.moveTo(71, 190); c.lineTo(75.5, 154); c.bezierCurveTo(76, 138, 98, 129, 131, 129); c.bezierCurveTo(164, 129, 183, 134, 184, 150); c.lineTo(188.5, 190); c.lineTo(200, 194); c.lineTo(200, 256); c.lineTo(60, 256); c.lineTo(60, 194); c.closePath(); c.fill();
+    c.moveTo(44, 256); c.lineTo(44, 178); arch(c); c.lineTo(213, 178); c.lineTo(213, 256); c.closePath(); c.fill();
   }
   function paintPink(c, r) { paintFoot(c, r); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#ff5f70'; c.fillRect(0, 0, 256, 256); }
   function paintShade(c, r) { cut(c, r); hollow(c); c.clip(); c.strokeStyle = 'rgba(45,16,6,0.13)'; for (let w = 6; w < 44; w += 6) { c.lineWidth = w; c.beginPath(); lip(c); c.stroke(); } }
-  const box = { x: -1.26, y: -1.02, w: 2.52, h: 1.56 }, low = { x: -0.74, y: -0.28, w: 1.5, h: 1.36 };
+  const box = { x: -1.26, y: -1.42, w: 2.52, h: 1.78 }, low = { x: -0.92, y: -0.36, w: 1.84, h: 1.46 };
   const BRIM = { paint: paintBrim, ...box, pics: new Map() }, HOLLOW = { paint: paintHollow, ...box, pics: new Map() }, SHADE = { paint: paintShade, ...box, pics: new Map() };
   const FOOT = { paint: paintFoot, ...low, pics: new Map() }, PINK = { paint: paintPink, ...low, pics: new Map() };
   function stamp(c, part, r) {
@@ -3109,7 +3105,7 @@ const Cast = (() => {
 
   // the whole cap with a gap where the stem is, to lay over the picture
   const HAT = { ...box, pics: new Map(), paint(c, r) {
-    stamp(c, HOLLOW, r); c.save(); cut(c, r); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.moveTo(76, 100); c.lineTo(75, 150); c.lineTo(67, 200); c.lineTo(192, 200); c.lineTo(185, 150); c.lineTo(184, 100); c.closePath(); c.fill(); c.restore(); stamp(c, BRIM, r);
+    stamp(c, BRIM, r);
   } };
   // The scared mushroom wears its cap a little low, and lower still when it hides: the cap grows down from its top, so the one in the picture stays covered.
   const LOW = 0.08, sunk = d => ({ x: 0, y: d, rot: 0, sx: 1, sy: 1 + d });
@@ -3136,7 +3132,7 @@ const Cast = (() => {
   function reach(c, r, s, x, y, e, bend = 0, y0 = 0.74) {
     if (e <= 0.02) return;
     e = clamp(e * 2.2); // out quickly, so there is never a speck of a hand
-    const x0 = s * 0.5; c.save(); c.translate(x0 * r, y0 * r); c.scale(e, e);
+    const x0 = s * (Produce.on ? 0.74 : 0.5); c.save(); c.translate(x0 * r, y0 * r); c.scale(e, e);
     K.arm(c, r, 0, 0, x - x0, y - y0, CREAM, s * bend);
     c.restore();
   }
@@ -3351,7 +3347,7 @@ const Cast = (() => {
   function wet(c, k, level, slosh, w, h, o = {}) {
     const n = Math.round(clamp(level) * 10), y = 0.72 - n * 0.115, x = Math.sqrt(1 - y * y), a = Math.asin(y);
     [-1, 1].forEach(s => {
-      c.save(); c.translate((s * 0.25 + (o.dx || 0)) * k, (-0.04 + (o.dy || 0)) * k); c.rotate(slosh);
+      c.save(); c.translate((s * LifeKit.EX + (o.dx || 0)) * k, (LifeKit.EY + (o.dy || 0)) * k); c.rotate(slosh);
       pic(c, 'wet' + n, 0, 0, w * 0.95, h * 0.95, q => {
         const g = q.createLinearGradient(0, y, 0, 1); g.addColorStop(0, 'rgba(226,243,252,0.35)'); g.addColorStop(0.6, 'rgba(150,202,232,0.75)'); g.addColorStop(1, 'rgba(238,250,255,0.95)');
         q.fillStyle = g; q.beginPath(); q.ellipse(0, 0, 0.98, 0.98, 0, a, Math.PI - a); q.quadraticCurveTo(0, y + 0.14, x * 0.98, y); q.fill();
@@ -3684,7 +3680,7 @@ const Cast = (() => {
   const K = Cast.Kit, { TAU, INK, smooth, part } = K;
   const GLOVE = '#b27fe0', LILAC = '#dcbcf4'; // the drawn look: a mitten, and the eyeshadow that makes ink readable on dark purple
   const PLUM = '#8f4a8a', ROSE = '#a8557f'; // the lifelike look: limbs in its own skin, a little lit, and painted lips
-  const EX = 0.25, EY = -0.04, SHOULDER = 0.62;
+  const SHOULDER = 0.62;
   const mix = (a, b, q) => a + (b - a) * q;
   const bump = (q, a, b, c, d) => smooth(part(q, a, b)) * (1 - smooth(part(q, c, d))); // up between a and b, down between c and d
 
@@ -3695,14 +3691,14 @@ const Cast = (() => {
     if (Produce.on) { // a soft shimmer, strongest over the lid
       [-1, 1].forEach(s => {
         if (o.side && o.side !== s) return;
-        LifeKit.pic(c, 'egg-shade', (s * (EX + 0.015) + (o.dx || 0)) * k, (EY - 0.05 + (o.dy || 0)) * k, 0.29 * k * m, 0.29 * k * m, q => LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, -0.12, 0.3, 0.88, [[0, 'rgba(196,112,190,0.75)'], [0.45, 'rgba(180,98,178,0.5)'], [1, 'rgba(150,80,155,0)']])));
+        LifeKit.pic(c, 'egg-shade', (s * (LifeKit.EX + 0.015) + (o.dx || 0)) * k, (LifeKit.EY - 0.05 + (o.dy || 0)) * k, 0.29 * k * m, 0.29 * k * m, q => LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, -0.12, 0.3, 0.88, [[0, 'rgba(196,112,190,0.75)'], [0.45, 'rgba(180,98,178,0.5)'], [1, 'rgba(150,80,155,0)']])));
       });
       return;
     }
     c.fillStyle = LILAC;
     [-1, 1].forEach(s => {
       if (o.side && o.side !== s) return;
-      c.beginPath(); c.ellipse((s * EX + (o.dx || 0)) * k, (EY - 0.03 + (o.dy || 0)) * k, 0.2 * k * m, 0.215 * k * m, 0, 0, TAU); c.fill();
+      c.beginPath(); c.ellipse((s * LifeKit.EX + (o.dx || 0)) * k, (LifeKit.EY - 0.03 + (o.dy || 0)) * k, 0.2 * k * m, 0.215 * k * m, 0, 0, TAU); c.fill();
     });
   }
   // y: where the lash leaves the eye, up: how far it flicks (minus droops)
@@ -3710,7 +3706,7 @@ const Cast = (() => {
     c.strokeStyle = INK; c.lineWidth = 0.055 * k; c.lineCap = 'round';
     [-1, 1].forEach(s => {
       if (o.side && o.side !== s) return;
-      const x = s * (EX + 0.16) + (o.dx || 0), yy = EY + y + (o.dy || 0);
+      const x = s * (LifeKit.EX + 0.16) + (o.dx || 0), yy = LifeKit.EY + y + (o.dy || 0);
       if (Produce.on) { LifeKit.swell(c, (x - s * 0.02) * k, yy * k, (x + s * 0.07) * k, (yy + 0.01) * k, (x + s * 0.12) * k, (yy - up) * k, 0.03 * k); return; }
       c.beginPath(); c.moveTo((x - s * 0.02) * k, yy * k); c.quadraticCurveTo((x + s * 0.06) * k, yy * k, (x + s * 0.1) * k, (yy - up) * k); c.stroke();
     });
@@ -3718,15 +3714,15 @@ const Cast = (() => {
   // brows with a pale edge
   function brows(c, k, inn, out, o = {}) {
     if (Produce.on) { // the light catches the ridge above them
-      c.save(); c.translate(0, -0.035 * k); const y = (EY + (o.dy || 0) - 0.045) * k;
-      [-1, 1].forEach(s => { if (!o.side || o.side === s) LifeKit.swell(c, s * (EX + 0.16) * k, y - out * k, s * EX * k, y - ((inn + out) / 2 + 0.035 + (o.arch || 0)) * k, s * (EX - 0.12) * k, y - inn * k, 0.078 * k, 'rgba(222,146,204,0.9)'); });
+      c.save(); c.translate(0, -0.035 * k); const y = (LifeKit.EY + (o.dy || 0) - 0.045) * k;
+      [-1, 1].forEach(s => { if (!o.side || o.side === s) LifeKit.swell(c, s * (LifeKit.EX + 0.16) * k, y - out * k, s * LifeKit.EX * k, y - ((inn + out) / 2 + 0.035 + (o.arch || 0)) * k, s * (LifeKit.EX - 0.12) * k, y - inn * k, 0.078 * k, 'rgba(222,146,204,0.9)'); });
       K.brows(c, k, inn, out, { weight: 1.15, ...o }); c.restore(); return;
     }
     c.save(); c.translate(0, -0.045 * k); // a touch higher than most, to clear the eyeshadow
     c.strokeStyle = 'rgba(220,188,244,0.6)'; c.lineWidth = 0.11 * k; c.lineCap = 'round';
     [-1, 1].forEach(s => {
       if (o.side && o.side !== s) return;
-      c.beginPath(); c.moveTo(s * (EX + 0.13) * k, (EY - out) * k); c.quadraticCurveTo(s * EX * k, (EY - (inn + out) / 2 - (o.arch || 0)) * k, s * (EX - 0.1) * k, (EY - inn) * k); c.stroke();
+      c.beginPath(); c.moveTo(s * (LifeKit.EX + 0.13) * k, (LifeKit.EY - out) * k); c.quadraticCurveTo(s * LifeKit.EX * k, (LifeKit.EY - (inn + out) / 2 - (o.arch || 0)) * k, s * (LifeKit.EX - 0.1) * k, (LifeKit.EY - inn) * k); c.stroke();
     });
     K.brows(c, k, inn, out, { weight: 1.1, ...o }); c.restore();
   }
@@ -3748,7 +3744,7 @@ const Cast = (() => {
     K.shut(c, k, kind, o);
     [-1, 1].forEach(s => {
       if (o.side && o.side !== s) return;
-      const x = (s * EX + (o.dx || 0)) * k, y = (EY + (o.dy || 0)) * k;
+      const x = (s * LifeKit.EX + (o.dx || 0)) * k, y = (LifeKit.EY + (o.dy || 0)) * k;
       if (kind === 'rest') { LifeKit.swell(c, x - a, y - 0.035 * k, x, y + 0.125 * k, x + a, y - 0.035 * k, 0.045 * k, col); LifeKit.swell(c, x - a, y, x, y + 0.17 * k, x + a, y, 0.048 * k); }
       else if (kind === 'happy') { LifeKit.swell(c, x - a, y + 0.035 * k, x, y - 0.25 * k, x + a, y + 0.035 * k, 0.045 * k, col); LifeKit.swell(c, x - a, y + 0.07 * k, x, y - 0.2 * k, x + a, y + 0.07 * k, 0.052 * k); }
       else { LifeKit.swell(c, x + s * a, y - 0.12 * k, x, y - 0.1 * k, x - s * a * 0.8, y - 0.005 * k, 0.034 * k, col); LifeKit.swell(c, x + s * a, y - 0.075 * k, x, y - 0.05 * k, x - s * a * 0.8, y + 0.025 * k, 0.04 * k); LifeKit.swell(c, x + s * a, y + 0.105 * k, x, y + 0.09 * k, x - s * a * 0.8, y + 0.025 * k, 0.04 * k); }
@@ -4252,7 +4248,7 @@ const LifeKit = (() => {
     c.fillStyle = g; c.beginPath(); c.moveTo(x - 0.06 * k, y); c.quadraticCurveTo(x - 0.03 * k + n, (y + b) / 2, x - 0.075 * k, b); c.quadraticCurveTo(x, b + 0.07 * k, x + 0.075 * k, b); c.quadraticCurveTo(x + 0.05 * k - n, (y + b) / 2, x + 0.06 * k, y); c.fill();
     for (let i = 0; i < 2; i++) { const q = (t * 1.5 + i * 0.5 + (s > 0 ? 0.3 : 0)) % 1; blob(c, x + n, y + (b - y) * q, 0.018 * k, 0.03 * k, 'rgba(255,255,255,0.9)'); }
   });
-  return { look, Kit, face, swell, pic, radial, blob, tone, SKIN, set who(t) { who = t; } };
+  return { look, get EX() { return EX; }, get EY() { return EY; }, Kit, face, swell, pic, radial, blob, tone, SKIN, set who(t) { who = t; } };
 })();
 
 /* ===== Life hand: the chef's sleepy hand and sleeve, painted to match the 3D chef. Same shapes and poses as in art.js, which keeps each one as a picture. ===== */
@@ -4318,7 +4314,7 @@ const Produce = (() => {
   let EYES = [[140, 134, 43], [138, 136, 46], [132, 102, 45], [129.5, 148, 49], [131, 175, 46], [128.5, 133, 55], [131, 148, 50]];
   let SIZE = [[1.13, 1.05], [1.1, 1.06], [1.03, 1.03], [1.08, 1.06], [1.02, 1.04], [1.04, 1.04], [1.06, 1.04]]; // evens out thin and leafy veg
   // CUTE PROTOTYPES: ?cute=eyes, ?cute=baby, ?cute=mochi
-  const CUTE = (location.search.match(/cute=(\w+)/) || window.CUTE_ || [])[1], FACES = {
+  const CUTE = (location.search.match(/cute=(\w+)/) || window.CUTE_ || [0, 'baby'])[1], FACES = {
     eyes: { ex: 0.3, ey: 0, eye: 1.36, iris: 1.29, mouth: 0.72, lift: -0.02, cheek: 1.3, brow: 0.7, deep: 1 },
     baby: { ex: 0.36, ey: 0, eye: 1.3, iris: 1.31, mouth: 0.74, lift: -0.05, cheek: 1.35, brow: 0.62, deep: 1 },
     mochi: { ex: 0.44, ey: 0.02, eye: 0.98, iris: 1.38, button: 1, mouth: 0.66, lift: -0.13, cheek: 1.5, brow: 0.5, deep: 1 },
@@ -4443,7 +4439,7 @@ const Produce = (() => {
     on: false,
     flare(x, y, r) { if (api.on && !calm && flares.length < 24) flares.push({ x, y, r, a: 0 }); },
     shine(c, dt) { for (let k = 0; k < flares.length; k++) { const f = flares[k]; f.a += dt / 0.55; if (f.a >= 1) { flares.splice(k--, 1); continue; } c.save(); c.translate(f.x, f.y); glow(c, f.r * (0.5 + f.a * 0.9), (1 - f.a) * 0.55, '#ffd27a'); c.restore(); } },
-    mat, body, spot, newBody: CUTE === 'baby' || CUTE === 'mochi',
+    mat, body, spot, newBody: CUTE === 'mochi',
   };
   // The game starts when this settles: with the painted veg, or with the drawn ones if they are missing or very slow.
   const pictures = Promise.all([load('veg'), load('board')]).then(() => { if (api.late) return; if (FACES[CUTE]) LifeKit.look(FACES[CUTE]); Object.assign(Art, { piece, pieceFast, pieceCanvas, fishBody, knife, board, frost }); EYES.forEach(([x, y, g], t) => { const p = spot(t, x, y), k = g / C * 2.62 * SIZE[t][0] / 0.5 * [1.08, 1.1, 1.04, 1.08, 1.06, 1.08, 1.08][t]; Object.assign(Art.FACE[t], { x: p[0], y: p[1] + 0.04 * k, k }); }); Object.assign(Cast.Kit, LifeKit.Kit); Object.assign(Art, { drawBody: (c, t, r, dpr) => body(c, t, r, dpr), face: LifeKit.face, lifeHand: LifeHand }); api.on = true; document.body.classList.add('lantern'); }, e => console.warn('playing with the drawn veg:', e.message));

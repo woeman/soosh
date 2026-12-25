@@ -26,29 +26,28 @@
   const STEM = { paint: paintStem, x: -0.56, y: -0.21, w: 1.12, h: 1.2, pics: new Map() };
   const CAP = { paint: paintCap, x: -1.04, y: -0.85, w: 2.08, h: 0.96, pics: new Map() };
   // The lifelike mushroom cut from its picture: the hollow under the cap (behind the stem), the stem, and the cap with its front brim. Paths are in picture pixels.
-  const lip = c => { c.moveTo(35, 165); c.bezierCurveTo(38, 151, 62, 147, 78, 141); c.bezierCurveTo(98, 129, 118, 128.5, 131, 128.5); c.bezierCurveTo(152, 128.5, 170, 130, 184, 135); c.bezierCurveTo(206, 142, 221, 150, 222.5, 164); };
-  const hollow = c => { c.beginPath(); lip(c); c.lineTo(224, 178); c.bezierCurveTo(196, 200, 66, 200, 34, 180); c.closePath(); };
+  const ARCH = [[53, 176], [58, 163], [66, 150], [78, 141], [100, 134.5], [128, 133.5], [156, 134.5], [178, 141], [190, 150], [201, 163], [206, 176]];
+  const arch = c => ARCH.forEach(([x, y], i) => { const n = ARCH[i + 1]; if (!i) c.lineTo(x, y); else if (n) c.quadraticCurveTo(x, y, (x + n[0]) / 2, (y + n[1]) / 2); else c.lineTo(x, y); });
+  const lip = c => { c.moveTo(18, 163); c.quadraticCurveTo(28, 180, 53, 178); arch(c); c.quadraticCurveTo(228, 180, 238, 163); };
+  const hollow = c => { c.beginPath(); arch(c); c.bezierCurveTo(180, 188, 80, 188, 53, 176); c.closePath(); };
   const cut = (c, r) => { const [x, y] = Produce.spot(4, 0, 0), [u, v] = Produce.spot(4, 1, 1); c.translate(x * r, y * r); c.scale((u - x) * r, (v - y) * r); };
   const whole = (c, r) => Produce.body(c, 4, r, 1);
   function paintBrim(c, r) {
-    whole(c, r); cut(c, r); c.globalCompositeOperation = 'destination-out'; c.beginPath(); lip(c); c.lineTo(222.5, 256); c.lineTo(35, 256); c.closePath(); c.fill();
+    whole(c, r); cut(c, r); c.globalCompositeOperation = 'destination-out'; c.beginPath(); lip(c); c.lineTo(238, 256); c.lineTo(18, 256); c.closePath(); c.fill();
   }
   function paintHollow(c, r) {
     c.save(); cut(c, r); hollow(c); c.clip(); c.fillStyle = '#5a2a12'; c.fillRect(0, 100, 256, 120);
     LifeKit.blob(c, 129, 160, 94, 28, LifeKit.radial(c, 129, 150, 20, 95, [[0, '#4a2817'], [0.55, '#8a5f42'], [1, '#c9a27c']]));
     c.lineWidth = 0.9; c.strokeStyle = 'rgba(50,22,10,0.45)'; c.beginPath(); for (let i = 0; i < 64; i++) { const a = i / 64 * K.TAU; c.moveTo(129 + 30 * cos(a), 146 + 6 * sin(a)); c.lineTo(129 + 93 * cos(a), 160 + 27 * sin(a)); } c.stroke();
-    c.restore(); c.save(); // the real gills on both sides
-    cut(c, r); c.beginPath(); lip(c); c.lineTo(222.5, 192); c.lineTo(35, 192); c.closePath(); c.clip(); c.beginPath(); c.moveTo(0, 0); c.lineTo(77, 0); c.lineTo(75, 150); c.lineTo(68, 186); c.lineTo(68, 200); c.lineTo(0, 200); c.moveTo(256, 0); c.lineTo(183, 0); c.lineTo(185, 150); c.lineTo(192, 186); c.lineTo(192, 200); c.lineTo(256, 200); c.clip();
-    const [x, y] = Produce.spot(4, 0, 0), [u, v] = Produce.spot(4, 1, 1); c.scale(1 / ((u - x) * r), 1 / ((v - y) * r)); c.translate(-x * r, -y * r); whole(c, r); c.restore();
-    c.save(); cut(c, r); hollow(c); c.clip(); LifeKit.blob(c, 130, 150, 80, 60, LifeKit.radial(c, 130, 150, 40, 80, [[0, 'rgba(66,34,18,0.8)'], [0.6, 'rgba(66,34,18,0.6)'], [1, 'rgba(66,34,18,0)']])); c.restore();
+    LifeKit.blob(c, 130, 150, 80, 60, LifeKit.radial(c, 130, 150, 40, 80, [[0, 'rgba(66,34,18,0.8)'], [0.6, 'rgba(66,34,18,0.6)'], [1, 'rgba(66,34,18,0)']])); c.restore();
   }
   function paintFoot(c, r) {
     whole(c, r); cut(c, r); c.globalCompositeOperation = 'destination-in'; c.beginPath();
-    c.moveTo(71, 190); c.lineTo(75.5, 154); c.bezierCurveTo(76, 138, 98, 129, 131, 129); c.bezierCurveTo(164, 129, 183, 134, 184, 150); c.lineTo(188.5, 190); c.lineTo(200, 194); c.lineTo(200, 256); c.lineTo(60, 256); c.lineTo(60, 194); c.closePath(); c.fill();
+    c.moveTo(44, 256); c.lineTo(44, 178); arch(c); c.lineTo(213, 178); c.lineTo(213, 256); c.closePath(); c.fill();
   }
   function paintPink(c, r) { paintFoot(c, r); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#ff5f70'; c.fillRect(0, 0, 256, 256); }
   function paintShade(c, r) { cut(c, r); hollow(c); c.clip(); c.strokeStyle = 'rgba(45,16,6,0.13)'; for (let w = 6; w < 44; w += 6) { c.lineWidth = w; c.beginPath(); lip(c); c.stroke(); } }
-  const box = { x: -1.26, y: -1.02, w: 2.52, h: 1.56 }, low = { x: -0.74, y: -0.28, w: 1.5, h: 1.36 };
+  const box = { x: -1.26, y: -1.42, w: 2.52, h: 1.78 }, low = { x: -0.92, y: -0.36, w: 1.84, h: 1.46 };
   const BRIM = { paint: paintBrim, ...box, pics: new Map() }, HOLLOW = { paint: paintHollow, ...box, pics: new Map() }, SHADE = { paint: paintShade, ...box, pics: new Map() };
   const FOOT = { paint: paintFoot, ...low, pics: new Map() }, PINK = { paint: paintPink, ...low, pics: new Map() };
   function stamp(c, part, r) {
@@ -80,7 +79,7 @@
 
   // the whole cap with a gap where the stem is, to lay over the picture
   const HAT = { ...box, pics: new Map(), paint(c, r) {
-    stamp(c, HOLLOW, r); c.save(); cut(c, r); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.moveTo(76, 100); c.lineTo(75, 150); c.lineTo(67, 200); c.lineTo(192, 200); c.lineTo(185, 150); c.lineTo(184, 100); c.closePath(); c.fill(); c.restore(); stamp(c, BRIM, r);
+    stamp(c, BRIM, r);
   } };
   // The scared mushroom wears its cap a little low, and lower still when it hides: the cap grows down from its top, so the one in the picture stays covered.
   const LOW = 0.08, sunk = d => ({ x: 0, y: d, rot: 0, sx: 1, sy: 1 + d });
@@ -107,7 +106,7 @@
   function reach(c, r, s, x, y, e, bend = 0, y0 = 0.74) {
     if (e <= 0.02) return;
     e = clamp(e * 2.2); // out quickly, so there is never a speck of a hand
-    const x0 = s * 0.5; c.save(); c.translate(x0 * r, y0 * r); c.scale(e, e);
+    const x0 = s * (Produce.on ? 0.74 : 0.5); c.save(); c.translate(x0 * r, y0 * r); c.scale(e, e);
     K.arm(c, r, 0, 0, x - x0, y - y0, CREAM, s * bend);
     c.restore();
   }

@@ -35,7 +35,7 @@
   function wet(c, k, level, slosh, w, h, o = {}) {
     const n = Math.round(clamp(level) * 10), y = 0.72 - n * 0.115, x = Math.sqrt(1 - y * y), a = Math.asin(y);
     [-1, 1].forEach(s => {
-      c.save(); c.translate((s * 0.25 + (o.dx || 0)) * k, (-0.04 + (o.dy || 0)) * k); c.rotate(slosh);
+      c.save(); c.translate((s * LifeKit.EX + (o.dx || 0)) * k, (LifeKit.EY + (o.dy || 0)) * k); c.rotate(slosh);
       pic(c, 'wet' + n, 0, 0, w * 0.95, h * 0.95, q => {
         const g = q.createLinearGradient(0, y, 0, 1); g.addColorStop(0, 'rgba(226,243,252,0.35)'); g.addColorStop(0.6, 'rgba(150,202,232,0.75)'); g.addColorStop(1, 'rgba(238,250,255,0.95)');
         q.fillStyle = g; q.beginPath(); q.ellipse(0, 0, 0.98, 0.98, 0, a, Math.PI - a); q.quadraticCurveTo(0, y + 0.14, x * 0.98, y); q.fill();

@@ -10,11 +10,10 @@
 
   // ---------- parts ----------
   // The lifelike picture cut in three (corners in picture pixels): each leaf with its stem, and the round body with the bud between them. They overlap by a hair, so no seam shows.
-  const BUD = [[129.7, 64], [130.3, 53], [133, 60], [139, 63], [139, 70], [134, 87]];
   const CUT = [
-    { box: [48, 0, 134, 92], hub: [122.5, 91], at: [[0, 0], [123, 0], [124, 44], [130.3, 53], [129.7, 64], [128, 72], [131, 87], [130, 89], [115, 89], [0, 89]] },
-    { box: [120, 0, 210, 92], hub: [139, 91], at: [[256, 0], [123, 0], [124, 44], [130.3, 53], [133, 60], [139, 63], [139, 70], [134, 87], [134, 89], [146, 89], [256, 89]] },
-    { box: [44, 48, 212, 256], at: [[0, 84], [113, 84], [115, 87.5], [131, 86.5], [128, 72], ...BUD, [145, 87], [147, 84], [256, 84], [256, 256], [0, 256]] },
+    { box: [72, 0, 131, 65], hub: [127, 60], at: [[0, 0], [129, 0], [129, 63], [122, 61], [118, 50], [0, 50]] },
+    { box: [127, 0, 188, 65], hub: [131, 60], at: [[129, 0], [129, 63], [136, 61], [141, 50], [256, 50], [256, 0]] },
+    { box: [20, 48, 236, 256], at: [[0, 50], [118, 50], [121, 58], [124, 61], [134, 61], [138, 58], [141, 50], [256, 50], [256, 256], [0, 256]] },
   ];
   const cuts = new Map();
   function pieces(r) {
@@ -37,7 +36,7 @@
     [L, G].forEach((p, i) => { const [x, y] = p.hub, s = i ? 1 : -1, n = lean - UP, l = (1 + ((long.length ? long[i] : long) - 1) * 0.6) * (n < 0 ? 1 + 0.5 * n : 1 - 0.12 * n); // tall leaves would reach into the next cell
       c.save(); c.translate(x * r, y * r); c.rotate(s * n * (n < 0 ? 1.5 : 0.8)); c.scale(l, l); put(p, x, y); c.restore(); });
     put(B);
-    if (red > 0) { const g = c.globalAlpha; c.globalAlpha = g * Math.min(1, red); LifeKit.pic(c, 'flush', 0, 0.05 * r, 0.8 * r, 0.76 * r, q => LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, 0.1, 0.2, 1, [[0, 'rgba(225,0,20,0.3)'], [0.8, 'rgba(205,0,20,0.42)'], [1, 'rgba(205,0,20,0)']]))); c.globalAlpha = g; }
+    if (red > 0) { const g = c.globalAlpha; c.globalAlpha = g * Math.min(1, red); LifeKit.pic(c, 'flush', 0, -0.03 * r, 1.08 * r, 1.04 * r, q => LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, 0.1, 0.2, 1, [[0, 'rgba(225,0,20,0.3)'], [0.8, 'rgba(205,0,20,0.42)'], [1, 'rgba(205,0,20,0)']]))); c.globalAlpha = g; }
   }
   // The drawn body (when the pictures are missing) as in art.js, but in two pictures, so the leaves can move. Drawn once per size and kept, like the bodies in art.js.
   let kept = {};

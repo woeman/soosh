@@ -2,7 +2,7 @@
 (() => {
   const K = Cast.Kit, { TAU, INK, clamp, smooth, part, hump } = K;
   const T = 1, real = () => Produce.on, skin = () => (real() ? '#f5892b' : '#ffb060');
-  const mid = () => (real() ? 0.11 : 0); // the lifelike carrot's trunk stands a little to the right
+  const mid = () => 0;
   const mix = (a, b, q) => a + (b - a) * q;
   const wave = (f, speed) => Math.sin(f.t * speed + f.seed);
   // a value that eases through a list of moments: [time, value, time, value, ...]
@@ -26,12 +26,12 @@
     cache.set(size, p); return p;
   }
   // The lifelike body cut along the gaps in the picture: the trunk, the left and right half of the leaves (they run on a little way under the crown), and the middle leaves again, to stand behind when the halves part.
-  const CROWN = [[95, 92], [102, 86], [110, 83], [120, 81.5], [151, 81.5], [152, 76], [163, 76], [165, 83]], live = new Map();
+  const CROWN = [[106, 50], [110, 57], [114, 60], [120, 61.5], [136, 61.5], [143, 60], [147, 55], [151, 50]], live = new Map();
   const CUT = [
-    [[0, 92], ...CROWN, [256, 83], [256, 256], [0, 256]],
-    [[0, 0], [138, 0], [140, 28], [140, 60], [139, 87], [116, 87], [110, 83], [102, 86], [95, 92], [0, 92]],
-    [[137, 0], [138, 28], [138.5, 60], [136, 87], [151, 87], [152, 76], [256, 76], [256, 0]],
-    [[121, 87], [118, 52], [104, 34], [96, 26], [98, 0], [159, 0], [159, 24], [157, 45], [152, 60], [150, 87]],
+    [[0, 50], ...CROWN, [256, 50], [256, 256], [0, 256]],
+    [[0, 0], [126, 0], [127, 40], [128, 64], [114, 62], [110, 57], [106, 50], [0, 50]],
+    [[126, 0], [127, 40], [128, 64], [143, 62], [147, 55], [151, 50], [256, 50], [256, 0]],
+    [[114, 62], [112, 40], [106, 30], [104, 0], [146, 0], [144, 40], [142, 62]],
   ];
   function cuts(r) {
     const size = Math.round(r * 2) / 2; let p = live.get(size); if (p) return p;
@@ -44,7 +44,7 @@
     live.set(size, p); return p;
   }
   function lifelike(c, r, f, lean, spread, len, shake) {
-    const p = cuts(r), w = grown(f), [x, y] = Produce.spot(T, 137, 82), put = q => c.drawImage(q.el, -1.6 * r, -1.8 * r, q.w * r, q.h * r);
+    const p = cuts(r), w = grown(f), [x, y] = Produce.spot(T, 128, 60), put = q => c.drawImage(q.el, -1.6 * r, -1.8 * r, q.w * r, q.h * r);
     [0, -1, 1].forEach(s => {
       c.save(); c.translate(x * r, y * r); c.rotate(w * (lean * 0.75 + s * (spread - 1) * 0.3 + Math.sin(f.t * 55 + s * 2) * 0.13 * shake)); c.scale(s ? 1 : 0.94, mix(1, len, w) * (s ? 1 : 0.94)); c.translate(-x * r, -y * r); put(p[s ? (s + 3) / 2 : 3]); c.restore();
     });
@@ -62,8 +62,8 @@
   // an arm on side s (-1 or 1); x is measured outwards, elbow > 0 bends it out when the hand is below the shoulder, < 0 when above
   function arm(c, r, f, s, x, y, elbow = 0) {
     const w = grown(f), a = c.globalAlpha;
-    const m = mid(), y0 = m ? 0.06 : -0.08;
-    c.globalAlpha = a * clamp(w * 3); K.arm(c, r, m + s * 0.56, y0, m + s * mix(0.7, x, w), mix(y0, y, w), skin(), -s * elbow * w); c.globalAlpha = a;
+    const m = 0, y0 = real() ? 0.1 : -0.08, x0 = real() ? 0.84 : 0.56;
+    c.globalAlpha = a * clamp(w * 3); K.arm(c, r, m + s * x0, y0, m + s * mix(0.7, x, w), mix(y0, y, w), skin(), -s * elbow * w); c.globalAlpha = a;
   }
   // the same arm without its mitten, for when the hand is a special one
   function stick(c, r, f, s, x, y, elbow = 0) {

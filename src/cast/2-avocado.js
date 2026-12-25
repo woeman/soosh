@@ -2,8 +2,8 @@
 // The joke only this veg has: the stone is a tiny somebody. Its eyes open in just a few acts; the rest of the time it's a stone.
 (() => {
   const K = Cast.Kit, { TAU, INK, smooth, clamp } = K;
-  const SKIN = '#8fa832', PX = 131.5, PY = 177.5; // mitten colour; the middle of the stone in the picture
-  const home = () => (Produce.on ? 0.285 : 0.44), HX = 0.037; // where the stone sits, in units of r
+  const SKIN = '#8fa832', PX = 126, PY = 174; // mitten colour; the middle of the stone in the picture
+  const home = () => (Produce.on ? 0.24 : 0.44), HX = -0.021; // where the stone sits, in units of r
   const mix = (a, b, q) => a + (b - a) * q;
   // 0 -> 1 between two moments (seconds)
   const from = (a, t0, t1) => smooth((a - t0) / (t1 - t0));
@@ -15,19 +15,19 @@
   // ---------- the stone ----------
   // o: x, y, s (size), sx, sy, rot, open (its eyes, 0 none to 1 wide), lx, ly (where it looks), glad (^ ^ and a smile), doze (u u, 0 to 1)
   const cutStone = q => { // lifted from the picture, so at home it can't be told from the real one
-    const [x, y] = Produce.spot(2, PX, PY), R = 256 / 48 / (Produce.spot(2, 256, 0)[0] * 2);
-    q.save(); q.translate(-x * R, -y * R); Produce.body(q, 2, R, q.getTransform().a, 83, 129, 180, 226); q.restore();
-    q.globalCompositeOperation = 'destination-in'; q.save(); q.scale(0.935, 0.88); LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, 0, 0.95, 1, [[0, '#000'], [1, 'rgba(0,0,0,0)']])); q.restore();
+    const [x, y] = Produce.spot(2, PX, PY), R = 256 / 58.5 / (Produce.spot(2, 256, 0)[0] * 2);
+    q.save(); q.translate(-x * R, -y * R); Produce.body(q, 2, R, q.getTransform().a, 66, 121, 187, 227); q.restore();
+    q.globalCompositeOperation = 'destination-in'; q.save(); q.scale(0.965, 0.86); LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, 0, 0.95, 1, [[0, '#000'], [1, 'rgba(0,0,0,0)']])); q.restore();
   };
   const hollow = q => {
-    const { blob, radial } = LifeKit; q.scale(0.95, 0.895);
+    const { blob, radial } = LifeKit; q.scale(0.985, 0.88);
     blob(q, 0, 0, 1, 1, radial(q, 0, 0, 0.9, 1, [[0, '#8d7a22'], [1, 'rgba(141,122,34,0)']]));
     blob(q, 0, 0, 0.95, 0.95, radial(q, 0.08, 0.42, 0.1, 1.4, [[0, '#ecdc80'], [0.4, '#d3bd55'], [0.75, '#a08a2c'], [1, '#6f6018']]));
     q.lineWidth = 0.035; q.strokeStyle = 'rgba(255,246,176,0.75)'; q.beginPath(); q.arc(0, 0, 0.94, 0.15 * Math.PI, 0.85 * Math.PI); q.stroke();
   };
   function stone(c, r, o) {
     c.save(); c.translate((o.x + (Produce.on ? HX : 0)) * r, o.y * r); c.rotate(o.rot || 0); c.scale((o.s || 1) * (o.sx || 1), (o.s || 1) * (o.sy || 1));
-    if (Produce.on) LifeKit.pic(c, 'avostone', 0, 0, 0.506 * r, 0.506 * r, cutStone);
+    if (Produce.on) LifeKit.pic(c, 'avostone', 0, 0, 0.622 * r, 0.622 * r, cutStone);
     else {
       const g = c.createRadialGradient(-0.1 * r, -0.12 * r, r * 0.03, 0, -0.02 * r, r * 0.36); g.addColorStop(0, '#c98b55'); g.addColorStop(1, '#7b4524');
       c.fillStyle = g; c.beginPath(); c.arc(0, 0, 0.32 * r, 0, TAU); c.fill(); c.lineWidth = 0.05 * r; c.strokeStyle = '#5a311a'; c.stroke();
@@ -43,7 +43,7 @@
   }
   // the empty dip it leaves behind
   function dip(c, r) {
-    if (Produce.on) { LifeKit.pic(c, 'avodip', HX * r, home() * r, 0.506 * r, 0.506 * r, hollow); return; }
+    if (Produce.on) { LifeKit.pic(c, 'avodip', HX * r, home() * r, 0.622 * r, 0.622 * r, hollow); return; }
     c.fillStyle = '#cfdf78'; c.beginPath(); c.arc(0, home() * r, 0.352 * r, 0, TAU); c.fill();
     c.fillStyle = '#afc258'; c.beginPath(); c.arc(0, home() * r, 0.352 * r, Math.PI, TAU); c.quadraticCurveTo(0, 0.02 * r, -0.352 * r, home() * r); c.fill();
   }
@@ -66,8 +66,6 @@
   // The stone leaves little room, so in the lifelike look the eyes move up the forehead and the mouth grows into the gap.
   const base = (c, k, m = 1, up = 0) => {
     if (Produce.on) {
-      const P = Art.FACE[2], r = k / P.k, [x, y] = Produce.spot(2, 134, 129.5); // hides what's left of the picture's own mouth
-      if (!Produce.newBody) LifeKit.pic(c, 'avoskin', (x - P.x) * r, (y - P.y) * r, 0.29 * r, 0.075 * r, q => LifeKit.blob(q, 0, 0, 1, 1, LifeKit.radial(q, 0, 0, 0.6, 1, [[0, '#dcc053'], [1, 'rgba(220,192,83,0)']])));
       c.translate(0, -0.14 * k);
     }
     c.translate(0, -up * k); c.save(); if (Produce.on) c.translate(0, 0.07 * k); K.blush(c, k, 2, m); c.restore();

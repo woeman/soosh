@@ -178,5 +178,5 @@ const LifeKit = (() => {
     c.fillStyle = g; c.beginPath(); c.moveTo(x - 0.06 * k, y); c.quadraticCurveTo(x - 0.03 * k + n, (y + b) / 2, x - 0.075 * k, b); c.quadraticCurveTo(x, b + 0.07 * k, x + 0.075 * k, b); c.quadraticCurveTo(x + 0.05 * k - n, (y + b) / 2, x + 0.06 * k, y); c.fill();
     for (let i = 0; i < 2; i++) { const q = (t * 1.5 + i * 0.5 + (s > 0 ? 0.3 : 0)) % 1; blob(c, x + n, y + (b - y) * q, 0.018 * k, 0.03 * k, 'rgba(255,255,255,0.9)'); }
   });
-  return { look, Kit, face, swell, pic, radial, blob, tone, SKIN, set who(t) { who = t; } };
+  return { look, get EX() { return EX; }, get EY() { return EY; }, Kit, face, swell, pic, radial, blob, tone, SKIN, set who(t) { who = t; } };
 })();
