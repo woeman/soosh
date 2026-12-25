@@ -678,7 +678,7 @@ const Art = (() => {
     let im = handCache.get(key); if (im) return im;
     const w = 2.8 * u, h = (kind === 'sleeve' ? q.len + 0.4 : 2.4) * u, up = (kind === 'sleeve' ? q.len + 2.1 : 2.2) * u;
     const make = () => { const c = document.createElement('canvas'); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr); const x = c.getContext('2d'); x.scale(dpr, dpr); x.translate(w / 2, up); return [c, x]; };
-    const [c, x] = make(); kind === 'sleeve' ? sleeve(x, u, q.len) : kind === 'ghost' ? handGhost(x, u) : hand(x, u, q);
+    const [c, x] = make(); const life = Art.lifeHand; kind === 'sleeve' ? (life ? life.sleeve : sleeve)(x, u, q.len) : kind === 'ghost' ? handGhost(x, u) : (life ? life.hand : hand)(x, u, q);
     const [d, y] = make(); y.setTransform(1, 0, 0, 1, 0, 0); y.drawImage(c, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#4a2410'; y.fillRect(0, 0, d.width, d.height);
     im = { c, shadow: d, w, h, up }; handCache.set(key, im);
     if (handCache.size > 40) handCache.delete(handCache.keys().next().value);
@@ -708,5 +708,5 @@ const Art = (() => {
     Cast.paint(ctx, t, r, f, dpr);
   }
 
-  return { piece, pieceFast, drawBody, face, BODY, FACE, BLUSH, grad, outline, shine, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody, handImage };
+  return { handParts, fingerPath, palmPath, piece, pieceFast, drawBody, face, BODY, FACE, BLUSH, grad, outline, shine, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody, handImage };
 })();

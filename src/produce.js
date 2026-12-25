@@ -1,18 +1,19 @@
 /* ===== Produce: the lifelike veg, board and knife ("Lantern Light"). Swaps the drawn pictures in art.js for the painted ones in art/. ===== */
 // If the pictures can't load, nothing is swapped and the game plays with the drawn ones.
-// art/veg.webp is 7 columns (Logic.TYPES' order) of 256 px: scared, happy, eyes shut. The last row is soy fish, bamboo mat, wasabi, then the knife (four wide).
+// art/veg.webp is 7 columns (Logic.TYPES' order) of 256 px: the veg without faces, then soy fish, bamboo mat, wasabi and the knife (four wide). lifekit.js draws the faces.
 const Produce = (() => {
   const TAU = Math.PI * 2, C = 256, img = {};
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const ROW = { happy: 1, hope: 1, phew: 1, sleep: 1, squeeze: 2, cry: 2 }; // every other mood is the scared face
+  // where each face sits, measured from the pictures: the middle of the eyes and the gap between them, in picture pixels
+  const EYES = [[140, 134, 43], [138, 136, 46], [132, 102, 45], [129.5, 148, 49], [131, 175, 46], [128.5, 133, 55], [131, 148, 50]];
   const SIZE = [[1.13, 1.05], [1.1, 1.06], [1.03, 1.03], [1.08, 1.06], [1.02, 1.04], [1.04, 1.04], [1.06, 1.04]]; // evens out thin and leafy veg
   const load = k => new Promise((ok, no) => { const i = new Image(); i.onload = () => { img[k] = i; ok(); }; i.onerror = () => no(new Error('art/' + k)); i.src = `art/${k}.webp`; });
 
   // Each picture is shrunk once per size and kept, because shrinking the big sheet 64 times a frame is slow and looks gritty.
   const cache = new Map();
   function stamp(c, sx, sy, sw, sh, x, y, w, h, dpr) {
-    const q = Math.max(8, Math.round((w * dpr) / 4) * 4), key = [sx, sy, q].join(); let k = cache.get(key);
+    const q = Math.max(8, Math.round((w * dpr) / 4) * 4), key = [sx, sy, sw, sh, q].join(); let k = cache.get(key);
     if (!k) {
       k = document.createElement('canvas'); k.width = q; k.height = Math.max(4, Math.round((q * h) / w));
       const b = k.getContext('2d'); b.imageSmoothingQuality = 'high'; b.drawImage(img.veg, sx, sy, sw, sh, 0, 0, k.width, k.height);
@@ -24,12 +25,15 @@ const Produce = (() => {
     c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= clamp(a, 0, 1);
     const g = c.createRadialGradient(0, 0, r * 0.1, 0, 0, r); g.addColorStop(0, col); g.addColorStop(1, col + '00'); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r); c.restore();
   }
-  function veg(c, t, r, mood, blink, dpr) {
-    const row = ROW[mood] || (blink > 0.5 ? 2 : 0), w = 2.62 * r * SIZE[t][0], h = 2.62 * r * SIZE[t][1];
-    stamp(c, t * C, row * C, C, C, -w / 2, 1.05 * r - h * 0.977, w, h, dpr);
+  // the faceless body, or only the part of it between two corners given in picture pixels, drawn where it belongs
+  function body(c, t, r, dpr = 2, x0 = 0, y0 = 0, x1 = C, y1 = C) {
+    const w = 2.62 * r * SIZE[t][0], h = 2.62 * r * SIZE[t][1];
+    stamp(c, t * C + x0, y0, x1 - x0, y1 - y0, -w / 2 + w * x0 / C, 1.05 * r - h * 0.977 + h * y0 / C, w * (x1 - x0) / C, h * (y1 - y0) / C, dpr);
   }
-  function fishBody(c, r, f = {}) { c.save(); c.rotate(Math.sin((f.t || 0) * 3) * 0.08); stamp(c, 0, 3 * C, C, C, -1.35 * r, -1.35 * r, 2.7 * r, 2.7 * r, f.dpr || 2); c.restore(); }
-  function mat(c, w, dpr = 2) { stamp(c, C, 3 * C, C, C, -w / 2, -w / 2, w, w, dpr); }
+  // picture pixels to units of r, for props that must touch a certain spot
+  const spot = (t, x, y) => [(x / C - 0.5) * 2.62 * SIZE[t][0], 1.05 + (y / C - 0.977) * 2.62 * SIZE[t][1]];
+  function fishBody(c, r, f = {}) { c.save(); c.rotate(Math.sin((f.t || 0) * 3) * 0.08); stamp(c, 0, C, C, C, -1.35 * r, -1.35 * r, 2.7 * r, 2.7 * r, f.dpr || 2); c.restore(); }
+  function mat(c, w, dpr = 2) { stamp(c, C, C, C, C, -w / 2, -w / 2, w, w, dpr); }
   // which way a roller goes, and that a puff reaches everyone around it
   function arrows(c, r) {
     c.fillStyle = '#fff6df'; c.strokeStyle = '#4a240c'; c.lineWidth = r * 0.14; c.lineJoin = 'round';
@@ -40,15 +44,28 @@ const Produce = (() => {
     const tt = f.t || 0;
     if (s === 4 || t < 0) { glow(c, r * 1.5, 0.45 + 0.15 * Math.sin(tt * 3), '#8fd0ff'); fishBody(c, r, { t: tt, dpr }); return; }
     c.save();
-    const act = f.act, p = act && act.pose && !f.still ? act.pose(f) : null, w = f.w == null ? 1 : f.w; // the body language from src/cast/, kept gentle because these are solid things
-    if (p) { c.translate((p.x || 0) * r * w, (p.y || 0) * r * w + r * 0.9); c.rotate((p.rot || 0) * w); c.scale(1 + (clamp(p.sx || 1, 0.84, 1.2) - 1) * w, 1 + (clamp(p.sy || 1, 0.8, 1.16) - 1) * w); c.translate(0, -r * 0.9); }
     if (s) glow(c, r * 1.6, 0.5 + 0.2 * Math.sin(tt * 4), s === 3 ? '#9be050' : '#ffc860');
     if (s === 3) puffs(c, r, tt);
-    veg(c, t, r, s && (f.mood || 'scared') === 'scared' ? 'hope' : f.mood || 'scared', f.blink || 0, dpr);
+    LifeKit.who = t;
+    Cast.paint(c, t, r, s && (f.mood || 'scared') === 'scared' ? { ...f, mood: 'hope' } : f, dpr);
     if (s === 1) { c.translate(0, 0.68 * r); mat(c, 2.4 * r, dpr); arrows(c, r); }
     else if (s === 2) { c.rotate(Math.PI / 2); c.translate(0, -0.82 * r); mat(c, 2.4 * r, dpr); arrows(c, r); }
-    else if (s === 3) stamp(c, 2 * C, 3 * C, C, C, -0.62 * r, -1.62 * r + Math.sin(tt * 4) * 0.04 * r, 1.24 * r, 1.24 * r, dpr);
+    else if (s === 3) stamp(c, 2 * C, C, C, C, -0.62 * r, -1.62 * r + Math.sin(tt * 4) * 0.04 * r, 1.24 * r, 1.24 * r, dpr);
     c.restore();
+  }
+  // On the board, someone who is only standing there gets a fresh picture about 10 times a second, not 60. Blinks, habits and helpers are always drawn live.
+  const still = new Map();
+  function pieceFast(c, t, s, r, f, dpr = 2) {
+    const n = f.blink || 0;
+    if (t < 0 || s || f.act || f.seed == null || (n > 0.02 && n < 0.98)) return piece(c, t, s, r, f, dpr);
+    const w = 3 * r, h = 2.88 * r, q = Math.max(16, Math.round(w * dpr / 4) * 4), z = q / w, key = t + (f.mood || '') + (n > 0.5) + !!f.tear + !!f.sweat; let k = still.get(f.seed);
+    if (!k) { if (still.size > 140) still.clear(); k = { im: document.createElement('canvas'), at: -9 }; still.set(f.seed, k); }
+    if (k.key !== key || k.q !== q || Math.abs(f.t - k.at) > 0.1) {
+      if (k.q !== q) { k.im.width = q; k.im.height = Math.ceil(h * z); } const x = k.im.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); if (k.q === q) x.clearRect(0, 0, q, q);
+      x.setTransform(z, 0, 0, z, 1.5 * r * z, 1.72 * r * z); piece(x, t, 0, r, f, dpr);
+      k.at = k.key === key && k.q === q ? f.t : f.t - Math.random() * 0.1; k.key = key; k.q = q; // spread out, so they don't all fall on the same frame
+    }
+    c.drawImage(k.im, -1.5 * r, -1.72 * r, w, k.im.height / z);
   }
   function pieceCanvas(t, s, mood, px, blink) {
     const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
@@ -56,7 +73,7 @@ const Produce = (() => {
   }
   function knife(c, len, glint) {
     const w = len * 1.12, h = w / 4; c.save(); c.shadowColor = 'rgba(20,8,5,0.55)'; c.shadowBlur = len * 0.03; c.shadowOffsetY = len * 0.025;
-    c.drawImage(img.veg, 3 * C, 3 * C, 4 * C, C, -len * 0.74, -h / 2, w, h); c.restore();
+    c.drawImage(img.veg, 3 * C, C, 4 * C, C, -len * 0.74, -h / 2, w, h); c.restore();
     if (glint > 0) { c.save(); c.translate(-len * 0.66 * glint, -h * 0.04); glow(c, len * 0.16, Math.sin(glint * Math.PI), '#ffffff'); c.restore(); }
   }
 
@@ -108,10 +125,10 @@ const Produce = (() => {
     on: false,
     flare(x, y, r) { if (api.on && !calm && flares.length < 24) flares.push({ x, y, r, a: 0 }); },
     shine(c, dt) { for (let k = 0; k < flares.length; k++) { const f = flares[k]; f.a += dt / 0.55; if (f.a >= 1) { flares.splice(k--, 1); continue; } c.save(); c.translate(f.x, f.y); glow(c, f.r * (0.5 + f.a * 0.9), (1 - f.a) * 0.55, '#ffd27a'); c.restore(); } },
-    mat,
+    mat, body, spot,
   };
   // The game starts when this settles: with the painted veg, or with the drawn ones if they are missing or very slow.
-  const pictures = Promise.all([load('veg'), load('board')]).then(() => { if (api.late) return; Object.assign(Art, { piece, pieceFast: piece, pieceCanvas, fishBody, knife, board, frost }); api.on = true; document.body.classList.add('lantern'); }, e => console.warn('playing with the drawn veg:', e.message));
+  const pictures = Promise.all([load('veg'), load('board')]).then(() => { if (api.late) return; Object.assign(Art, { piece, pieceFast, pieceCanvas, fishBody, knife, board, frost }); EYES.forEach(([x, y, g], t) => { const p = spot(t, x, y), k = g / C * 2.62 * SIZE[t][0] / 0.5 * [1.08, 1.1, 1.04, 1.08, 1.06, 1.08, 1.08][t]; Object.assign(Art.FACE[t], { x: p[0], y: p[1] + 0.04 * k, k }); }); Object.assign(Cast.Kit, LifeKit.Kit); Object.assign(Art, { drawBody: (c, t, r, dpr) => body(c, t, r, dpr), face: LifeKit.face, lifeHand: LifeHand }); api.on = true; document.body.classList.add('lantern'); }, e => console.warn('playing with the drawn veg:', e.message));
   api.ready = Promise.race([pictures, new Promise(r => setTimeout(() => { if (!api.on) api.late = true; r(); }, 12000))]);
   return api;
 })();
