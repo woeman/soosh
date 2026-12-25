@@ -40,86 +40,31 @@
     return null;
   }
 
-  // ---------- sound (made in code) ----------
-  const Sfx = (() => {
-    let ac = null, master = null;
-    const ok = () => save.sfx && ac;
-    function wake() {
-      if (ac) { if (ac.state !== 'running') ac.resume(); return; }
-      try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = 0.55; const soft = ac.createDynamicsCompressor(); soft.threshold.value = -16; soft.ratio.value = 5; master.connect(soft); soft.connect(ac.destination); } catch (e) { ac = null; }
-    }
-    function tone(f0, f1, dur, type = 'sine', vol = 0.3, delay = 0) {
-      if (!ok()) return;
-      const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
-      o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
-    }
-    function noise(dur, f0, f1, vol = 0.25, delay = 0, q = 1) {
-      if (!ok()) return;
-      const t = ac.currentTime + delay, n = Math.ceil(ac.sampleRate * dur);
-      const b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
-      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-      const s = ac.createBufferSource(); s.buffer = b;
-      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
-      const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur);
-    }
-    const PENT = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
-    return {
-      wake, tone, noise,
-      select: () => { tone(700, 1100, 0.09, 'sine', 0.2); },
-      swap: () => { tone(380, 520, 0.12, 'triangle', 0.18); },
-      nope: () => { tone(300, 240, 0.11, 'square', 0.07); tone(280, 200, 0.13, 'square', 0.07, 0.12); },
-      // each piece let go is a wooden tock plus a little bell note that climbs with the cascade
-      pop: (chain, k) => { const f = PENT[clamp(chain * 2 + (k % 4), 0, PENT.length - 1)]; tone(f * 0.5, f * 0.32, 0.07, 'triangle', 0.2); tone(f, f * 1.01, 0.3, 'sine', 0.12, 0.012); tone(f * 2, f * 2.01, 0.16, 'sine', 0.035, 0.012); noise(0.03, 2600, 1200, 0.09, 0, 1); },
-      yay: () => { const f = 820 + Math.random() * 520; tone(f, f * 1.7, 0.09, 'triangle', 0.07, 0.05); tone(f * 1.5, f * 2.1, 0.1, 'triangle', 0.05, 0.15); },
-      roll: () => { noise(0.45, 400, 2400, 0.18, 0, 0.8); tone(220, 440, 0.4, 'triangle', 0.08); },
-      puff: () => { noise(0.35, 1800, 300, 0.25, 0, 0.6); tone(160, 70, 0.3, 'sine', 0.3); },
-      fish: () => { [0, 1, 2, 3, 4].forEach(k => tone(660 * Math.pow(1.19, k), 900 * Math.pow(1.19, k), 0.12, 'sine', 0.12, k * 0.06)); },
-      make: () => { tone(880, 1760, 0.18, 'triangle', 0.14); tone(1320, 2000, 0.2, 'sine', 0.08, 0.05); },
-      crack: () => { noise(0.12, 3000, 1500, 0.15, 0, 2); },
-      land: () => { tone(200, 140, 0.05, 'sine', 0.05); },
-      win: () => { [0, 2, 4, 5, 7, 9].forEach((k, i) => tone(PENT[k], PENT[k] * 1.01, 0.25, 'triangle', 0.16, i * 0.09)); },
-      lose: () => { [5, 3, 1].forEach((k, i) => tone(PENT[k], PENT[k] * 0.97, 0.3, 'triangle', 0.14, i * 0.16)); },
-      step: () => { noise(0.06, 500, 300, 0.08, 0, 2); },
-      door: () => { tone(120, 90, 0.6, 'sawtooth', 0.04); noise(0.8, 900, 300, 0.12, 0.1, 0.5); },
-      cold: () => { noise(1.2, 3000, 800, 0.12, 0, 0.4); },
-      tok: () => { tone(620, 380, 0.06, 'triangle', 0.16); noise(0.04, 1500, 900, 0.12, 0, 2); },
-      ding: () => { tone(1568, 1560, 0.9, 'sine', 0.22); tone(3136, 3130, 0.5, 'sine', 0.06); },
-      shing: () => { noise(0.25, 6000, 9000, 0.12, 0, 3); },
-      // a soft snore: a rumble going in, then a whistle going out
-      snore: (k = 1) => { for (let j = 0; j < 9; j++) noise(0.09, 190 + j * 9, 130, (0.1 + j * 0.012) * k, j * 0.1, 2.2); noise(1.1, 700, 1500, 0.045 * k, 1.35, 3); tone(1150, 820, 0.9, 'sine', 0.012 * k, 1.45); },
-      mumble: () => { [0, 0.16, 0.3, 0.52].forEach((d, j) => { tone(150 - j * 9, 120 - j * 6, 0.13, 'sawtooth', 0.035, d); noise(0.1, 420, 260, 0.06, d, 2.5); }); },
-      // the sleepy hand: a ticklish giggle, a sleeve sliding along the board, a big soft flop
-      tickle: (k = 1) => { [0, 0.09, 0.19, 0.28, 0.4].slice(0, 2 + k).forEach((d, j) => { tone(250 + (j % 2) * 55, 205, 0.08, 'triangle', 0.13, d); noise(0.06, 900, 500, 0.035, d, 2); }); },
-      slide: () => { noise(0.34, 600, 1500, 0.09, 0, 0.7); },
-      flop: () => { tone(120, 58, 0.26, 'sine', 0.3); noise(0.16, 420, 150, 0.2, 0, 0.7); },
-      melt: () => { noise(0.5, 2400, 5200, 0.06, 0, 0.7); [0, 0.07, 0.15].forEach((d, j) => tone(620 + j * 190, 900 + j * 220, 0.09, 'sine', 0.07, d)); },
-      hush: () => { noise(0.5, 5200, 3400, 0.05, 0, 0.8); },
-      splash: () => { noise(0.25, 900, 2600, 0.1, 0, 1.2); },
-      thump: (k = 1) => { tone(130, 46, 0.22, 'sine', 0.3 * k); noise(0.08, 700, 200, 0.14 * k, 0, 0.8); },
-      patter: () => { [0, 0.07, 0.14].forEach((d, j) => tone(950 + j * 130, 700, 0.04, 'triangle', 0.05, d)); },
-      snort: () => { noise(0.25, 300, 120, 0.3, 0, 2); tone(140, 90, 0.2, 'sawtooth', 0.08); },
-      eep: () => { tone(1300, 1900, 0.08, 'sine', 0.08); },
-    };
-  })();
+  // ---------- sound (made in code, see src/sfx.js) ----------
+  const Sfx = makeSfx(() => save.sfx);
   window.Sfx = Sfx;
   // each veg has its own voice; the shared one covers the soy fish
   const say = (t, what) => { if (!Cast.say(t, what, Sfx, clock)) Sfx[what](); };
 
   // ---------- music slots ----------
-  // Drop Cadence's tracks in here (an MP3 path next to this page, or pick files in Sound & music).
+  // Drop Cadence's tracks into music/ and run build.mjs, which lists what is there. Or pick files in Sound & music.
+  // Each chapter has its own tune (ch1-early-morning.mp3 and so on). Until a tune has arrived, its place plays the one after the colon.
+  const CHAPTER_FILES = { ch1: 'ch1-early-morning', ch2: 'ch2-mid-morning', ch3: 'ch3-lunch-lull', ch4: 'ch4-tea-time', ch5: 'ch5-closing-up', ch6: 'ch6-midnight', garden: 'garden' };
+  const HERE = /*@@TRACKS@@*/[], STAND_IN = { garden: 'sleep' };
+  const chapterTune = () => 'ch' + (1 + Math.floor(levelIdx / Math.ceil(LEVELS.length / CHAPTERS.length)));
   const MUSIC_FILES = { menu: 'music/menu.mp3', board: 'music/board.mp3', chef: 'music/chef.mp3', sleep: 'music/sleep.mp3' };
   const STINGERS = { win: 'music/win.mp3', lose: 'music/lose.mp3', combo: 'music/combo.mp3' };
   const MUSIC_NAMES = { menu: 'Menu', board: 'Board', chef: 'Chef scene', sleep: 'Sleeping chef' };
   const Music = (() => {
     const src = { ...MUSIC_FILES }, picked = {};
+    Object.entries(CHAPTER_FILES).forEach(([k, f]) => { if (HERE.includes(f + '.mp3')) src[k] = `music/${f}.mp3`; });
+    // a track of your own for the board plays in every chapter; a missing or broken one gives way to its stand-in
+    const tune = k => (MUSIC_FILES[k] || (src[k] && !(els[k] && els[k].dataset.bad) && !(k !== 'garden' && picked.board)) ? k : STAND_IN[k] || 'board');
     const els = {}; let cur = null, want = null, touched = false, kitchenIn = false;
     function el(scene) {
       if (els[scene]) return els[scene];
       const a = new Audio(); a.loop = true; a.preload = 'none'; a.volume = 0; a.src = src[scene];
-      a.addEventListener('error', () => { a.dataset.bad = '1'; });
+      a.addEventListener('error', () => { a.dataset.bad = '1'; a.pause(); if (cur === scene && tune(want) !== scene) { cur = null; play(want); } });
       return (els[scene] = a);
     }
     function fade(a, to, ms) {
@@ -131,6 +76,7 @@
       want = scene;
       if (!touched && !kitchenIn) return; // until the first tap it can't be heard anyway, so let the kitchen download first
       if (!save.mus) { if (cur) fade(els[cur], 0, 300); cur = null; return; }
+      scene = tune(scene);
       if (cur === scene) return;
       if (cur && els[cur]) fade(els[cur], 0, 800);
       cur = scene;
@@ -143,7 +89,7 @@
     function setFile(scene, file) {
       const url = URL.createObjectURL(file); picked[scene] = file.name; src[scene] = url;
       if (els[scene]) { els[scene].pause(); delete els[scene]; }
-      if (cur === scene) { cur = null; play(scene); }
+      if (cur === scene || (want && tune(want) === scene)) { if (cur && cur !== scene && els[cur]) fade(els[cur], 0, 300); cur = null; play(want); }
     }
     // one-off stingers: level cleared, out of moves, big combo
     const stingEls = {}; let lastSting = 0;
@@ -422,7 +368,7 @@
     if (lv.scene && !board && kitchen()) await runScene(lv.scene);
     if (run !== levelRun) return;
     mode = 'play'; goLive();
-    Music.play('board');
+    Music.play(chapterTune());
     if (!board && game.hand && !save.handTip && !watching) { await handTip(); save.handTip = true; persist(); } // the first time they meet his hand
     if (run !== levelRun) return;
     if (!board) await goalCard();
@@ -634,7 +580,7 @@
     // the special being made glows first
     ph.made.forEach(m => {
       const sp = sprites.get(m.id); if (!sp) return;
-      later(0.1, () => { sp.s = m.s; if (m.s === SP.FISH) sp.t = -1; sp.pop = 1; sp.flash = 1; Sfx.make(); met.push(m); if (m.s === SP.FISH || ph.chain >= 2) Music.sting('combo'); const [x, y] = cellPx(sp.x, sp.y); burst(x, y, 'spark', 14); });
+      later(0.1, () => { sp.s = m.s; if (m.s === SP.FISH) sp.t = -1; sp.pop = 1; sp.flash = 1; Sfx.make({ s: m.s, pan: panOf(sp.x) }); met.push(m); if (m.s === SP.FISH || ph.chain >= 2) Music.sting('combo'); const [x, y] = cellPx(sp.x, sp.y); burst(x, y, 'spark', 14); });
     });
     ph.converts.forEach(c => { later(c.delay, () => { const sp = sprites.get(c.id); if (sp) { sp.s = c.s; sp.flash = 1; sp.pop = 0.6; } }); });
     ph.effects.forEach(e => {
@@ -647,7 +593,7 @@
       later(c.delay, () => {
         const x = c.i % game.W, y = (c.i / game.W) | 0;
         if (c.frostBefore > c.frostAfter) {
-          visFrost[c.i] = c.frostAfter; const [px, py] = cellPx(x, y); burst(px, py, 'ice', 10); Sfx.crack();
+          visFrost[c.i] = c.frostAfter; const [px, py] = cellPx(x, y); burst(px, py, 'ice', 10); Sfx.crack({ pan: panOf(x), last: !c.frostAfter });
           if (c.frostAfter > 0) crackIt(px, py, ph.chain >= 2); // the count waits for the second crack, so say that the first one worked
         }
         if (c.id < 0) return;
@@ -665,11 +611,12 @@
       let sx = 0, sy = 0; freed.forEach(c => { sx += c.i % game.W; sy += (c.i / game.W) | 0; }); sx /= freed.length; sy /= freed.length;
       const [px, py] = cellPx(sx, sy);
       effects.push({ kind: 'ring', px, py, r: 1.2 + freed.length * 0.16 + ph.chain * 0.3, t0: clock });
-      Sfx.thump(Math.min(1, 0.3 + freed.length * 0.06 + ph.chain * 0.12));
+      Sfx.match({ n: freed.length, chain: ph.chain, pan: panOf(sx) });
       if (!reduced) shake = Math.max(shake, Math.min(0.5, 0.05 * ph.chain + 0.012 * freed.length));
       // everyone nearby is bumped outwards
       sprites.forEach(q => { const dx = q.x - sx, dy = q.y - sy, d = Math.hypot(dx, dy) || 1; if (d < 3.4) { const k = (3.4 - d) * (1.1 + ph.chain * 0.35); q.vox += (dx / d) * k; q.voy += (dy / d) * k; } });
       if (ph.chain >= 2) popups = popups.filter(p => !p.cheer);
+      if (ph.chain >= 2) Sfx.cheer(ph.chain);
       if (ph.chain >= 2) popups.push({ x: bx0 + bw / 2, y: by0 + bh * 0.3, text: CHEERS[Math.min(CHEERS.length - 1, ph.chain - 2)], life: 0, cheer: true, big: true }); // one cheer at a time
     });
     later(0.05, () => {
@@ -696,6 +643,7 @@
   let scoreTween = null;
   const CHEERS = ['Nice!', 'Lovely!', 'Go, go, go!', 'Great escape!'];
   const buzz = ms => { try { if (save.sfx && !demo && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+  const panOf = x => clamp(((x + 0.5) / game.W - 0.5) * 1.1, -0.55, 0.55); // sounds come from their side of the board, gently
   function escape(sp, chain, k) {
     const [px, py] = cellPx(sp.x, sp.y);
     const target = sp.t >= 0 ? goalTarget(sp.t) : null;
@@ -705,19 +653,21 @@
     escapers.push({ t: sp.t, s: sp.s, x: px, y: py, x0: px, y0: py, life: 0, seed: sp.seed, target, side, own: reduced ? null : Cast.escape(sp.t), move: moveN, done: false, trail: 0, pace: 0.9 + Math.random() * 0.2 });
     burst(px, py, 'spark', 5); burst(px, py, 'drop', 5, TYPE_COL[sp.t] || '#8a5a34');
     if (Math.random() < 0.35) particles.push({ kind: 'heart', x: px, y: py - cs * 0.3, vx: (Math.random() - 0.5) * cs, vy: -cs * 1.6, life: 0, max: 0.9, rot: 0, vr: 0, size: cs * 0.16 });
-    Sfx.pop(chain, k); if (k % 4 === 0) say(sp.t, 'yay');
+    const pan = panOf(sp.x);
+    Sfx.pop(chain, k, { pan, t: sp.t }); if (k % 4 === 0) say(sp.t, 'yay');
+    if (target) Sfx.flyUp(sp.t, { pan, k }); else Sfx.runOff(sp.t, { pan, side, k, plain: reduced || sp.t < 0 });
   }
   function startEffect(e) {
     const [x, y] = [e.i % game.W, (e.i / game.W) | 0];
     const [px, py] = cellPx(x, y);
-    if (e.kind === 'row' || e.kind === 'col') { effects.push({ kind: e.kind, x, y, t0: clock }); Sfx.roll(); if (!reduced) shake = Math.max(shake, 0.25); }
-    else if (e.kind === 'cross') { effects.push({ kind: 'row', x, y, t0: clock }, { kind: 'col', x, y, t0: clock }); Sfx.roll(); if (!reduced) shake = 0.4; }
-    else if (e.kind === 'bigcross') { [-1, 0, 1].forEach(d => effects.push({ kind: 'row', x, y: y + d, t0: clock }, { kind: 'col', x: x + d, y, t0: clock })); Sfx.roll(); Sfx.puff(); if (!reduced) shake = 0.6; }
-    else if (e.kind === 'puff') { effects.push({ kind: 'puff', px, py, r: e.r || 1, t0: clock }); burst(px, py, 'wasabi', 22 * (e.r || 1)); Sfx.puff(); if (!reduced) shake = Math.max(shake, 0.35 * (e.r || 1)); }
+    if (e.kind === 'row' || e.kind === 'col') { effects.push({ kind: e.kind, x, y, t0: clock }); Sfx.roll({ pan: panOf(x), col: e.kind === 'col' }); if (!reduced) shake = Math.max(shake, 0.25); }
+    else if (e.kind === 'cross') { effects.push({ kind: 'row', x, y, t0: clock }, { kind: 'col', x, y, t0: clock }); Sfx.roll({ pan: panOf(x), col: e.kind === 'col' }); if (!reduced) shake = 0.4; }
+    else if (e.kind === 'bigcross') { [-1, 0, 1].forEach(d => effects.push({ kind: 'row', x, y: y + d, t0: clock }, { kind: 'col', x: x + d, y, t0: clock })); Sfx.roll({ pan: panOf(x), col: e.kind === 'col' }); Sfx.puff({ pan: panOf(x), r: e.r || 1 }); if (!reduced) shake = 0.6; }
+    else if (e.kind === 'puff') { effects.push({ kind: 'puff', px, py, r: e.r || 1, t0: clock }); burst(px, py, 'wasabi', 22 * (e.r || 1)); Sfx.puff({ pan: panOf(x), r: e.r || 1 }); if (!reduced) shake = Math.max(shake, 0.35 * (e.r || 1)); }
     else if (e.kind === 'fish' || e.kind === 'fishall') {
       const tg = (e.targets || []).map(i => cellPx(i % game.W, (i / game.W) | 0));
       if (e.kind === 'fishall') { for (let i = 0; i < game.c.length; i++) if (game.active[i]) tg.push(cellPx(i % game.W, (i / game.W) | 0)); }
-      effects.push({ kind: 'fish', px, py, tg, t0: clock }); Sfx.fish(); burst(px, py, 'spark', 20);
+      effects.push({ kind: 'fish', px, py, tg, t0: clock }); Sfx.fish({ pan: panOf(x) }); burst(px, py, 'spark', 20);
     }
   }
   function animFall(ph) {
@@ -728,11 +678,12 @@
       sp.ty = s.ty; sp.falling = true; sp.vy = 0;
       colCount[s.x] = (colCount[s.x] || 0) + 1;
     });
+    const n = ph.moves.length + ph.spawns.length;
     return new Promise(res => {
       const t0 = clock;
       const check = () => { let moving = false; sprites.forEach(s => { if (s.falling) moving = true; }); if (!moving || clock - t0 > 3) res(); else later(0.03, check); };
       later(0.05, check);
-    }).then(() => wait(0.04));
+    }).then(() => { Sfx.settle(n); return wait(0.04); });
   }
   // He has been tickled: a giggle, then the hand lifts and flops one step away from the match.
   const giggle = (k = 1) => { if (!paw) return; paw.wig = Math.max(paw.wig, k); };
@@ -835,7 +786,7 @@
     if (!window.Garden || mode !== 'title') return;
     await kitchenLoaded(12000);
     if (mode !== 'title') return;
-    titleLive = false; mode = 'garden'; Music.play('sleep'); setTimeout(hideScreens, 340);
+    titleLive = false; mode = 'garden'; Music.play('garden'); setTimeout(hideScreens, 340);
     await Garden.visit(Beds.list(save, LEVELS)); toTitle();
   }
   async function loseFlow() {
@@ -1326,7 +1277,7 @@
       x += e.side * cs * 3.4 * tt; y += -cs * 7 * tt + 0.5 * cs * 24 * tt * tt; rot = tt * 7; a = clamp(1.5 - tt * 1.5, 0, 1); if (a <= 0) return true;
     }
     if (gone && !e.done) {
-      e.done = true; goalShown[e.t] = (goalShown[e.t] || 0) + 1; pendingGoal[e.t]--; updateHud();
+      e.done = true; goalShown[e.t] = (goalShown[e.t] || 0) + 1; pendingGoal[e.t]--; updateHud(); Sfx.counted(e.t, { pan: clamp(e.target.x / W * 2 - 1, -0.55, 0.55) });
       burst(e.target.x, e.target.y, 'spark', 4);
       e.target.el.classList.add('bump'); setTimeout(() => e.target.el.classList.remove('bump'), 140);
       return true;

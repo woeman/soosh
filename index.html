@@ -3912,6 +3912,362 @@ if (typeof module !== 'undefined') module.exports = Beds;
 
 </script>
 <script>
+/* ===== Sound effects: matching. Lining veg up, cascades, specials, frost. Built from the instruments in sfx.js. ===== */
+const matchSounds = ({ clamp, now, tone, noise, mallet, bell }) => {
+  const SCALE = [261.63, 293.66, 329.63, 392, 440]; // C D E G A
+  // Notes are counted in steps up that scale from middle C: 0 is C, 4 is A, 5 the next C, -1 the A below.
+  const note = i => SCALE[((i % 5) + 5) % 5] * Math.pow(2, Math.floor(i / 5));
+  const any = a => a[Math.floor(Math.random() * a.length)];
+  const about = (v, by = 0.12) => v * (1 - by + Math.random() * by * 2); // never quite the same twice
+  // How many times something has sounded in the last moment, so a crowd can be thinned out.
+  const crowd = gap => { let from = -9, n = 0; return () => { const t = now(); if (t < from || t - from > gap) { from = t; n = 0; } return n++; }; };
+  const pops = crowd(0.07), cracks = crowd(0.07);
+  // one knock on wood: a low pitch that drops, and a dull click
+  const knock = (f, vol, delay = 0, pan = 0) => { tone(f, f * 0.66, 0.07, 'triangle', vol, delay, { pan, attack: 0.003 }); noise(0.025, 1500, 700, vol * 0.7, delay, 1.2, { pan, attack: 0.002 }); };
+  // one knock on hollow bamboo: a short ringing tube with a breath of air in it
+  const tube = (i, vol, delay = 0, pan = 0) => { const f = note(i); tone(f, f * 0.98, 0.1, 'sine', vol, delay, { pan, attack: 0.002, wet: 0.3 }); noise(0.05, f * 2.4, f * 2, vol * 1.3, delay, 7, { pan, attack: 0.002 }); };
+  // a drop of water: a pitch that hops up
+  const drop = (f, vol, delay, pan) => tone(f, f * 1.9, 0.08, 'sine', vol, delay, { pan, wet: 0.4, attack: 0.008 });
+
+  return {
+    select: () => { mallet(note(any([8, 9, 9])), about(0.075), 0, { hard: 0.3, len: 0.14 }); tone(420, 300, 0.05, 'triangle', 0.05, 0, { attack: 0.003 }); },
+    swap: () => {
+      const f = about(330, 0.06);
+      noise(0.13, 500, 1100, 0.16, 0, 0.9, { attack: 0.04 });
+      knock(f, about(0.17), 0.01, -0.12); knock(f * 1.22, about(0.2), 0.095, 0.12);
+    },
+    nope: () => { // two muffled notes stepping down, like a small shake of the head
+      const i = any([2, 3]);
+      mallet(note(i), about(0.12), 0, { hard: 0.1, len: 0.16 }); mallet(note(i - 1), about(0.1), 0.11, { hard: 0.1, len: 0.2 });
+    },
+
+    // A thump on the board, then a chord rolled upwards. The top note climbs a step with each cascade.
+    match: ({ n = 3, chain = 0, pan = 0 } = {}) => {
+      const big = clamp((n - 3) / 9, 0, 1), up = Math.min(chain, 6), v = about(0.13 + big * 0.17 + up * 0.02, 0.07), top = 5 + up;
+      tone(about(165, 0.05), 62, 0.15 + big * 0.12, 'sine', 0.24 + big * 0.14, 0, { pan: pan * 0.5, attack: 0.005 });
+      tone(about(392, 0.04), 235, 0.07, 'triangle', 0.13 + big * 0.1, 0, { pan, attack: 0.003 }); // the board itself, for speakers too small to thump
+      noise(0.05, 900, 320, 0.26 + big * 0.14, 0, 0.9, { pan, attack: 0.003 });
+      const [low, mid] = any([[5, 2], [5, 3], [4, 2], [6, 3]]), roll = about(0.016, 0.3), len = 0.32 + big * 0.2, o = { pan, wet: 0.2, len };
+      mallet(note(top - low), v, 0.004, { ...o, hard: 0.2 });
+      mallet(note(top - mid), v * 0.8, 0.004 + roll, { ...o, hard: 0.3 });
+      mallet(note(top), v * 0.95, 0.004 + roll * 2, { ...o, hard: 0.4 });
+      // more veg, more chord: a warm note underneath, one on top, then a small bell
+      if (n >= 4) tone(note(top - 10), note(top - 10), len + 0.1, 'triangle', v * 0.75, 0.004, { pan: pan * 0.5, attack: 0.012 });
+      if (n >= 5) bell(note(top + 3), v * 0.32, 0.01 + roll * 3, { pan, len: 0.45 + big * 0.3 });
+      if (n >= 7) tone(note(top + 5), note(top + 5), 0.4, 'sine', v * 0.22, 0.01 + roll * 4, { pan, wet: 0.4, attack: 0.004 });
+    },
+    // One small round pluck per veg. A line of them ripples upwards; in a crowd only some are heard.
+    pop: (chain = 0, k = 0, { pan = 0 } = {}) => {
+      const j = pops(); if (j > 5 || (k > 11 && k % 2) || (k > 31 && k % 4)) return;
+      const f = note(5 + Math.min(chain, 4) + [0, 2, 3, 5, 4, 6][j]), v = about(0.075) / (1 + j * 0.13), d = 0.045 + j * 0.042;
+      tone(f, f, 0.2, 'sine', v, d, { pan, wet: 0.25, attack: 0.004 });
+      if (j < 5) tone(f * 0.5, f * 0.34, 0.055, 'triangle', v * 0.9, d, { pan, attack: 0.003 });
+      if (j < 3) noise(0.02, 2000, 1100, v * 0.5, d, 1, { pan, attack: 0.002 });
+    },
+    // A run of notes going up: three for a cascade of 2, six for 5 and over.
+    cheer: (chain = 2) => {
+      const c = clamp(chain, 2, 5), run = c + 1, from = 6 + (c >> 1), gap = 0.06, leap = any([[0, 2, 3, 5, 7, 8], [0, 1, 3, 5, 6, 8], [0, 2, 4, 5, 7, 8]]);
+      for (let j = 0; j < run; j++) {
+        const f = note(from + leap[j]), v = about(0.075 + c * 0.017) * (0.75 + j / run * 0.35), d = 0.13 + j * gap, pan = (j / (run - 1) - 0.5) * 0.5;
+        if (j === run - 1) bell(f, v, d, { pan, len: 0.3 + c * 0.05 }); else tone(f, f, 0.22, 'sine', v, d, { pan, wet: 0.4, attack: 0.004 });
+      }
+      if (c > 3) noise(0.3, 1800, 3800, 0.035, 0.13, 0.8, { attack: 0.2 });
+    },
+    settle: (n = 1) => {
+      const taps = clamp(Math.ceil(n / 2.5), 1, 6);
+      for (let j = 0; j < taps; j++) { const f = about(240, 0.2); tone(f, f * 0.6, 0.055, 'triangle', about(0.14, 0.3), j * 0.028 + Math.random() * 0.014, { pan: Math.random() * 0.8 - 0.4, attack: 0.003 }); }
+      noise(0.06, 700, 350, 0.08, 0, 0.8, { attack: 0.004 });
+    },
+
+    make: ({ s = 1, pan = 0 } = {}) => {
+      if (s === 3) { // wasabi: a fizz that swells, peppery specks, two bright notes
+        noise(0.3, 1500, 3600, 0.2, 0, 1.2, { pan, attack: 0.16 });
+        for (let j = 0; j < 5; j++) noise(0.025, about(3200), 2400, about(0.3, 0.3), 0.05 + j * 0.04 + Math.random() * 0.02, 5, { pan: pan + Math.random() * 0.4 - 0.2, attack: 0.002 });
+        mallet(note(7), 0.18, 0.06, { pan, wet: 0.3, hard: 0.5, len: 0.25 }); mallet(note(10), 0.2, 0.15, { pan, wet: 0.3, hard: 0.5, len: 0.35 });
+      } else if (s === 4) { // soy fish: drops, then a small shimmer of bells
+        drop(330, 0.24, 0, pan - 0.1); drop(440, 0.2, 0.09, pan + 0.1);
+        [8, 10, 12, 15].forEach((i, j) => bell(note(i), about(0.14), 0.1 + j * 0.065, { pan: pan + (j - 1.5) * 0.12, len: 0.5 }));
+        noise(0.25, 700, 1700, 0.12, 0, 1.5, { pan, attack: 0.1 });
+      } else { // bamboo: the sticks click together, then ring as one
+        [3, 5, 7].forEach((i, j) => tube(i, about(0.22), j * 0.065, pan + (j - 1) * 0.12));
+        mallet(note(10), 0.17, 0.2, { pan, wet: 0.3, hard: 0.3, len: 0.35 }); mallet(note(5), 0.18, 0.2, { pan, wet: 0.3, hard: 0.2, len: 0.4 });
+      }
+    },
+    // Down a column it's a little lower, and stays where it is. Along a row it crosses from left to right.
+    roll: ({ pan = 0, col = false } = {}) => {
+      const base = col ? 0 : 2; let d = 0;
+      noise(0.55, 300, 620, 0.75, 0, 0.9, { pan, attack: 0.12 }); // the rumble under it
+      tone(131, 196, 0.5, 'triangle', 0.13, 0, { attack: 0.1 });
+      for (let j = 0; j < 7; j++) { tube(base + [0, 2, 1, 3, 2, 4, 3][j], about(0.45) * (1 - j * 0.07), d, col ? pan : clamp(-0.5 + j * 0.17 + pan * 0.3, -1, 1)); d += about(0.062 + j * 0.004, 0.15); }
+    },
+    puff: ({ pan = 0, r = 1 } = {}) => {
+      const big = clamp(r - 1, 0, 2);
+      noise(0.32 + big * 0.14, 950, 280, 1.5 + big * 0.35, 0, 1, { pan, attack: 0.025, wet: 0.2 }); // poff
+      tone(150 - big * 15, 52, 0.24 + big * 0.1, 'sine', 0.32 + big * 0.08, 0, { pan: pan * 0.5, attack: 0.012 });
+      noise(0.4, 3400, 2400, 0.1, 0.06, 1.6, { pan, attack: 0.08 }); // and the tingle in the nose
+      for (let j = 0; j < 5 + big * 2; j++) { const f = note(any([12, 13, 14, 15])); tone(f, f, 0.12, 'sine', about(0.06, 0.3), 0.1 + j * 0.05 + Math.random() * 0.02, { pan: clamp(pan + Math.random() - 0.5, -1, 1), wet: 0.5, attack: 0.004 }); }
+    },
+    fish: ({ pan = 0 } = {}) => {
+      noise(0.28, 700, 1900, 0.5, 0, 0.9, { pan, wet: 0.2, attack: 0.03 }); noise(0.3, 1700, 600, 0.22, 0.16, 1, { pan, attack: 0.05 });
+      drop(290, 0.26, 0, pan); drop(390, 0.2, 0.1, pan);
+      const from = any([5, 6]);
+      for (let j = 0; j < 6; j++) bell(note(from + j * 2 - (j > 3 ? 1 : 0)), about(0.18), 0.05 + j * 0.05, { pan: clamp(pan + (j - 2.5) * 0.14, -1, 1), len: 0.5 });
+    },
+    crack: ({ pan = 0, last = false } = {}) => {
+      const j = cracks(); if (j > 3) return;
+      const v = 1 / (1 + j * 0.5), d = j * 0.03;
+      [0, 0.028, 0.07].forEach((at, i) => noise(0.035, about(2300 - i * 350), 1300, about(0.7, 0.2) * v, d + at * about(1, 0.2), 3, { pan, attack: 0.002 }));
+      tone(note(any([12, 13])), note(12), 0.07, 'sine', 0.07 * v, d, { pan, attack: 0.002 });
+      if (last && j < 2) [10, 12, 14].forEach((i, k) => bell(note(i + any([0, 1])), about(0.08) * v, d + 0.09 + k * 0.06, { pan: pan + (k - 1) * 0.15, len: 0.35 }));
+    },
+
+    win: () => { [5, 7, 8, 10].forEach((i, j) => mallet(note(i), about(0.1), j * 0.085, { wet: 0.4, hard: 0.3, len: 0.35, pan: (j - 1.5) * 0.15 })); bell(note(12), 0.06, 0.36, { len: 0.5 }); },
+    lose: () => { [[4, 0], [3, 0.15], [2, 0.34]].forEach(([i, d], j) => mallet(note(i), about(0.12) * (1 - j * 0.12), d, { wet: 0.3, hard: 0.1, len: 0.3 })); tone(180, 120, 0.12, 'sine', 0.08, 0.34); },
+  };
+};
+
+/* ===== Sound effects: escaping. Each veg's own getaway, timed to its animation in src/cast/. Built from the instruments in sfx.js. =====
+   Quiet foley, under the match sounds. If you change the timing of an escape in src/cast/, change it here too. */
+const escapeSounds = ({ clamp, now, tone, noise, mallet, bell }) => {
+  const HOP = 0.26, BRISK = 1.3; // as in drawEscaper: a jump for joy, then the escape runs a little faster than real time
+  const vary = (v, by) => v * (1 + (Math.random() * 2 - 1) * by);
+  // Each veg's register. foot: how its feet sound on wood. zip: a short slide for the light versions. home: its first note in the counter.
+  const VEG = [
+    { foot: 330, wave: 'triangle', zip: [392, 659], home: 392 },
+    { foot: 390, wave: 'triangle', zip: [523, 880], home: 587 },
+    { foot: 270, wave: 'sine', zip: [330, 523], home: 330 },
+    { foot: 700, wave: 'triangle', zip: [1047, 1568], home: 1047 },
+    { foot: 560, wave: 'sine', zip: [523, 784], home: 523 },
+    { foot: 480, wave: 'sine', zip: [784, 1319], home: 784 },
+    { foot: 210, wave: 'sine', zip: [262, 392], home: 262 },
+  ];
+  const FISH = { foot: 440, wave: 'sine', zip: [440, 659], home: 440 };
+  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+
+  // Everything below is written in the animation's own time (tt) and this turns it into real time.
+  // way(tt) is how many cells it has run: the sound moves with it, and fades once it is off the board. loud evens out the scenes.
+  function stage(t, { pan = 0, side = 1 }, { way, loud }) {
+    const at = tt => HOP + tt / BRISK, edge = (0.55 - side * pan) / 1.1 * 8;
+    const place = tt => { const x = way(tt); return { pan: clamp(pan + side * x * 0.13, -0.8, 0.8), k: loud * (1 - 0.6 * clamp((x - edge - 0.8) / 2.5, 0, 1)) }; };
+    return {
+      foot(tt, vol, f = VEG[t].foot) { const p = place(tt), g = vary(f, 0.05); tone(g, g * 0.6, 0.055, 'triangle', vary(vol, 0.15) * p.k, at(tt), { pan: p.pan, attack: 0.004 }); },
+      slide(f0, f1, a, b, vol, o = {}) { const p = place((a + b) / 2); tone(f0, f1, (b - a) / BRISK, o.wave || VEG[t].wave, vary(vol, 0.08) * p.k, at(a), { attack: 0.03, ...o, pan: p.pan }); },
+      air(f0, f1, a, b, vol, q = 0.8, attack = 0.03) { const p = place((a + b) / 2), m = vary(1, 0.06); noise((b - a) / BRISK, f0 * m, f1 * m, vary(vol, 0.1) * p.k, at(a), q, { pan: p.pan, attack }); },
+    };
+  }
+
+  const SCENES = [
+    // Cucumber: strolls off whistling a tune that won't stay on pitch, looks behind, "oh", and bolts.
+    { loud: 2.6, way: tt => (tt < 1.3 ? Math.min(tt, 1) * 0.85 : 0.73 + 3.2 * (tt - 1.3) + 4.4 * (tt - 1.3) ** 2), play(s) {
+      const [a, b, c] = Math.random() < 0.5 ? [523, 440, 587] : [440, 523, 392];
+      s.slide(a, a * 1.02, 0.1, 0.4, 0.045); s.slide(b, b * 0.97, 0.4, 0.62, 0.04); s.slide(c, c * 1.05, 0.62, 0.98, 0.045);
+      [0.419, 0.838].forEach(tt => s.foot(tt, 0.1));
+      s.slide(523, 740, 1.04, 1.24, 0.05); // looks back: "oh?"
+      s.air(500, 1700, 1.28, 1.8, 0.09);
+      range(0, 6).forEach(n => s.foot(1.3 + n * 0.1309, 0.12 - n * 0.008, 370 + n * 12));
+    } },
+    // Carrot: charges, catches a toe, sails up and over, lands on its feet with a boing, and marches on.
+    { loud: 2, way: tt => (tt < 0.72 ? 1.4 * tt + 1.9 * tt * tt : tt < 1.52 ? 1.99 + 2 * clamp((tt - 0.72) / 0.58, 0, 1) : 4.1 + 2.2 * (tt - 1.52) + 2.2 * (tt - 1.52) ** 2), play(s) {
+      range(1, 3).forEach(n => s.foot(n * 0.1848, 0.1 + n * 0.01));
+      s.foot(0.72, 0.15, 620); s.air(1500, 700, 0.72, 0.86, 0.09, 1.2, 0.005); // the trip
+      s.slide(523, 880, 0.76, 1.03, 0.04); s.slide(880, 440, 1.03, 1.3, 0.04); // head over heels
+      s.slide(210, 95, 1.3, 1.52, 0.2, { wave: 'sine', attack: 0.005 }); s.air(600, 260, 1.3, 1.42, 0.1, 0.8, 0.005);
+      s.slide(262, 523, 1.37, 1.52, 0.05); // springs back up
+      range(9, 12).forEach(n => s.foot(n * 0.1848, 0.12));
+    } },
+    // Avocado: lifts the stone up high, pads along, tosses it (a little twinkle at the top) and catches it safely.
+    { loud: 2.1, way: tt => { const go = Math.max(0, tt - 0.28); return go < 0.4 ? go * go * 3.6 : 0.576 + (go - 0.4) * 2.9; }, play(s) {
+      s.slide(330, 440, 0.06, 0.3, 0.05);
+      range(1, 4).forEach(n => s.foot(0.28 + n * 0.2094, 0.13));
+      s.slide(330, 659, 1.15, 1.43, 0.06); s.slide(1047, 1047, 1.42, 1.72, 0.022, { attack: 0.004 }); s.slide(659, 392, 1.5, 1.75, 0.045);
+      s.slide(196, 130, 1.75, 1.87, 0.17, { attack: 0.005 }); s.slide(523, 523, 1.77, 2.15, 0.055, { attack: 0.005 }); // caught: phew
+      range(8, 10).forEach(n => s.foot(0.28 + n * 0.2094, 0.12));
+    } },
+    // Radish: winds itself up like a clockwork toy, click by click, then lets go and spins off humming and steaming.
+    { loud: 3.6, way: tt => { const p = Math.max(0, tt - 0.5); return 4.2 * p * p * (p < 0.6 ? p / 0.6 : 1); }, play(s) {
+      range(0, 3).forEach(n => s.foot(0.08 + n * 0.1, 0.05 + n * 0.012, 720 + n * 130));
+      s.foot(0.5, 0.12, 500); s.air(1500, 2600, 0.5, 0.85, 0.06, 0.9, 0.01); // off, in a puff of steam
+      s.slide(523, 1175, 0.5, 1.75, 0.03, { attack: 0.2 });
+      [0.098, 0.442, 0.742, 1.037].forEach((p, n) => s.air(900 + n * 200, 1500 + n * 200, 0.45 + p, 0.65 + p, 0.075, 1.4, 0.06)); // one whirr each time it comes round
+      range(1, 3).forEach(n => s.foot(0.5 + n * 0.349, 0.08));
+    } },
+    // Shiitake: tiptoes, freezes, lifts its cap with a tiny "hm?", puts it back, and scurries.
+    { loud: 2.7, way: tt => 0.95 * clamp((tt - 0.2) / 0.6, 0, 1) + 6 * clamp((tt - 1.45) / 0.95, 0, 1) ** 1.4, play(s) {
+      range(3, 6).forEach(n => s.foot(n * 0.1231, 0.075));
+      s.air(1100, 1900, 0.8, 0.98, 0.05, 1.2); s.slide(523, 659, 0.92, 1.2, 0.035);
+      s.air(1300, 600, 1.36, 1.5, 0.06, 1, 0.01); // the cap goes back on
+      range(0, 5).forEach(n => s.foot(1.5115 + n * 0.1231, 0.1 - n * 0.006, 600));
+      s.air(700, 1500, 1.5, 2.1, 0.035);
+    } },
+    // Lemon: squeezes itself, whizzes round like a balloon let go, sputters dry, "uh-oh", then one last squirt.
+    { loud: 3.1, way: tt => { const u = 1 - (1 - clamp((tt - 0.45) / 0.95, 0, 1)) ** 1.6; return 1.2 * u + 0.78 * Math.sin(u * Math.PI * 2) + 11 * Math.max(0, tt - 1.75) ** 1.7; }, play(s) {
+      s.slide(587, 784, 0.1, 0.44, 0.03, { attack: 0.1 });
+      s.air(1400, 2300, 0.45, 0.62, 0.09, 1, 0.006); s.air(2100, 1100, 0.46, 1.4, 0.08, 0.9, 0.25);
+      s.slide(784, 1319, 0.47, 0.82, 0.04); s.slide(1319, 659, 0.8, 1.3, 0.035);
+      [1.16, 1.25, 1.35].forEach((tt, n) => s.air(1000 - n * 130, 700 - n * 100, tt, tt + 0.07, 0.1 - n * 0.02, 1.5, 0.006));
+      s.slide(784, 659, 1.44, 1.7, 0.035); // hangs there
+      s.air(1200, 2500, 1.75, 2.2, 0.1, 0.9, 0.01); s.slide(784, 1568, 1.75, 2.1, 0.045);
+    } },
+    // Eggplant: a deep bow, down and up, then a waltz: one-two-three, one turn to the bar.
+    { loud: 2.5, way: tt => { const g = Math.max(0, tt - 0.75), e = Math.min(1, g / 0.5); return e * e * (3 - 2 * e) * g * 4.6; }, play(s) {
+      s.air(700, 350, 0.08, 0.36, 0.05, 0.8, 0.08); s.slide(392, 262, 0.08, 0.42, 0.055, { attack: 0.06 }); s.slide(262, 392, 0.5, 0.76, 0.05, { attack: 0.06 });
+      const beat = 0.92 / 3, bars = Math.random() < 0.5 ? [[262, 392, 392], [294, 440, 440]] : [[262, 330, 392], [294, 440, 392]];
+      bars.forEach((bar, n) => {
+        const one = 0.75 + n * 0.92; s.foot(one, 0.12);
+        bar.forEach((f, k) => s.slide(f, f, one + k * beat, one + k * beat + (k ? 0.3 : 0.55), k ? 0.045 : 0.09, { attack: 0.01 }));
+        s.air(500, 1000, one + 0.1, one + 0.75, 0.045, 0.8, 0.2); // the swish of the turn
+      });
+    } },
+  ];
+
+  // Crowd control. In any 0.6 s two different veg get their whole scene, the next few a light version, and the rest run off in silence.
+  // Three of a kind move in perfect step, so one scene is enough for all of them.
+  // `load` is roughly how many notes the scenes still have to play, which keeps a long cascade from using up all the notes.
+  let runs = [], load = 0, seen = 0, flights = [], count = 0, last = -9;
+  const recent = (list, t) => list.filter(e => t - e.at < 0.6);
+  function light(v, { pan = 0, side = 1 }) {
+    const d = HOP + 0.03 + Math.random() * 0.06, m = vary(1, 0.04);
+    tone(v.zip[0] * m, v.zip[1] * m, 0.2, v.wave, 0.1, d, { pan: clamp(pan + side * 0.15, -0.8, 0.8), attack: 0.03 });
+    noise(0.28, 600 * m, 1500 * m, 0.13, d + 0.02, 0.8, { pan: clamp(pan + side * 0.3, -0.8, 0.8), attack: 0.08 });
+  }
+  function runOff(t, o = {}) {
+    const n = now(); runs = recent(runs, n); load = Math.max(0, load - (n - seen) * 14); seen = n;
+    const full = !o.plain && SCENES[t] && load < 20 && runs.filter(e => e.full).length < 2 && !runs.some(e => e.full && e.t === t);
+    if (!full && runs.filter(e => !e.full).length >= 3) return;
+    runs.push({ at: n, t, full }); load += full ? 14 : 2;
+    if (full) SCENES[t].play(stage(t, o, SCENES[t])); else light(VEG[t] || FISH, o);
+  }
+
+  // Up to the counter: 0.58 s in the air. Each is a slide and a breath of wind; [wind from, to, volume], and the cucumber notices the drop halfway.
+  const WIND = [[500, 1100, 0.16], [600, 1700, 0.2], [400, 800, 0.15], [1300, 2100, 0.12], [900, 1500, 0.13], [1900, 1100, 0.15], [350, 700, 0.15]];
+  function flyUp(t, { pan = 0 } = {}) {
+    const n = now(), v = VEG[t] || FISH, w = WIND[t] || WIND[0]; flights = recent(flights, n); const k = flights.length; if (k >= 5) return;
+    flights.push({ at: n });
+    const m = vary(1, 0.03), [a, b] = v.zip, d = HOP + k * 0.035, vol = k < 2 ? 1 : 0.6;
+    if (k < 2) noise(0.5, w[0] * m, w[1] * m, w[2] * 1.1, d, 0.8, { pan, attack: 0.2 });
+    if (t === 0 && !k) { tone(a * m, 523 * m, 0.28, v.wave, 0.12, d, { pan, attack: 0.08 }); tone(523 * m, 784 * m, 0.24, v.wave, 0.13, d + 0.27, { pan, attack: 0.02 }); }
+    else tone(a * m, b * m, 0.48, v.wave, 0.1 * vol, d, { pan, attack: 0.16 });
+  }
+
+  // Into the counter. Several often land at the same instant: they are spread into a quick run up the scale.
+  const SCALE = [262, 294, 330, 392, 440]; // C D E G A
+  const note = i => SCALE[i % 5] * 2 ** Math.floor(i / 5);
+  const HOME = VEG.map(v => { let i = 0; while (note(i) < v.home - 5) i++; return i; });
+  function counted(t, { pan = 0 } = {}) {
+    const n = now(); if (n - last > 1) count = 0;
+    const when = Math.max(n, last + 0.07); if (when - n > 0.36) return; // a crowd: enough notes are on their way
+    const up = count > 5 ? 1 + (count - 1) % 5 : count, f = note((HOME[t] || 0) + up), d = when - n; count++; last = when;
+    const vol = vary(0.125, 0.08) * (d ? 0.7 : 1);
+    if (t === 1 || t === 3 || t === 5) bell(f, vol * 1.6, d, { pan, len: 0.45 }); else mallet(f, vol * 1.35, d, { pan, hard: 0.3, wet: 0.2 });
+  }
+  return { runOff, flyUp, counted };
+};
+
+/* ===== Sound effects, all made in code: nothing to download. =====
+   This file has the instruments and the small everyday sounds. The match sounds are in sfx-match.js and the escapes in sfx-escape.js.
+   Every note is from C D E G A, so any of them can ring together, and over the music. */
+const makeSfx = on => {
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const PENT = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
+  const MOST = 56; // notes at once. Past this new ones are dropped, so a huge cascade can't choke a phone
+  let ac = null, master = null, room = null, hiss = null, live = 0, most = MOST;
+  const ok = () => on() && ac;
+  function wake() {
+    if (ac) { if (ac.state !== 'running') ac.resume(); return; }
+    try { attach(new (window.AudioContext || window.webkitAudioContext)()); } catch (e) { ac = null; }
+  }
+  // Split from wake so the tests can render sounds to a file with an OfflineAudioContext.
+  function attach(ctx, limit = MOST) {
+    ac = ctx; live = 0; most = limit;
+    master = ac.createGain(); master.gain.value = 0.55;
+    const soft = ac.createDynamicsCompressor(); soft.threshold.value = -16; soft.ratio.value = 5; master.connect(soft); soft.connect(ac.destination);
+    // one shared burst of noise, reused by every puff and rustle
+    hiss = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const h = hiss.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = Math.random() * 2 - 1;
+    // the kitchen's own echo: short and woody
+    const n = Math.ceil(ac.sampleRate * 0.7), ir = ac.createBuffer(2, n, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let low = 0; for (let i = 0; i < n; i++) { low += (Math.random() * 2 - 1 - low) * 0.35; d[i] = low * Math.pow(1 - i / n, 3.2); } }
+    room = ac.createConvolver(); room.buffer = ir; const back = ac.createGain(); back.gain.value = 0.5; room.connect(back); back.connect(master);
+  }
+  // Where a sound goes: `pan` -1 (left) to 1 (right), `wet` 0 to 1 is how much of it echoes round the kitchen.
+  function out(node, src, o) {
+    let last = node;
+    if (o.pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(o.pan, -1, 1); node.connect(p); last = p; }
+    last.connect(master);
+    if (o.wet) { const w = ac.createGain(); w.gain.value = o.wet; last.connect(w); w.connect(room); }
+    live++; src.onended = () => { live--; };
+  }
+  function tone(f0, f1, dur, type = 'sine', vol = 0.3, delay = 0, o = {}) {
+    if (!ok() || live >= most) return;
+    const t = ac.currentTime + delay, s = ac.createOscillator(), g = ac.createGain(), up = Math.min(o.attack || 0.012, dur * 0.5);
+    s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + up); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(g); out(g, s, o); s.start(t); s.stop(t + dur + 0.05);
+  }
+  function noise(dur, f0, f1, vol = 0.25, delay = 0, q = 1, o = {}) {
+    if (!ok() || live >= most) return;
+    const t = ac.currentTime + delay, s = ac.createBufferSource(); s.buffer = hiss; s.loop = true;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(o.attack || 0.02, dur * 0.5)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); out(g, s, o); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.02);
+  }
+  // A wooden bar struck with a soft beater. `hard` 0 to 1 brings out the click and the high ring.
+  function mallet(f, vol = 0.2, delay = 0, o = {}) {
+    const hard = o.hard == null ? 0.4 : o.hard, len = o.len || clamp(260 / f, 0.18, 0.75);
+    tone(f, f, len, 'sine', vol, delay, { ...o, attack: 0.004 });
+    tone(f * 3.93, f * 3.93, len * 0.32, 'sine', vol * 0.32 * hard, delay, { pan: o.pan, attack: 0.002 });
+    noise(0.02, 2400, 1100, vol * 0.5 * hard, delay, 1, { pan: o.pan, attack: 0.002 });
+  }
+  // A small bell: slow to fade, with the slightly off-key overtone that makes it a bell.
+  function bell(f, vol = 0.12, delay = 0, o = {}) {
+    const len = o.len || 0.8;
+    tone(f, f, len, 'sine', vol, delay, { wet: 0.35, ...o, attack: 0.003 });
+    tone(f * 2.76, f * 2.76, len * 0.4, 'sine', vol * 0.22, delay, { pan: o.pan, attack: 0.002 });
+  }
+  const kit = { PENT, clamp, now: () => (ac ? ac.currentTime : 0), tone, noise, mallet, bell };
+  // Escapes leave some notes free, so in a big clear the match and its specials are always heard.
+  const leaving = (spare, f) => (...a) => { const was = most; most -= spare; f(...a); most = was; };
+  const quietKit = { ...kit, ...Object.fromEntries(Object.entries({ tone, noise, mallet, bell }).map(([k, f]) => [k, leaving(24, f)])) };
+  return {
+    wake, attach, tone, noise, mallet, bell, busy: () => live,
+  select: () => { tone(700, 1100, 0.09, 'sine', 0.2); },
+  swap: () => { tone(380, 520, 0.12, 'triangle', 0.18); },
+  nope: () => { tone(300, 240, 0.11, 'square', 0.07); tone(280, 200, 0.13, 'square', 0.07, 0.12); },
+  // each piece let go is a wooden tock plus a little bell note that climbs with the cascade
+  pop: (chain, k) => { const f = PENT[clamp(chain * 2 + (k % 4), 0, PENT.length - 1)]; tone(f * 0.5, f * 0.32, 0.07, 'triangle', 0.2); tone(f, f * 1.01, 0.3, 'sine', 0.12, 0.012); tone(f * 2, f * 2.01, 0.16, 'sine', 0.035, 0.012); noise(0.03, 2600, 1200, 0.09, 0, 1); },
+  yay: () => { const f = 820 + Math.random() * 520; tone(f, f * 1.7, 0.09, 'triangle', 0.07, 0.05); tone(f * 1.5, f * 2.1, 0.1, 'triangle', 0.05, 0.15); },
+  roll: () => { noise(0.45, 400, 2400, 0.18, 0, 0.8); tone(220, 440, 0.4, 'triangle', 0.08); },
+  puff: () => { noise(0.35, 1800, 300, 0.25, 0, 0.6); tone(160, 70, 0.3, 'sine', 0.3); },
+  fish: () => { [0, 1, 2, 3, 4].forEach(k => tone(660 * Math.pow(1.19, k), 900 * Math.pow(1.19, k), 0.12, 'sine', 0.12, k * 0.06)); },
+  make: () => { tone(880, 1760, 0.18, 'triangle', 0.14); tone(1320, 2000, 0.2, 'sine', 0.08, 0.05); },
+  crack: () => { noise(0.12, 3000, 1500, 0.15, 0, 2); },
+  land: () => { tone(200, 140, 0.05, 'sine', 0.05); },
+  win: () => { [0, 2, 4, 5, 7, 9].forEach((k, i) => tone(PENT[k], PENT[k] * 1.01, 0.25, 'triangle', 0.16, i * 0.09)); },
+  lose: () => { [5, 3, 1].forEach((k, i) => tone(PENT[k], PENT[k] * 0.97, 0.3, 'triangle', 0.14, i * 0.16)); },
+  step: () => { noise(0.06, 500, 300, 0.08, 0, 2); },
+  door: () => { tone(120, 90, 0.6, 'sawtooth', 0.04); noise(0.8, 900, 300, 0.12, 0.1, 0.5); },
+  cold: () => { noise(1.2, 3000, 800, 0.12, 0, 0.4); },
+  tok: () => { tone(620, 380, 0.06, 'triangle', 0.16); noise(0.04, 1500, 900, 0.12, 0, 2); },
+  ding: () => { tone(1568, 1560, 0.9, 'sine', 0.22); tone(3136, 3130, 0.5, 'sine', 0.06); },
+  shing: () => { noise(0.25, 6000, 9000, 0.12, 0, 3); },
+  // a soft snore: a rumble going in, then a whistle going out
+  snore: (k = 1) => { for (let j = 0; j < 9; j++) noise(0.09, 190 + j * 9, 130, (0.1 + j * 0.012) * k, j * 0.1, 2.2); noise(1.1, 700, 1500, 0.045 * k, 1.35, 3); tone(1150, 820, 0.9, 'sine', 0.012 * k, 1.45); },
+  mumble: () => { [0, 0.16, 0.3, 0.52].forEach((d, j) => { tone(150 - j * 9, 120 - j * 6, 0.13, 'sawtooth', 0.035, d); noise(0.1, 420, 260, 0.06, d, 2.5); }); },
+  // the sleepy hand: a ticklish giggle, a sleeve sliding along the board, a big soft flop
+  tickle: (k = 1) => { [0, 0.09, 0.19, 0.28, 0.4].slice(0, 2 + k).forEach((d, j) => { tone(250 + (j % 2) * 55, 205, 0.08, 'triangle', 0.13, d); noise(0.06, 900, 500, 0.035, d, 2); }); },
+  slide: () => { noise(0.34, 600, 1500, 0.09, 0, 0.7); },
+  flop: () => { tone(120, 58, 0.26, 'sine', 0.3); noise(0.16, 420, 150, 0.2, 0, 0.7); },
+  melt: () => { noise(0.5, 2400, 5200, 0.06, 0, 0.7); [0, 0.07, 0.15].forEach((d, j) => tone(620 + j * 190, 900 + j * 220, 0.09, 'sine', 0.07, d)); },
+  hush: () => { noise(0.5, 5200, 3400, 0.05, 0, 0.8); },
+  splash: () => { noise(0.25, 900, 2600, 0.1, 0, 1.2); },
+  thump: (k = 1) => { tone(130, 46, 0.22, 'sine', 0.3 * k); noise(0.08, 700, 200, 0.14 * k, 0, 0.8); },
+  patter: () => { [0, 0.07, 0.14].forEach((d, j) => tone(950 + j * 130, 700, 0.04, 'triangle', 0.05, d)); },
+  snort: () => { noise(0.25, 300, 120, 0.3, 0, 2); tone(140, 90, 0.2, 'sawtooth', 0.08); },
+  eep: () => { tone(1300, 1900, 0.08, 'sine', 0.08); },
+    ...matchSounds(kit), // from here on these replace the plain ones above
+    ...escapeSounds(quietKit),
+  };
+};
+
 /* ===== The game: screens, play, animation, sound, music slots, watch-me-play ===== */
 (() => {
   const { Game, LEVELS, CHAPTERS, TYPES, SP } = Logic;
@@ -3954,86 +4310,31 @@ if (typeof module !== 'undefined') module.exports = Beds;
     return null;
   }
 
-  // ---------- sound (made in code) ----------
-  const Sfx = (() => {
-    let ac = null, master = null;
-    const ok = () => save.sfx && ac;
-    function wake() {
-      if (ac) { if (ac.state !== 'running') ac.resume(); return; }
-      try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = 0.55; const soft = ac.createDynamicsCompressor(); soft.threshold.value = -16; soft.ratio.value = 5; master.connect(soft); soft.connect(ac.destination); } catch (e) { ac = null; }
-    }
-    function tone(f0, f1, dur, type = 'sine', vol = 0.3, delay = 0) {
-      if (!ok()) return;
-      const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
-      o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
-    }
-    function noise(dur, f0, f1, vol = 0.25, delay = 0, q = 1) {
-      if (!ok()) return;
-      const t = ac.currentTime + delay, n = Math.ceil(ac.sampleRate * dur);
-      const b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
-      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-      const s = ac.createBufferSource(); s.buffer = b;
-      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
-      const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur);
-    }
-    const PENT = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
-    return {
-      wake, tone, noise,
-      select: () => { tone(700, 1100, 0.09, 'sine', 0.2); },
-      swap: () => { tone(380, 520, 0.12, 'triangle', 0.18); },
-      nope: () => { tone(300, 240, 0.11, 'square', 0.07); tone(280, 200, 0.13, 'square', 0.07, 0.12); },
-      // each piece let go is a wooden tock plus a little bell note that climbs with the cascade
-      pop: (chain, k) => { const f = PENT[clamp(chain * 2 + (k % 4), 0, PENT.length - 1)]; tone(f * 0.5, f * 0.32, 0.07, 'triangle', 0.2); tone(f, f * 1.01, 0.3, 'sine', 0.12, 0.012); tone(f * 2, f * 2.01, 0.16, 'sine', 0.035, 0.012); noise(0.03, 2600, 1200, 0.09, 0, 1); },
-      yay: () => { const f = 820 + Math.random() * 520; tone(f, f * 1.7, 0.09, 'triangle', 0.07, 0.05); tone(f * 1.5, f * 2.1, 0.1, 'triangle', 0.05, 0.15); },
-      roll: () => { noise(0.45, 400, 2400, 0.18, 0, 0.8); tone(220, 440, 0.4, 'triangle', 0.08); },
-      puff: () => { noise(0.35, 1800, 300, 0.25, 0, 0.6); tone(160, 70, 0.3, 'sine', 0.3); },
-      fish: () => { [0, 1, 2, 3, 4].forEach(k => tone(660 * Math.pow(1.19, k), 900 * Math.pow(1.19, k), 0.12, 'sine', 0.12, k * 0.06)); },
-      make: () => { tone(880, 1760, 0.18, 'triangle', 0.14); tone(1320, 2000, 0.2, 'sine', 0.08, 0.05); },
-      crack: () => { noise(0.12, 3000, 1500, 0.15, 0, 2); },
-      land: () => { tone(200, 140, 0.05, 'sine', 0.05); },
-      win: () => { [0, 2, 4, 5, 7, 9].forEach((k, i) => tone(PENT[k], PENT[k] * 1.01, 0.25, 'triangle', 0.16, i * 0.09)); },
-      lose: () => { [5, 3, 1].forEach((k, i) => tone(PENT[k], PENT[k] * 0.97, 0.3, 'triangle', 0.14, i * 0.16)); },
-      step: () => { noise(0.06, 500, 300, 0.08, 0, 2); },
-      door: () => { tone(120, 90, 0.6, 'sawtooth', 0.04); noise(0.8, 900, 300, 0.12, 0.1, 0.5); },
-      cold: () => { noise(1.2, 3000, 800, 0.12, 0, 0.4); },
-      tok: () => { tone(620, 380, 0.06, 'triangle', 0.16); noise(0.04, 1500, 900, 0.12, 0, 2); },
-      ding: () => { tone(1568, 1560, 0.9, 'sine', 0.22); tone(3136, 3130, 0.5, 'sine', 0.06); },
-      shing: () => { noise(0.25, 6000, 9000, 0.12, 0, 3); },
-      // a soft snore: a rumble going in, then a whistle going out
-      snore: (k = 1) => { for (let j = 0; j < 9; j++) noise(0.09, 190 + j * 9, 130, (0.1 + j * 0.012) * k, j * 0.1, 2.2); noise(1.1, 700, 1500, 0.045 * k, 1.35, 3); tone(1150, 820, 0.9, 'sine', 0.012 * k, 1.45); },
-      mumble: () => { [0, 0.16, 0.3, 0.52].forEach((d, j) => { tone(150 - j * 9, 120 - j * 6, 0.13, 'sawtooth', 0.035, d); noise(0.1, 420, 260, 0.06, d, 2.5); }); },
-      // the sleepy hand: a ticklish giggle, a sleeve sliding along the board, a big soft flop
-      tickle: (k = 1) => { [0, 0.09, 0.19, 0.28, 0.4].slice(0, 2 + k).forEach((d, j) => { tone(250 + (j % 2) * 55, 205, 0.08, 'triangle', 0.13, d); noise(0.06, 900, 500, 0.035, d, 2); }); },
-      slide: () => { noise(0.34, 600, 1500, 0.09, 0, 0.7); },
-      flop: () => { tone(120, 58, 0.26, 'sine', 0.3); noise(0.16, 420, 150, 0.2, 0, 0.7); },
-      melt: () => { noise(0.5, 2400, 5200, 0.06, 0, 0.7); [0, 0.07, 0.15].forEach((d, j) => tone(620 + j * 190, 900 + j * 220, 0.09, 'sine', 0.07, d)); },
-      hush: () => { noise(0.5, 5200, 3400, 0.05, 0, 0.8); },
-      splash: () => { noise(0.25, 900, 2600, 0.1, 0, 1.2); },
-      thump: (k = 1) => { tone(130, 46, 0.22, 'sine', 0.3 * k); noise(0.08, 700, 200, 0.14 * k, 0, 0.8); },
-      patter: () => { [0, 0.07, 0.14].forEach((d, j) => tone(950 + j * 130, 700, 0.04, 'triangle', 0.05, d)); },
-      snort: () => { noise(0.25, 300, 120, 0.3, 0, 2); tone(140, 90, 0.2, 'sawtooth', 0.08); },
-      eep: () => { tone(1300, 1900, 0.08, 'sine', 0.08); },
-    };
-  })();
+  // ---------- sound (made in code, see src/sfx.js) ----------
+  const Sfx = makeSfx(() => save.sfx);
   window.Sfx = Sfx;
   // each veg has its own voice; the shared one covers the soy fish
   const say = (t, what) => { if (!Cast.say(t, what, Sfx, clock)) Sfx[what](); };
 
   // ---------- music slots ----------
-  // Drop Cadence's tracks in here (an MP3 path next to this page, or pick files in Sound & music).
+  // Drop Cadence's tracks into music/ and run build.mjs, which lists what is there. Or pick files in Sound & music.
+  // Each chapter has its own tune (ch1-early-morning.mp3 and so on). Until a tune has arrived, its place plays the one after the colon.
+  const CHAPTER_FILES = { ch1: 'ch1-early-morning', ch2: 'ch2-mid-morning', ch3: 'ch3-lunch-lull', ch4: 'ch4-tea-time', ch5: 'ch5-closing-up', ch6: 'ch6-midnight', garden: 'garden' };
+  const HERE = ["board.mp3","chef.mp3","combo.mp3","lose.mp3","menu.mp3","sleep.mp3","win.mp3"], STAND_IN = { garden: 'sleep' };
+  const chapterTune = () => 'ch' + (1 + Math.floor(levelIdx / Math.ceil(LEVELS.length / CHAPTERS.length)));
   const MUSIC_FILES = { menu: 'music/menu.mp3', board: 'music/board.mp3', chef: 'music/chef.mp3', sleep: 'music/sleep.mp3' };
   const STINGERS = { win: 'music/win.mp3', lose: 'music/lose.mp3', combo: 'music/combo.mp3' };
   const MUSIC_NAMES = { menu: 'Menu', board: 'Board', chef: 'Chef scene', sleep: 'Sleeping chef' };
   const Music = (() => {
     const src = { ...MUSIC_FILES }, picked = {};
+    Object.entries(CHAPTER_FILES).forEach(([k, f]) => { if (HERE.includes(f + '.mp3')) src[k] = `music/${f}.mp3`; });
+    // a track of your own for the board plays in every chapter; a missing or broken one gives way to its stand-in
+    const tune = k => (MUSIC_FILES[k] || (src[k] && !(els[k] && els[k].dataset.bad) && !(k !== 'garden' && picked.board)) ? k : STAND_IN[k] || 'board');
     const els = {}; let cur = null, want = null, touched = false, kitchenIn = false;
     function el(scene) {
       if (els[scene]) return els[scene];
       const a = new Audio(); a.loop = true; a.preload = 'none'; a.volume = 0; a.src = src[scene];
-      a.addEventListener('error', () => { a.dataset.bad = '1'; });
+      a.addEventListener('error', () => { a.dataset.bad = '1'; a.pause(); if (cur === scene && tune(want) !== scene) { cur = null; play(want); } });
       return (els[scene] = a);
     }
     function fade(a, to, ms) {
@@ -4045,6 +4346,7 @@ if (typeof module !== 'undefined') module.exports = Beds;
       want = scene;
       if (!touched && !kitchenIn) return; // until the first tap it can't be heard anyway, so let the kitchen download first
       if (!save.mus) { if (cur) fade(els[cur], 0, 300); cur = null; return; }
+      scene = tune(scene);
       if (cur === scene) return;
       if (cur && els[cur]) fade(els[cur], 0, 800);
       cur = scene;
@@ -4057,7 +4359,7 @@ if (typeof module !== 'undefined') module.exports = Beds;
     function setFile(scene, file) {
       const url = URL.createObjectURL(file); picked[scene] = file.name; src[scene] = url;
       if (els[scene]) { els[scene].pause(); delete els[scene]; }
-      if (cur === scene) { cur = null; play(scene); }
+      if (cur === scene || (want && tune(want) === scene)) { if (cur && cur !== scene && els[cur]) fade(els[cur], 0, 300); cur = null; play(want); }
     }
     // one-off stingers: level cleared, out of moves, big combo
     const stingEls = {}; let lastSting = 0;
@@ -4336,7 +4638,7 @@ if (typeof module !== 'undefined') module.exports = Beds;
     if (lv.scene && !board && kitchen()) await runScene(lv.scene);
     if (run !== levelRun) return;
     mode = 'play'; goLive();
-    Music.play('board');
+    Music.play(chapterTune());
     if (!board && game.hand && !save.handTip && !watching) { await handTip(); save.handTip = true; persist(); } // the first time they meet his hand
     if (run !== levelRun) return;
     if (!board) await goalCard();
@@ -4548,7 +4850,7 @@ if (typeof module !== 'undefined') module.exports = Beds;
     // the special being made glows first
     ph.made.forEach(m => {
       const sp = sprites.get(m.id); if (!sp) return;
-      later(0.1, () => { sp.s = m.s; if (m.s === SP.FISH) sp.t = -1; sp.pop = 1; sp.flash = 1; Sfx.make(); met.push(m); if (m.s === SP.FISH || ph.chain >= 2) Music.sting('combo'); const [x, y] = cellPx(sp.x, sp.y); burst(x, y, 'spark', 14); });
+      later(0.1, () => { sp.s = m.s; if (m.s === SP.FISH) sp.t = -1; sp.pop = 1; sp.flash = 1; Sfx.make({ s: m.s, pan: panOf(sp.x) }); met.push(m); if (m.s === SP.FISH || ph.chain >= 2) Music.sting('combo'); const [x, y] = cellPx(sp.x, sp.y); burst(x, y, 'spark', 14); });
     });
     ph.converts.forEach(c => { later(c.delay, () => { const sp = sprites.get(c.id); if (sp) { sp.s = c.s; sp.flash = 1; sp.pop = 0.6; } }); });
     ph.effects.forEach(e => {
@@ -4561,7 +4863,7 @@ if (typeof module !== 'undefined') module.exports = Beds;
       later(c.delay, () => {
         const x = c.i % game.W, y = (c.i / game.W) | 0;
         if (c.frostBefore > c.frostAfter) {
-          visFrost[c.i] = c.frostAfter; const [px, py] = cellPx(x, y); burst(px, py, 'ice', 10); Sfx.crack();
+          visFrost[c.i] = c.frostAfter; const [px, py] = cellPx(x, y); burst(px, py, 'ice', 10); Sfx.crack({ pan: panOf(x), last: !c.frostAfter });
           if (c.frostAfter > 0) crackIt(px, py, ph.chain >= 2); // the count waits for the second crack, so say that the first one worked
         }
         if (c.id < 0) return;
@@ -4579,11 +4881,12 @@ if (typeof module !== 'undefined') module.exports = Beds;
       let sx = 0, sy = 0; freed.forEach(c => { sx += c.i % game.W; sy += (c.i / game.W) | 0; }); sx /= freed.length; sy /= freed.length;
       const [px, py] = cellPx(sx, sy);
       effects.push({ kind: 'ring', px, py, r: 1.2 + freed.length * 0.16 + ph.chain * 0.3, t0: clock });
-      Sfx.thump(Math.min(1, 0.3 + freed.length * 0.06 + ph.chain * 0.12));
+      Sfx.match({ n: freed.length, chain: ph.chain, pan: panOf(sx) });
       if (!reduced) shake = Math.max(shake, Math.min(0.5, 0.05 * ph.chain + 0.012 * freed.length));
       // everyone nearby is bumped outwards
       sprites.forEach(q => { const dx = q.x - sx, dy = q.y - sy, d = Math.hypot(dx, dy) || 1; if (d < 3.4) { const k = (3.4 - d) * (1.1 + ph.chain * 0.35); q.vox += (dx / d) * k; q.voy += (dy / d) * k; } });
       if (ph.chain >= 2) popups = popups.filter(p => !p.cheer);
+      if (ph.chain >= 2) Sfx.cheer(ph.chain);
       if (ph.chain >= 2) popups.push({ x: bx0 + bw / 2, y: by0 + bh * 0.3, text: CHEERS[Math.min(CHEERS.length - 1, ph.chain - 2)], life: 0, cheer: true, big: true }); // one cheer at a time
     });
     later(0.05, () => {
@@ -4610,6 +4913,7 @@ if (typeof module !== 'undefined') module.exports = Beds;
   let scoreTween = null;
   const CHEERS = ['Nice!', 'Lovely!', 'Go, go, go!', 'Great escape!'];
   const buzz = ms => { try { if (save.sfx && !demo && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+  const panOf = x => clamp(((x + 0.5) / game.W - 0.5) * 1.1, -0.55, 0.55); // sounds come from their side of the board, gently
   function escape(sp, chain, k) {
     const [px, py] = cellPx(sp.x, sp.y);
     const target = sp.t >= 0 ? goalTarget(sp.t) : null;
@@ -4619,19 +4923,21 @@ if (typeof module !== 'undefined') module.exports = Beds;
     escapers.push({ t: sp.t, s: sp.s, x: px, y: py, x0: px, y0: py, life: 0, seed: sp.seed, target, side, own: reduced ? null : Cast.escape(sp.t), move: moveN, done: false, trail: 0, pace: 0.9 + Math.random() * 0.2 });
     burst(px, py, 'spark', 5); burst(px, py, 'drop', 5, TYPE_COL[sp.t] || '#8a5a34');
     if (Math.random() < 0.35) particles.push({ kind: 'heart', x: px, y: py - cs * 0.3, vx: (Math.random() - 0.5) * cs, vy: -cs * 1.6, life: 0, max: 0.9, rot: 0, vr: 0, size: cs * 0.16 });
-    Sfx.pop(chain, k); if (k % 4 === 0) say(sp.t, 'yay');
+    const pan = panOf(sp.x);
+    Sfx.pop(chain, k, { pan, t: sp.t }); if (k % 4 === 0) say(sp.t, 'yay');
+    if (target) Sfx.flyUp(sp.t, { pan, k }); else Sfx.runOff(sp.t, { pan, side, k, plain: reduced || sp.t < 0 });
   }
   function startEffect(e) {
     const [x, y] = [e.i % game.W, (e.i / game.W) | 0];
     const [px, py] = cellPx(x, y);
-    if (e.kind === 'row' || e.kind === 'col') { effects.push({ kind: e.kind, x, y, t0: clock }); Sfx.roll(); if (!reduced) shake = Math.max(shake, 0.25); }
-    else if (e.kind === 'cross') { effects.push({ kind: 'row', x, y, t0: clock }, { kind: 'col', x, y, t0: clock }); Sfx.roll(); if (!reduced) shake = 0.4; }
-    else if (e.kind === 'bigcross') { [-1, 0, 1].forEach(d => effects.push({ kind: 'row', x, y: y + d, t0: clock }, { kind: 'col', x: x + d, y, t0: clock })); Sfx.roll(); Sfx.puff(); if (!reduced) shake = 0.6; }
-    else if (e.kind === 'puff') { effects.push({ kind: 'puff', px, py, r: e.r || 1, t0: clock }); burst(px, py, 'wasabi', 22 * (e.r || 1)); Sfx.puff(); if (!reduced) shake = Math.max(shake, 0.35 * (e.r || 1)); }
+    if (e.kind === 'row' || e.kind === 'col') { effects.push({ kind: e.kind, x, y, t0: clock }); Sfx.roll({ pan: panOf(x), col: e.kind === 'col' }); if (!reduced) shake = Math.max(shake, 0.25); }
+    else if (e.kind === 'cross') { effects.push({ kind: 'row', x, y, t0: clock }, { kind: 'col', x, y, t0: clock }); Sfx.roll({ pan: panOf(x), col: e.kind === 'col' }); if (!reduced) shake = 0.4; }
+    else if (e.kind === 'bigcross') { [-1, 0, 1].forEach(d => effects.push({ kind: 'row', x, y: y + d, t0: clock }, { kind: 'col', x: x + d, y, t0: clock })); Sfx.roll({ pan: panOf(x), col: e.kind === 'col' }); Sfx.puff({ pan: panOf(x), r: e.r || 1 }); if (!reduced) shake = 0.6; }
+    else if (e.kind === 'puff') { effects.push({ kind: 'puff', px, py, r: e.r || 1, t0: clock }); burst(px, py, 'wasabi', 22 * (e.r || 1)); Sfx.puff({ pan: panOf(x), r: e.r || 1 }); if (!reduced) shake = Math.max(shake, 0.35 * (e.r || 1)); }
     else if (e.kind === 'fish' || e.kind === 'fishall') {
       const tg = (e.targets || []).map(i => cellPx(i % game.W, (i / game.W) | 0));
       if (e.kind === 'fishall') { for (let i = 0; i < game.c.length; i++) if (game.active[i]) tg.push(cellPx(i % game.W, (i / game.W) | 0)); }
-      effects.push({ kind: 'fish', px, py, tg, t0: clock }); Sfx.fish(); burst(px, py, 'spark', 20);
+      effects.push({ kind: 'fish', px, py, tg, t0: clock }); Sfx.fish({ pan: panOf(x) }); burst(px, py, 'spark', 20);
     }
   }
   function animFall(ph) {
@@ -4642,11 +4948,12 @@ if (typeof module !== 'undefined') module.exports = Beds;
       sp.ty = s.ty; sp.falling = true; sp.vy = 0;
       colCount[s.x] = (colCount[s.x] || 0) + 1;
     });
+    const n = ph.moves.length + ph.spawns.length;
     return new Promise(res => {
       const t0 = clock;
       const check = () => { let moving = false; sprites.forEach(s => { if (s.falling) moving = true; }); if (!moving || clock - t0 > 3) res(); else later(0.03, check); };
       later(0.05, check);
-    }).then(() => wait(0.04));
+    }).then(() => { Sfx.settle(n); return wait(0.04); });
   }
   // He has been tickled: a giggle, then the hand lifts and flops one step away from the match.
   const giggle = (k = 1) => { if (!paw) return; paw.wig = Math.max(paw.wig, k); };
@@ -4749,7 +5056,7 @@ if (typeof module !== 'undefined') module.exports = Beds;
     if (!window.Garden || mode !== 'title') return;
     await kitchenLoaded(12000);
     if (mode !== 'title') return;
-    titleLive = false; mode = 'garden'; Music.play('sleep'); setTimeout(hideScreens, 340);
+    titleLive = false; mode = 'garden'; Music.play('garden'); setTimeout(hideScreens, 340);
     await Garden.visit(Beds.list(save, LEVELS)); toTitle();
   }
   async function loseFlow() {
@@ -5240,7 +5547,7 @@ if (typeof module !== 'undefined') module.exports = Beds;
       x += e.side * cs * 3.4 * tt; y += -cs * 7 * tt + 0.5 * cs * 24 * tt * tt; rot = tt * 7; a = clamp(1.5 - tt * 1.5, 0, 1); if (a <= 0) return true;
     }
     if (gone && !e.done) {
-      e.done = true; goalShown[e.t] = (goalShown[e.t] || 0) + 1; pendingGoal[e.t]--; updateHud();
+      e.done = true; goalShown[e.t] = (goalShown[e.t] || 0) + 1; pendingGoal[e.t]--; updateHud(); Sfx.counted(e.t, { pan: clamp(e.target.x / W * 2 - 1, -0.55, 0.55) });
       burst(e.target.x, e.target.y, 'spark', 4);
       e.target.el.classList.add('bump'); setTimeout(() => e.target.el.classList.remove('bump'), 140);
       return true;
