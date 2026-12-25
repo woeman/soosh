@@ -11,7 +11,7 @@
 
   // ---------- save ----------
   const SAVE_KEY = 'soosh-v1';
-  let save = { stars: [], sfx: true, mus: true, live: true, last: 0 };
+  let save = { stars: [], beds: [], sfx: true, mus: true, live: true, last: 0 };
   const readSave = () => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && typeof s === 'object' ? s : {}; } catch (e) { return {}; } };
   const goodStars = a => (Array.isArray(a) ? Array.from(a, v => clamp(Math.floor(+v) || 0, 0, 3)) : []);
   const idsOf = s => (Array.isArray(s.ids) ? s.ids : [...Array(12)].map((_, i) => 'original-' + (i + 1))); // saves from before ids existed belong to the first 12 levels
@@ -25,6 +25,7 @@
     }
     save.ids = ids; save.last = clamp(Math.floor(+save.last) || 0, 0, LEVELS.length - 1);
   })();
+  Beds.mend(save, LEVELS, TYPES.length);
   // stars won in another tab are kept, as long as that tab has the same levels
   const persist = () => { const now = readSave(); if (idsOf(now).join() === save.ids.join()) goodStars(now.stars).forEach((n, i) => { save.stars[i] = Math.max(save.stars[i] || 0, n); }); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 
@@ -84,6 +85,7 @@
       step: () => { noise(0.06, 500, 300, 0.08, 0, 2); },
       door: () => { tone(120, 90, 0.6, 'sawtooth', 0.04); noise(0.8, 900, 300, 0.12, 0.1, 0.5); },
       cold: () => { noise(1.2, 3000, 800, 0.12, 0, 0.4); },
+      tok: () => { tone(620, 380, 0.06, 'triangle', 0.16); noise(0.04, 1500, 900, 0.12, 0, 2); },
       ding: () => { tone(1568, 1560, 0.9, 'sine', 0.22); tone(3136, 3130, 0.5, 'sine', 0.06); },
       shing: () => { noise(0.25, 6000, 9000, 0.12, 0, 3); },
       // a soft snore: a rumble going in, then a whistle going out
@@ -402,7 +404,7 @@
   function leaveBoard() {
     if (!busy || ending || demo || watching || !game) return;
     while (game.next());
-    if (game.won()) { save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, game.stars()); persist(); dropBoard(); } else if (game.movesLeft > 0) keepBoard(); else dropBoard();
+    if (game.won()) { save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, game.stars()); Beds.free(save, levelIdx, LEVELS[levelIdx], game.collected); persist(); dropBoard(); } else if (game.movesLeft > 0) keepBoard(); else dropBoard();
   }
   async function enterLevel(i, board) {
     leaveBoard(); hideScreens();
@@ -778,7 +780,8 @@
     busy = ending = true;
     const leftAtWin = game.movesLeft, stars = game.stars();
     dropBoard(); coach();
-    save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, stars); persist();
+    const had = save.stars[levelIdx] || 0; save.stars[levelIdx] = Math.max(had, stars);
+    const bed = Beds.free(save, levelIdx, LEVELS[levelIdx], game.collected); persist();
     for (let k = 0; k < 12 && escapers.some(e => e.target && !e.done); k++) await wait(0.1); // the last one reaches the counter first
     Sfx.win(); Music.sting('win');
     if (!watching) $('#skip').hidden = false; // hurries the finale along
@@ -799,12 +802,14 @@
     await wait(0.4);
     hurry = false; $('#skip').hidden = true;
     const lv = LEVELS[levelIdx];
+    if (stars > had || watching) setTimeout(() => window.Garden && Garden.prepare(Beds.list(save, LEVELS)), 700);
     const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '10px';
     const next = Game.starMarks(lv).find(n => n > leftAtWin), best = save.stars[levelIdx] > stars ? ` · your best is ${'★'.repeat(save.stars[levelIdx])}` : '';
     const why = `${leftAtWin} move${leftAtWin === 1 ? '' : 's'} left over${next ? `, ${next} earns ${'★'.repeat(stars + 1)}` : ''}${best}`;
     wrap.innerHTML = `<p class="cardTitle">Escaped!</p><div class="stars">${[1, 2, 3].map(k => `<i class="${k <= stars ? 'on' : ''}"></i>`).join('')}</div>${watching ? '' : `<p class="say">${why}</p>`}<p class="note">${game.score.toLocaleString()} points</p>`;
     const last = levelIdx === LEVELS.length - 1;
     const v = await card(wrap, [{ label: last ? 'Finish' : 'Next', v: 'next' }, { label: 'Replay', v: 'again', cls: 'small' }, { label: 'Menu', v: 'menu', cls: 'small' }], { auto: watching ? 2400 : 0 });
+    await toGarden(g => (stars > had ? g.arrive(Beds.list(save, LEVELS), bed, had, watching) : watching && levelIdx % 2 ? g.show(Beds.list(save, LEVELS)) : null));
     busy = false;
     if (v === 'again') return enterLevel(levelIdx);
     if (v === 'menu') return toTitle();
@@ -812,6 +817,19 @@
     if ((lv.end || last) && watching) return enterLevel(0); // round again
     if (lv.end || last) return toTitle(true);
     return enterLevel(levelIdx + 1);
+  }
+  // go() opens the garden and is done when it closes
+  async function toGarden(go) {
+    if (!window.Garden) return;
+    const shown = go(window.Garden); if (!shown) return;
+    mode = 'garden'; showPill(); $('#hud').classList.add('hide'); $('#score').classList.add('hide'); $('#skip').hidden = watching; await shown; $('#skip').hidden = true;
+  }
+  async function visitGarden() {
+    if (!window.Garden || mode !== 'title') return;
+    await kitchenLoaded(12000);
+    if (mode !== 'title') return;
+    titleLive = false; mode = 'garden'; Music.play('sleep'); setTimeout(hideScreens, 340);
+    await Garden.visit(Beds.list(save, LEVELS)); toTitle();
   }
   async function loseFlow() {
     busy = ending = true;
@@ -864,9 +882,9 @@
     if (window.Scenes && window.Scenes.active) $('#skip').hidden = on;
     if (on) { pillRoom = 50; coach(); if (game && !demo) refit(); botTurn(); } // turning it off leaves the board where it is, under their finger
   }
-  $('#skip').addEventListener('click', () => { $('#skip').hidden = true; if (ending) hurry = true; else if (window.Scenes) window.Scenes.skip(); });
+  $('#skip').addEventListener('click', () => { $('#skip').hidden = true; if (mode === 'garden') Garden.skip(); else if (ending) hurry = true; else if (window.Scenes) window.Scenes.skip(); });
   $('#watchPill').addEventListener('click', () => { Sfx.wake(); setWatching(!watching); });
-  $('#three').addEventListener('pointerdown', () => { if (watching && mode === 'scene') setWatching(false); });
+  $('#three').addEventListener('pointerdown', () => { if (watching && (mode === 'scene' || mode === 'garden')) setWatching(false); });
 
   // ---------- input ----------
   let down = null; // the finger (or mouse) holding a piece
@@ -1000,6 +1018,7 @@
   $('#playBtn').onclick = () => { Sfx.wake(); demo = false; setWatching(false); const kept = keptBoard(); if (kept) enterLevel(kept.i, kept.g); else enterLevel(firstUnfinished()); };
   $('#watchBtn').onclick = () => { Sfx.wake(); demo = false; watching = true; $('#watchPill').hidden = false; enterLevel(save.last || 0); };
   $('#levelsBtn').onclick = () => { Sfx.wake(); openLevels(); };
+  $('#gardenBtn').onclick = () => { Sfx.wake(); visitGarden(); };
   $('#setBtn').onclick = () => { Sfx.wake(); openSettings(); };
   document.querySelectorAll('[data-back]').forEach(b => (b.onclick = () => (game && mode === 'pause' ? showScreen('pause') : toTitle())));
   function firstUnfinished() { for (let i = 0; i < LEVELS.length; i++) if (!save.stars[i]) return i; return save.last || 0; }
@@ -1051,6 +1070,7 @@
     startLevel((Math.random() * 6) | 0);
     showHud(false); layout();
     mode = 'play';
+    $('#gardenBtn').hidden = !save.beds.length;
     showScreen('title');
     mode = 'title';
     Music.play('menu');
@@ -1087,7 +1107,7 @@
     if (demo && !titleLive) demoTick();
     if (mode === 'play' && !busy && !watching && game && game.settled() && clock - lastAct > 8 && !hintCells) showHint();
     if (scoreTween) { const k = clamp((clock - scoreTween.t0) / 0.5, 0, 1); shownScore = Math.round(scoreTween.from + (scoreTween.to - scoreTween.from) * ease(k)); $('#scoreN').textContent = shownScore.toLocaleString(); if (k >= 1) scoreTween = null; }
-    if (window.Scenes && window.Scenes.active) { requestAnimationFrame(frame); return; }
+    if ((window.Scenes && window.Scenes.active) || mode === 'garden') { requestAnimationFrame(frame); return; }
     if (titleLive) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawParticles(dt); requestAnimationFrame(frame); return; }
     draw(dt);
     requestAnimationFrame(frame);

@@ -58,7 +58,7 @@ h2 { margin: 0; font-size: 28px; font-weight: 700; }
 .big:active, .small:active, .round:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(20, 25, 60, .35); }
 .row { display: flex; gap: 10px; }
 .small { flex: 1; min-height: 46px; border-radius: 16px; background: #fff; box-shadow: var(--shadow); font-weight: 600; font-size: 16px; padding: 0 12px; }
-.titleCard .small { background: rgba(255, 246, 230, .95); }
+.titleCard .small { background: rgba(255, 246, 230, .95); padding: 0 6px; }
 .keys { margin: 0; color: rgba(255, 246, 230, .7); font-size: 13px; }
 .note { margin: 0; font-size: 14px; opacity: .75; }
 #levelGrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px 10px; max-height: min(100vh - 210px, 560px); overflow-y: auto; overscroll-behavior: contain; padding: 8px 8px 10px; margin: 0 -8px; }
@@ -124,6 +124,11 @@ html, body { background: #1a1012; }
 .flat #hud { left: var(--bx); right: auto; width: var(--bw); max-width: none; margin: 0; transform: translateX(-50%); padding-left: 0; padding-right: 0; }
 .flat #score, .flat #watchPill { left: var(--bx); }
 #score { text-shadow: 0 1px 4px rgba(0,0,0,.8); }
+/* the back garden */
+#gardenFlat { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; touch-action: none; }
+#gardenBack { position: absolute; left: 12px; top: calc(env(safe-area-inset-top) + 10px); z-index: 9; }
+#veil { position: absolute; inset: 0; z-index: 12; background: #0b1226; opacity: 0; pointer-events: none; transition: opacity .32s ease; }
+#veil.on { opacity: 1; pointer-events: auto; }
 #loading { position: absolute; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(26, 16, 18, .55); }
 #loading i { width: 16px; height: 16px; border-radius: 50%; background: #ffd27a; animation: hop .8s ease-in-out infinite; }
 #loading i:nth-child(2) { animation-delay: .12s; background: #ff8a6a; }

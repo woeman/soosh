@@ -8,6 +8,14 @@ There is no timer. Each level has a goal and a number of moves, and running out 
 
 While you play, the chef sleeps at his counter behind the board. He breathes and snores, and a noisy run of matches makes him stir or sit up for a look round, so everyone on the board freezes until he drops off again. That is only for show: it never costs a move.
 
+## The back garden
+
+Freed veg don't just vanish. They slip out of the back door into the chef's snowy garden, and each level you clear gives one of them a bed there. The bed melts its own circle of spring in the snow. Two stars bring a small friend along, three stars hang a lantern, and every few levels something bigger turns up: a water spout, a string of lights, a scarecrow dressed as the chef, a teapot house. The garden goes on down the hill for as many levels as there are.
+
+**Garden** on the title screen opens it at any time. One of the veg is hiding somewhere silly. Tap a veg to say hello, or tap the door to knock: everyone ducks and the chef comes out to look. Nothing there needs tending and nothing is ever lost.
+
+![The back garden](docs/garden-computer.jpg)
+
 See `BRIEF.md` for the full design brief and open questions.
 
 ![Soosh title screen](docs/title.jpg)
@@ -16,10 +24,10 @@ See `BRIEF.md` for the full design brief and open questions.
 
 Serve this folder and open it in a browser (phone or computer), for example `python3 -m http.server 8000`, then http://localhost:8000. The 3D kitchen loads its models from `models/` and three.js from `vendor/`, which browsers block when the page is opened straight from disk. If the kitchen can't start, the game skips it and still plays.
 
-On an older phone, turn off **Chef moves while you play** in Sound & music. The game also lowers the kitchen's picture quality by itself when frames get slow.
+On an older phone, turn off **Chef moves while you play** in **Sound**. The game also lowers the kitchen's picture quality by itself when frames get slow.
 
 - **Swap:** drag a piece onto a neighbour, or tap one then tap a neighbour.
-- **Keys:** arrows or I J K L move the yellow cursor, Space picks a piece, then a direction swaps. In a 3D scene, I J K L turn the camera and Space skips. W toggles watch mode, H shows a hint, Esc pauses.
+- **Keys:** arrows or I J K L move the yellow cursor, Space picks a piece, then a direction swaps. In a 3D scene, I J K L turn the camera and Space skips. W toggles watch mode, H shows a hint, Esc pauses. In the garden, I J K L look around, Space knocks and Esc leaves.
 - **Watch it play:** the game plays itself. Tap anywhere to take over. You can also hand a level over from the pause menu.
 - **Help:** the first level shows the move, **How to play** in the pause menu explains the specials, and if you pause to think a hand shows a move that helps.
 - **Stars:** the more moves left over, the more stars. The three stars under the move counter show how many are still in reach.
@@ -62,7 +70,7 @@ In a level, `hand: { x, reach }` sets the left column of his hand (it's two wide
 | Chef scene (cool room) | `music/chef.mp3` |
 | Sleeping chef | `music/sleep.mp3` |
 
-Stingers: `music/win.mp3`, `music/lose.mp3`, `music/combo.mp3`. The names are set in `MUSIC_FILES` near the top of `src/game.js`. In the game, Sound & music also lets you pick a file for each slot to try one out.
+Stingers: `music/win.mp3`, `music/lose.mp3`, `music/combo.mp3`. The names are set in `MUSIC_FILES` near the top of `src/game.js`. In the game, **Sound** also lets you pick a file for each slot to try one out.
 
 ## Folder layout
 
@@ -78,11 +86,14 @@ src/cast/         who the veg are: one file each for their faces, habits, reacti
 src/game.js       play, animation, sound effects, music slots, watch mode, keys
 src/kitchen.js    the 3D chef and kitchen: models, lights, steam, snow, poses
 src/scenes.js     the chef scenes, and the live kitchen behind the board
+src/beds.js       who lives in the garden: one bed per cleared level, kept in the save
+src/garden.js     the back garden: the 3D place, arrivals, visits, and a painted version for when 3D can't start
 models/           chef, kitchen props and textures
 vendor/           three.js 0.170 and its loaders (MIT licence)
 music/            tracks from Cadence
 manifest.webmanifest, icons/   what a phone needs to install the game
 tests/bot.mjs     plays every level, and the sleepy hand examples, with the bot and checks the rules hold
+tests/beds.mjs    checks garden beds, old saves and long level lists
 tests/levels.mjs  checks the levels are well formed, winnable and fair
 levels/           the level factory: candidates, pretend players, judges' scores (see levels/README.md)
 tests/play.mjs    opens the page (give it the address) in a headless browser and takes screenshots

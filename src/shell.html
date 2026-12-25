@@ -28,6 +28,8 @@
 <div id="app">
   <canvas id="cv" aria-label="Game board"></canvas>
   <canvas id="three" aria-hidden="true"></canvas>
+  <canvas id="gardenFlat" hidden aria-label="The back garden"></canvas>
+  <button class="round" id="gardenBack" hidden aria-label="Leave the garden"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
 
   <div id="hud" hidden>
     <button class="round" id="menuBtn" aria-label="Pause">
@@ -42,6 +44,8 @@
   <p id="coach" role="status" hidden></p>
   <button id="skip" hidden aria-label="Skip scene">Skip <svg viewBox="0 0 24 24"><path d="M6 6l7 6-7 6M13 6l7 6-7 6"/></svg></button>
 
+  <div id="veil" aria-hidden="true"></div>
+
   <!-- title -->
   <section class="screen" id="title">
     <div class="titleTop">
@@ -53,7 +57,8 @@
       <button class="big" id="watchBtn"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg> Watch it play</button>
       <div class="row">
         <button class="small" id="levelsBtn">Levels</button>
-        <button class="small" id="setBtn">Sound &amp; music</button>
+        <button class="small" id="gardenBtn" hidden>Garden</button>
+        <button class="small" id="setBtn">Sound</button>
       </div>
       <a class="after-hours-entry" href="after-hours/index.html">Soosh: After Hours</a>
       <p class="keys">Keys: arrows or I J K L · Space</p>
@@ -115,11 +120,17 @@
 /*@@CAST@@*/
 </script>
 <script>
+/*@@BEDS@@*/
+</script>
+<script>
 /*@@GAME@@*/
 </script>
 <script type="module" onerror="dispatchEvent(new Event('kitchenfailed'))">
 /*@@KITCHEN@@*/
 /*@@SCENES@@*/
+</script>
+<script type="module">
+/*@@GARDEN@@*/
 </script>
 </body>
 </html>
