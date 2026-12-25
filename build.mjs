@@ -1,8 +1,11 @@
 // Puts the source files together into one page: index.html. No minifying.
-import { readFileSync, writeFileSync, existsSync } from 'fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'fs';
 const r = f => (existsSync(f) ? readFileSync(f, 'utf8') : '');
 let html = r('src/shell.html');
 const parts = { STYLE: 'src/style.css', LOGIC: 'src/logic.js', ART: 'src/art.js', GAME: 'src/game.js', KITCHEN: 'src/kitchen.js', SCENES: 'src/scenes.js' };
+// the characters: cast.js first, then one file per veg
+const cast = ['cast.js', ...readdirSync('src/cast').filter(f => /^\d.*\.js$/.test(f)).sort()].map(f => r('src/cast/' + f)).join('\n');
+html = html.replace('/*@@CAST@@*/', () => cast);
 for (const [k, f] of Object.entries(parts)) html = html.replace(`/*@@${k}@@*/`, () => r(f));
 writeFileSync('index.html', html);
 console.log('index.html', (html.length / 1024).toFixed(0) + ' KB');
