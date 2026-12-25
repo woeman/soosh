@@ -5,7 +5,7 @@ const LifeKit = (() => {
   const TAU = Math.PI * 2, INK = '#2b120b', EX = 0.25, EY = -0.04;
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   let who = 0; // whose face is being drawn: sets the colour of the eyelids and lips
-  const SKIN = [['#5c9440', '#2a541c'], ['#f6923a', '#b04a0c'], ['#e4e392', '#a09a3c'], ['#ee6681', '#9c1a3c'], ['#ecd9ba', '#a07c52'], ['#fbd646', '#b98208'], ['#84467f', '#3c123a']];
+  const SKIN = [['#4a7a2c', '#234816'], ['#ec7f28', '#a3430a'], ['#d6d680', '#8f8a34'], ['#dd4c69', '#8e1735'], ['#cfa97c', '#80552e'], ['#f0c028', '#a87404'], ['#84467f', '#3c123a']];
   const both = (o, fn) => { if (!o.side || o.side < 0) fn(-1); if (!o.side || o.side > 0) fn(1); };
 
   // ---------- pictures kept by size ----------
@@ -48,7 +48,7 @@ const LifeKit = (() => {
     c.save(); c.translate(x, y); pic(c, 'white', 0, 0, w * 1.16, h * 1.16, white);
     let gx = clamp(o.lx || 0, -1, 1) * (w * 0.93 - i), gy = clamp(o.ly || 0, -1, 1) * (h * 0.93 - i); const far = Math.hypot(gx / Math.max(0.01, w * 0.93 - i), gy / Math.max(0.01, h * 0.93 - i)); if (far > 1) { gx /= far; gy /= far; }
     pic(c, o.star ? 'star' : 'iris', gx, gy, i, i, iris(o.star));
-    if (o.water) { c.fillStyle = 'rgba(190,228,255,0.75)'; c.beginPath(); c.ellipse(0, 0, w * 0.9, h * 0.92, 0, 0.13 * Math.PI, 0.87 * Math.PI); c.quadraticCurveTo(0, h * 0.62, w * 0.82, h * 0.36); c.fill(); }
+    if (o.water) { const g = c.createLinearGradient(0, h * 0.35, 0, h * 0.95); g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.25, 'rgba(214,236,250,0.4)'); g.addColorStop(1, 'rgba(150,200,232,0.8)'); c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, w * 0.9, h * 0.92, 0, 0.13 * Math.PI, 0.87 * Math.PI); c.quadraticCurveTo(0, h * 0.62, w * 0.82, h * 0.36); c.fill(); }
     const cover = (a, b, top) => { // the part of the eye above (or below) the line Y = a + bX, in eye units
       const q = 1 + b * b, d = Math.sqrt(Math.max(0, q - a * a)), X0 = (-a * b - d) / q, X1 = (-a * b + d) / q, W = w * 1.06, H = h * 1.06, a0 = Math.atan2(a + b * X0, X0), a1 = Math.atan2(a + b * X1, X1);
       c.fillStyle = skin; c.beginPath(); c.ellipse(0, 0, W, H, 0, a0, a1, !top); c.closePath(); c.fill(); c.lineWidth = w * 0.09; c.strokeStyle = dark; c.beginPath(); c.ellipse(0, 0, W, H, 0, a0, a1, !top); c.stroke();
@@ -130,7 +130,7 @@ const LifeKit = (() => {
     },
     // a soft round limb ending in a mitten
     arm(c, r, x0, y0, x1, y1, col, bend = 0) {
-      const mx = (x0 + x1) / 2 - (y1 - y0) * bend, my = (y0 + y1) / 2 + (x1 - x0) * bend, line = (w, q, d = 0) => { c.lineWidth = w * r; c.strokeStyle = q; c.beginPath(); c.moveTo((x0 - d) * r, (y0 - d) * r); c.quadraticCurveTo((mx - d) * r, (my - d) * r, (x1 - d) * r, (y1 - d) * r); c.stroke(); };
+      const mx = (x0 + x1) / 2 - (y1 - y0) * bend, my = (y0 + y1) / 2 + (x1 - x0) * bend, line = (w, q, d = 0) => { const g = c.createRadialGradient(x0 * r, y0 * r, 0.06 * r, x0 * r, y0 * r, 0.26 * r); g.addColorStop(0, q.replace(/^rgb\((.*)\)$/, 'rgba($1,0)')); g.addColorStop(1, q); c.lineWidth = w * r; c.strokeStyle = g; c.beginPath(); c.moveTo((x0 - d) * r, (y0 - d) * r); c.quadraticCurveTo((mx - d) * r, (my - d) * r, (x1 - d) * r, (y1 - d) * r); c.stroke(); };
       c.lineCap = 'round'; line(0.2, tone(col, -0.62)); line(0.15, tone(col, -0.12)); line(0.05, tone(col, 0.35), 0.025); Kit.mitt(c, x1 * r, y1 * r, 0.17 * r, col);
     },
     mitt(c, x, y, s, col) { pic(c, 'mitt' + col, x, y, s * 1.15, s * 1.15, q => { blob(q, 0, 0, 0.95, 0.95, tone(col, -0.62)); blob(q, 0, 0, 0.83, 0.83, radial(q, -0.28, -0.34, 0.05, 1.15, [[0, tone(col, 0.55)], [0.4, tone(col, 0.05)], [1, tone(col, -0.45)]])); }); },
