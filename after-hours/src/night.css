@@ -87,3 +87,11 @@ button:focus-visible{outline:3px solid #f4cc81;outline-offset:3px}
 /* a panel taller than the screen scrolls inside itself */
 .screen{grid-template-rows:minmax(0,1fr)}
 .panel{max-height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+
+.panel>[data-back]{position:sticky;bottom:0;flex:none}
+/* a phone held sideways: the text and buttons sit in a column beside the board */
+.side #hud{right:auto;margin:0;width:var(--side);padding-left:max(12px,env(safe-area-inset-left))}
+.side #brief{left:max(12px,env(safe-area-inset-left));right:auto;width:calc(var(--side) - 24px);margin-top:min(6vh,24px)}
+.side #refuge{left:calc(var(--side)/2);width:min(calc(var(--side) - 24px),380px)}
+.side #watchPill{left:calc(var(--side)/2)}
+@media (max-height:680px){#watchPill{bottom:calc(env(safe-area-inset-bottom) + 60px)}}

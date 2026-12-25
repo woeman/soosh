@@ -405,6 +405,13 @@ const Scenes = {
 function dispose(st) { scene.remove(st.group); st.group.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); st.tex.dispose(); st.mask.dispose(); }
 function cleanup() { if (!P) return; if (P.def.end) P.def.end(); dispose(P); K.clearBubbles(); P = null; }
 
+// is this thing right in front of the camera? (up: how far its middle is from its origin)
+const sight = new THREE.Line3(), near = new THREE.Vector3(), mid = new THREE.Vector3();
+function inTheWay(o, up, c) {
+  mid.copy(o.position); mid.y += up; sight.start.copy(c.pos); sight.end.copy(c.look).sub(c.pos).setLength(1.1).add(c.pos);
+  return sight.closestPointToPoint(mid, true, near).distanceTo(mid) < 0.5;
+}
+
 // one moment of a story scene
 function step3(dt, noDraw) {
   const st = P, t = st.t, def = st.def;
@@ -424,6 +431,8 @@ function step3(dt, noDraw) {
     st.spr.forEach(v => { v.s.center.y = lerp(0.16, 0.5, q); }); tint(st, smooth((q - 0.4) / 0.6)); st.blobs.material.opacity = 0.6 * (1 - q * 0.7);
     st.yaw *= 0.92; st.pitch *= 0.92; const hang = qq > 0.02; K.lamps.forEach(h => (h.visible = !hang)); K.lanterns.forEach(h => (h.visible = !hang));
   } else { K.lamps.forEach(h => (h.visible = true)); K.lanterns.forEach(h => (h.visible = true)); }
+  // a turned camera can end up behind the empty crate or in a lampshade: those step out of the way
+  if (st.yaw || st.pitch) { if (K.crate.position.y < 0.95 && inTheWay(K.crate, 0.1, c)) K.crate.visible = false; K.lamps.forEach(h => { if (inTheWay(h, -0.22, c)) h.visible = false; }); }
   cam.position.copy(c.pos); cam.up.copy(up); cam.fov = c.fov; cam.updateProjectionMatrix(); cam.lookAt(c.look);
   R.shadowMap.autoUpdate = true; R.render(scene, cam);
 }
