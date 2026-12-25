@@ -138,6 +138,16 @@ html, body { background: #1a1012; }
 @media (min-aspect-ratio: 115/100) and (max-height: 520px) {
   #title { gap: 6px; } h1 { font-size: 56px; } #title .big { min-height: 44px; font-size: 18px; } #title .small { min-height: 38px; } .keys { display: none; }
 }
+/* a panel taller than the screen scrolls inside itself */
+.screen { grid-template-rows: minmax(0, 1fr); }
+.panel { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.panel > [data-back] { position: sticky; bottom: 0; flex: none; }
+body { --home-bar: env(safe-area-inset-bottom, 0px); }
+h1 { white-space: nowrap; }
+@media (min-aspect-ratio: 115/100) and (min-height: 521px) { h1 { font-size: min(104px, 11vw); } }
+@media (max-width: 340px) {
+  #goals { gap: 5px; } .goal { min-height: 34px; padding: 2px 6px 2px 3px; gap: 2px; } .goal canvas { width: 28px; height: 28px; } .goal b { font-size: 16px; }
+}
 /* a phone on its side: cards must fit in about 340 px */
 @media (min-aspect-ratio: 115/100) and (max-height: 520px) {
   .screen { padding: 8px 20px; }

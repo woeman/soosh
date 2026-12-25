@@ -187,11 +187,11 @@ const Logic = (() => {
           plan.acts.push({ kind: 'fishall', i: fi, delay: 0 });
           for (let i = 0; i < this.c.length; i++) if (this.c[i]) plan.seeds.set(i, Math.min(plan.seeds.get(i) ?? 9, 0.15 + this.dist(i, fi) * 0.05));
           // so neither fish activates again
-          P.s = 0; Q.s = 0; P.t = P.t < 0 ? 0 : P.t; Q.t = Q.t < 0 ? 0 : Q.t;
+          P.s = 0; Q.s = 0;
           return plan;
         }
         const T = mate.t;
-        fish.s = 0; fish.t = T; // spent
+        fish.s = 0; // spent, and it isn't a vegetable, so it doesn't count towards a goal
         plan.acts.push({ kind: 'fish', i: fi, t: T, delay: 0, targets: [] });
         const act = plan.acts[0];
         for (let i = 0; i < this.c.length; i++) {
@@ -201,7 +201,7 @@ const Logic = (() => {
           act.targets.push(i);
           if (mate.s && mate.s !== SP.FISH) {
             const s = mate.s === SP.PUFF ? SP.PUFF : (this.rand() < 0.5 ? SP.ROW : SP.COL);
-            if (!p.s) { p.s = s; plan.converts.push({ i, s, delay: d }); }
+            if (!p.s) { p.s = s; plan.converts.push({ i, id: p.id, s, delay: d }); }
             plan.seeds.set(i, d + 0.35);
           } else plan.seeds.set(i, d);
         }
@@ -352,7 +352,7 @@ const Logic = (() => {
         if (!this.findRuns().length && this.findMoves(1).length) break;
         if (tries > 60) cells.forEach(i => { if (!this.c[i].s) this.c[i].t = this.randType(); });
       }
-      return { type: 'shuffle', moves: cells.map(i => ({ id: this.c[i].id, x: i % this.W, ty: (i / this.W) | 0 })) };
+      return { type: 'shuffle', moves: cells.map(i => ({ id: this.c[i].id, t: this.c[i].t, x: i % this.W, ty: (i / this.W) | 0 })) };
     }
 
     // Every real move on the board (optionally stop after `limit`).

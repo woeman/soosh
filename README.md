@@ -50,6 +50,12 @@ Open the hosted game in Chrome, then menu > Add to Home screen > Install. It ope
 
 Swapping two specials together makes a bigger effect.
 
+## The chef's sleepy hand
+
+On some levels the sleeping chef's hand has flopped onto the board. The veg under it are stuck. A match beside it tickles him, and he rolls one column away, melting a layer of frost where his warm palm lands. A match at his fingertips makes him pull back a row, until he's gone. Only the match you make yourself moves him; cascades just make his fingers twitch. A faint outline shows where he'll land.
+
+In a level, `hand: { x, reach }` sets the left column of his hand (it's two wide) and how many rows it covers from the top. `goal: { hand: true }` makes getting rid of him a goal. `tests/hand-levels.json` has three examples. No level in the game uses him yet.
+
 ## Music
 
 `index.html` looks for these files next to it and plays them if they're there:
@@ -82,11 +88,12 @@ models/           chef, kitchen props and textures
 vendor/           three.js 0.170 and its loaders (MIT licence)
 music/            tracks from Cadence
 manifest.webmanifest, icons/   what a phone needs to install the game
-tests/bot.mjs     plays all 12 levels with the bot and checks the rules hold
+tests/bot.mjs     plays every level, and the sleepy hand examples, with the bot and checks the rules hold
 tests/beds.mjs    checks garden beds, old saves and long level lists
 tests/play.mjs    opens the page (give it the address) in a headless browser and takes screenshots
 tests/cast.mjs    draws every face, act and escape of one veg on a sheet: node tests/cast.mjs 4 /tmp/shiitake
 tests/icons.mjs   draws the app icons from src/art.js
+tests/shrink.mjs  makes a 3D model smaller for the web (see the note at its top)
 docs/             screenshots
 BRIEF.md          design brief
 ```
