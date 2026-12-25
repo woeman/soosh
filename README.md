@@ -37,7 +37,7 @@ On an older phone, turn off **Chef moves while you play** in **Sound**. The game
 
 Each one is scared in its own way. Cucumber pretends to be calm, Carrot wants to be the hero, Avocado looks after its stone like a baby, Radish is tiny and furious, Shiitake is painfully shy, Lemon bursts into tears and Eggplant faints beautifully. They each have their own faces, three nervous habits, reactions (to the knife, your finger, a neighbour vanishing and the chef waking up), escape and voice. When the chef sits up, every one of them plays dead differently. With reduced motion turned on, the nervous habits stop and the escapes are a simple leap.
 
-![The seven veg and their faces](docs/cast.png)
+![The seven drawn veg and all their faces, used when the pictures can't load](docs/cast.png)
 
 ## Install it on a phone
 
@@ -82,6 +82,9 @@ src/style.css     the look of the menus and HUD
 src/logic.js      board rules (no drawing)
 src/levels.js     the 60 levels, written by levels/pick.mjs
 src/art.js        every picture, drawn in code: veg, faces, board, knife, frost
+src/produce.js    the lifelike look: swaps the drawn veg, board, knife and frost for the pictures in art/
+src/lantern.css   the warm look of the menus and HUD, on top of style.css
+art/              pictures of the veg (three faces each), the specials, the knife and the board
 src/cast/         who the veg are: one file each for their faces, habits, reactions, escape and voice (see STYLE.md)
 src/game.js       play, animation, sound effects, music slots, watch mode, keys
 src/kitchen.js    the 3D chef and kitchen: models, lights, steam, snow, poses
@@ -107,7 +110,7 @@ BRIEF.md          design brief
 
 To change the game, edit the files in `src/` and run `node build.mjs`. To check the rules and level balance: `node tests/bot.mjs 40` and `node tests/levels.mjs`. To make or reorder levels, see `levels/README.md`.
 
-The veg, board and menus are drawn in code. The chef and the kitchen props are 3D models made for this game with Meshy, then shrunk for phones (meshopt and WebP). The chef's face is one picture with four expressions, `models/chef-face.webp`, which `src/kitchen.js` projects onto his head. The characters, names and setting are original.
+The veg, specials, knife and board are pictures made for this game with Meshy's image tools (`art/`), put on screen by `src/produce.js`. They have three faces: scared, happy and eyes shut. If they can't load, the game plays with the veg drawn in code (`src/art.js`), which also have all the faces and props described in `src/cast/STYLE.md`. The chef and the kitchen props are 3D models made for this game with Meshy, then shrunk for phones (meshopt and WebP). The chef's face is one picture with four expressions, `models/chef-face.webp`, which `src/kitchen.js` projects onto his head. The characters, names and setting are original.
 
 ## After Hours
 

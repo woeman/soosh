@@ -6,6 +6,8 @@ const parts = { STYLE: 'src/style.css', LOGIC: ['src/levels.js', 'src/logic.js']
 // the characters: cast.js first, then one file per veg
 const cast = ['cast.js', ...readdirSync('src/cast').filter(f => /^\d.*\.js$/.test(f)).sort()].map(f => r('src/cast/' + f)).join('\n');
 html = html.replace('/*@@CAST@@*/', () => cast);
+// the lifelike look goes on top of the drawn one
+html = html.replace('/*@@PRODUCE@@*/', () => r('src/produce.js')).replace('/*@@LANTERN@@*/', () => r('src/lantern.css'));
 for (const [k, f] of Object.entries(parts)) html = html.replace(`/*@@${k}@@*/`, () => [].concat(f).map(r).join('\n'));
 writeFileSync('index.html', html);
 console.log('index.html', (html.length / 1024).toFixed(0) + ' KB');
