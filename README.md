@@ -2,11 +2,24 @@
 
 A cute match-three puzzle game set on a sushi chopping board. The fruit and vegetables on the board are scared: they tremble, sweat and glance at the chef's knife. Line up three or more of a kind and they get their chance to escape, so they cheer and hop off the board.
 
-Between some levels a short 3D scene shows the chef in the kitchen: coming back, noticing the board has changed, fetching more from the cool room, or asleep at the counter because it's a slow trade. Each scene ends with the camera gliding down onto the board, and play carries on in 2D.
+Each of the six chapters opens with a short 3D story, and between some levels the chef comes back, notices the board has changed and fetches more from the cool room. Each scene ends with the camera gliding down onto the board, and play carries on in 2D.
 
 There is no timer. Each level has a goal and a number of moves, and running out only offers five more moves or a fresh try.
 
 While you play, the chef sleeps at his counter behind the board. He breathes and snores, and a noisy run of matches makes him stir or sit up for a look round, so everyone on the board freezes until he drops off again. That is only for show: it never costs a move.
+
+## Chapter stories
+
+| Chapter | Story |
+|---|---|
+| Early morning | The chef tips out the crate, but one carrot won't let go |
+| Mid-morning | He counts the veg, and one carrot keeps getting counted twice |
+| Lunch lull | His sleeping hand flops onto the board, and a furious radish takes it on |
+| Tea time | Eggplant mistakes his tea for a hot spring |
+| Closing up | He leaves, a party starts, and he comes back |
+| Midnight | Sleepwalking, he finds four runaways and tucks them in |
+
+They have no words, take about 16 seconds and can be skipped. Pick a chapter's first level to see its story again; trying the same level again doesn't replay it. `src/stories/STAGE.md` explains how to make one, and `node tests/story.mjs 4 /tmp/tea.jpg "0.5-15/0.5"` draws a sheet of pictures from one.
 
 ## The back garden
 
@@ -83,15 +96,18 @@ src/logic.js      board rules (no drawing)
 src/levels.js     the 60 levels, written by levels/pick.mjs
 src/art.js        every picture, drawn in code: veg, faces, board, knife, frost
 src/produce.js    the lifelike look: swaps the drawn veg, board, knife and frost for the pictures in art/
+src/lifekit.js    lifelike eyes, brows, mouths, limbs, tears and steam, in place of the drawn kit in src/cast/cast.js
+src/lifehand.js   the chef's sleepy hand, painted to match
 src/lantern.css   the warm look of the menus and HUD, on top of style.css
-art/              pictures of the veg (three faces each), the specials, the knife and the board
+art/              pictures of the veg (without faces), the specials, the knife and the board
 src/cast/         who the veg are: one file each for their faces, habits, reactions, escape and voice (see STYLE.md)
 src/game.js       play, animation, music slots, watch mode, keys
 src/sfx.js        sound effects made in code: the instruments and the small everyday sounds
 src/sfx-match.js  what matching, cascades and specials sound like
 src/sfx-escape.js each veg's getaway, timed to its animation in src/cast/
 src/kitchen.js    the 3D chef and kitchen: models, lights, steam, snow, poses
-src/scenes.js     the chef scenes, and the live kitchen behind the board
+src/scenes.js     the smaller chef scenes, and the live kitchen behind the board
+src/stories/      the six chapter stories, one file each (see STAGE.md)
 src/beds.js       who lives in the garden: one bed per cleared level, kept in the save
 src/garden.js     the back garden: the 3D place, arrivals, visits, and a painted version for when 3D can't start
 models/           chef, kitchen props and textures
@@ -99,12 +115,14 @@ vendor/           three.js 0.170 and its loaders (MIT licence)
 music/            tracks from Cadence (see Music below)
 manifest.webmanifest, icons/   what a phone needs to install the game
 tests/bot.mjs     plays every level, and the sleepy hand examples, with the bot and checks the rules hold
+tests/story.mjs   pictures of a chapter story at chosen moments
 tests/beds.mjs    checks garden beds, old saves and long level lists
 tests/levels.mjs  checks the levels are well formed, winnable and fair
 levels/           the level factory: candidates, pretend players, judges' scores (see levels/README.md)
 tests/play.mjs    opens the page (give it the address) in a headless browser and takes screenshots
 tests/cast.mjs    draws every face, act and escape of one veg on a sheet: node tests/cast.mjs 4 /tmp/shiitake
 tests/crowd/     a table for AI playtesters: opens the game with a clock they control, so they can look, touch and wait
+tests/life.cjs    the same for the lifelike veg: node tests/life.cjs 4 /tmp/shiitake.png, or moods for every face
 tests/crowd/marathon.mjs  a robot that plays every level in the real page and checks picture, counters and rules after each move
 tests/sounds.mjs  renders the sound effects to WAV files and measures how loud and long they are
 tests/icons.mjs   draws the app icons from src/art.js
@@ -115,7 +133,7 @@ BRIEF.md          design brief
 
 To change the game, edit the files in `src/` and run `node build.mjs`. To check the rules and level balance: `node tests/bot.mjs 40` and `node tests/levels.mjs`. To make or reorder levels, see `levels/README.md`.
 
-The veg, specials, knife and board are pictures made for this game with Meshy's image tools (`art/`), put on screen by `src/produce.js`. They have three faces: scared, happy and eyes shut. If they can't load, the game plays with the veg drawn in code (`src/art.js`), which also have all the faces and props described in `src/cast/STYLE.md`. The chef and the kitchen props are 3D models made for this game with Meshy, then shrunk for phones (meshopt and WebP). The chef's face is one picture with four expressions, `models/chef-face.webp`, which `src/kitchen.js` projects onto his head. The characters, names and setting are original.
+The veg, specials, knife and board are pictures made for this game with Meshy's image tools (`art/`), put on screen by `src/produce.js`. The pictures have no faces: the faces, arms, tears and steam are drawn in code by `src/lifekit.js`, so each veg can act the part written for it in `src/cast/`. If the pictures can't load, the game plays with veg drawn wholly in code (`src/art.js`). The chef and the kitchen props are 3D models made for this game with Meshy, then shrunk for phones (meshopt and WebP). The chef's face is one picture with four expressions, `models/chef-face.webp`, which `src/kitchen.js` projects onto his head. The characters, names and setting are original.
 
 ## Music
 
