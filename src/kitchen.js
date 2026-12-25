@@ -55,7 +55,7 @@ const texNoren = () => ctex(384, 384, (x, w, h) => {
   x.fillStyle = '#eee6d4'; x.beginPath(); x.moveTo(w / 2 - 34, 96); x.quadraticCurveTo(w / 2, 74, w / 2 + 34, 96); x.quadraticCurveTo(w / 2 + 18, 170, w / 2, 204); x.quadraticCurveTo(w / 2 - 18, 170, w / 2 - 34, 96); x.fill();
   [-0.5, 0, 0.5].forEach(a => { x.save(); x.translate(w / 2, 90); x.rotate(a); x.beginPath(); x.ellipse(0, -30, 9, 30, 0, 0, 7); x.fill(); x.restore(); });
 });
-function texBubble(sym) {
+function texBubble(sym, draw) {
   return ctex(256, 256, x => {
     x.fillStyle = '#fff'; x.strokeStyle = '#3b2418'; x.lineWidth = 8;
     x.beginPath(); x.ellipse(128, 110, 100, 84, 0, 0, 7); x.fill(); x.stroke();
@@ -68,7 +68,7 @@ function texBubble(sym) {
       x.fillStyle = '#f2b400'; x.beginPath(); x.moveTo(78, 140); x.quadraticCurveTo(84, 54, 128, 52); x.quadraticCurveTo(172, 54, 178, 140); x.closePath(); x.fill();
       x.fillRect(70, 136, 116, 14); x.beginPath(); x.arc(128, 162, 14, 0, 7); x.fill(); x.beginPath(); x.arc(128, 46, 9, 0, 7); x.fill();
       x.strokeStyle = '#f2b400'; x.lineWidth = 7; [[40, 70, 28, 96], [216, 70, 228, 96]].forEach(([a, b, c, d]) => { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); });
-    } else { x.font = '700 130px Fredoka, sans-serif'; x.fillText(sym, 128, 116); }
+    } else if (draw) draw(x); else { x.font = '700 130px Fredoka, sans-serif'; x.fillText(sym, 128, 116); }
   });
 }
 const texZ = () => ctex(128, 128, x => { x.font = '700 110px Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 12; x.lineJoin = 'round'; x.strokeStyle = 'rgba(38,30,60,0.85)'; x.strokeText('z', 64, 58); x.fillStyle = '#fff3d6'; x.fillText('z', 64, 58); });
@@ -128,6 +128,7 @@ function makeChef(gltf, faceTex) {
   }
   // The recording only rewrites a bone when it moves, so put back what was added on top last time, or it piles up while he holds still.
   const extra = ['Spine01', 'Spine02', 'neck', 'Head', 'LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm'].map(n => [B[n], B[n].quaternion.clone()]);
+  const grip = { Left: { k: 0, at: V(0, 0, 0) }, Right: { k: 0, at: V(0, 0, 0) } };
   let faceNow = 'awake', blinkAt = 2;
   const chef = {
     root, B, skin, acts, mixer,
@@ -142,7 +143,8 @@ function makeChef(gltf, faceTex) {
       const lk = p.look; if (lk) { B.neck.rotation.x += lk[1] * 0.4; B.neck.rotation.y += lk[0] * 0.4; B.Head.rotation.x += lk[1] * 0.6; B.Head.rotation.y += lk[0] * 0.6; B.Head.rotation.z += lk[2] || 0; }
       root.updateMatrixWorld(true);
       if (p.head) for (let k = p.sunk ? 2 : 1; k; k--) { const h = p.head; turnWorld(B.neck, new THREE.Quaternion().setFromEuler(new THREE.Euler(h[0] * 0.35, h[1] * 0.35, h[2] * 0.35))); turnWorld(B.Head, new THREE.Quaternion().setFromEuler(new THREE.Euler(h[0] * 0.65, h[1] * 0.65, h[2] * 0.65))); }
-      if (p.hold) { if (p.left) reach('Left', p.left, p.hold); if (p.right) reach('Right', p.right, p.hold); }
+      // an arm never snaps to a grip or out of one: it takes a few hundredths of a second, letting go from where it last was
+      for (const side in grip) { const h = grip[side], at = p.hold && p[side.toLowerCase()]; h.k = snap ? (at ? p.hold : 0) : h.k + ((at ? p.hold : 0) - h.k) * (1 - Math.exp(-dt / 0.06)); if (at) h.at.copy(at); if (h.k > 0.004) reach(side, h.at, h.k); }
       // face: fade to the new expression, with a blink now and then
       const f = p.face || 'awake';
       if (f === 'awake' || f === 'happy') { if (t > blinkAt + 0.13 || t < blinkAt - 6) blinkAt = t + 1.6 + Math.random() * 3; chef.face(t > blinkAt ? 'sleep' : f); } else chef.face(f);
@@ -318,7 +320,17 @@ function buildKitchen(R, scene, A) {
     K.key.intensity = on ? 9 : 11; K.key.color.set(on ? 0xffc383 : 0xffe0b8);
     K.lampL.intensity = on ? 1.5 : 1.2; K.rim.intensity = on ? 7 : 7; K.rim.color.set(on ? 0x86aaff : 0xffe6c4);
     scene.environmentIntensity = on ? 0.5 : 0.8; K.snow.material.opacity = on ? 0.95 : 0.6;
-    scene.background.set(on ? 0x120e10 : 0x221a18); K.coldLight.intensity = 0; K.night = on;
+    scene.background.set(on ? 0x120e10 : 0x221a18); K.coldLight.intensity = 0; K.night = on; K.vegTint = on ? 0xe0bc98 : 0xf6e2cc;
+  };
+  // the light of each chapter: the colour of the window, the room and the lamp. setNight puts everything back
+  const TIMES = {
+    dawn: [false, [0xffc4a0, 1.0], [0xffdcc0, 0.8], [0xffcf9c, 10], 0xffb98a, 0xf4d8bc], morning: [false, [0xfff4e4, 1.15], [0xfff4e2, 1.05], [0xffe8c8, 12], 0xfff0d8, 0xfae8d4],
+    noon: [false, [0xffffff, 1.25], [0xffffff, 1.2], [0xfff4e0, 13], 0xffffff, 0xfff0e0], tea: [false, [0xffcf8a, 1.1], [0xffe2b4, 0.95], [0xffc070, 13], 0xffc27a, 0xfadcb4],
+    dusk: [true, [0xff9a7a, 0.95], [0xffc4a0, 0.5], [0xffb070, 10], 0xc890d8, 0xe8bc98], midnight: [true, [0xa8c0ff, 0.8], [0xc8d0ff, 0.36], [0xffbe88, 7.5], 0x7898ff, 0xd0b4a4],
+  };
+  K.setTime = name => {
+    const [night, win, hemi, key, rim, veg] = TIMES[name]; K.setNight(night); K.vegTint = veg;
+    K.win.material.color.set(win[0]).multiplyScalar(win[1]); K.hemi.color.set(hemi[0]); K.hemi.intensity = hemi[1]; K.key.color.set(key[0]); K.key.intensity = key[1]; K.rim.color.set(rim);
   };
   // everything that moves by itself
   let clockT = 21.6;

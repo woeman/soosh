@@ -216,6 +216,10 @@ details { display: grid; gap: 8px; } summary { cursor: pointer; font-weight: 600
   .helper + .helper, .helper:has(+ .helper) { grid-template-columns: 1fr; align-content: start; text-align: center; }
 }
 
+/* the chapter's name, over the first moments of its story */
+#chapter { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 4%); margin: 0; z-index: 8; text-align: center; font-size: clamp(34px, 9vw, 60px); font-weight: 700; color: var(--cream); text-shadow: 0 3px 0 rgba(90, 40, 20, .8), 0 6px 22px rgba(0, 0, 0, .6); pointer-events: none; opacity: 0; animation: chapterIn 3.2s ease both; }
+@keyframes chapterIn { 0% { opacity: 0; transform: translateY(14px); } 14%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
 /* Lantern Light: warm wood, cream and brass */
 body { font-family: 'Baloo 2', Fredoka, 'Trebuchet MS', system-ui, sans-serif; }
 @media (max-aspect-ratio: 114/100) { #title { background: linear-gradient(rgba(24,10,6,.7), rgba(24,10,6,0) 26%, rgba(24,10,6,0) 56%, rgba(24,10,6,.86) 80%); } }
@@ -258,6 +262,7 @@ h1 { white-space: nowrap; font-weight: 800; text-shadow: 0 2px 0 #e0a050, 0 4px 
   <div id="score" hidden><span id="scoreN">0</span></div>
   <button id="watchPill" hidden><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg><span>Watching · tap to play</span></button>
   <div id="loading" hidden role="status" aria-label="Opening the kitchen"><i></i><i></i><i></i></div>
+  <p id="chapter" hidden></p>
   <p id="coach" role="status" hidden></p>
   <button id="skip" hidden aria-label="Skip scene">Skip <svg viewBox="0 0 24 24"><path d="M6 6l7 6-7 6M13 6l7 6-7 6"/></svg></button>
 
@@ -5192,15 +5197,18 @@ const makeSfx = on => {
     while (game.next());
     if (game.won()) { save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, starsNow(0)); Beds.free(save, levelIdx, LEVELS[levelIdx], game.collected); persist(); dropBoard(); } else keepBoard();
   }
-  async function enterLevel(i, board) {
+  // every chapter opens with its own story; other levels may have a smaller scene
+  const PER = Math.ceil(LEVELS.length / CHAPTERS.length), chapterAt = i => (i % PER ? 0 : i / PER + 1);
+  const sceneOf = i => (chapterAt(i) ? 'chapter' + chapterAt(i) : LEVELS[i].scene);
+  async function enterLevel(i, board, again) { // again: another try at the same level, so no scene
     leaveBoard(); hideScreens();
     const lv = LEVELS[i];
     startLevel(i, { board });
     if (!board && !watching) dropBoard();
     titleLive = false; if (window.Scenes) window.Scenes.stopLive && window.Scenes.stopLive();
     const run = ++levelRun;
-    if (lv.scene && !board) { mode = 'wait'; await kitchenLoaded(12000); if (run !== levelRun) return; }
-    if (lv.scene && !board && kitchen()) await runScene(lv.scene);
+    if (sceneOf(i) && !board && !again) { mode = 'wait'; await kitchenLoaded(12000); if (run !== levelRun) return; }
+    if (sceneOf(i) && !board && !again && kitchen()) await runScene(sceneOf(i));
     if (run !== levelRun) return;
     mode = 'play'; goLive();
     Music.play(chapterTune());
@@ -5216,7 +5224,8 @@ const makeSfx = on => {
     mode = 'scene';
     showHud(true); layout(); showHud(false);
     $('#skip').hidden = watching;
-    Music.play(name === 'sleep' ? 'sleep' : 'chef');
+    Music.play(name === 'chapter6' ? 'sleep' : 'chef');
+    const ch = $('#chapter'); if (name.startsWith('chapter')) { ch.textContent = CHAPTERS[levelIdx / PER]; ch.hidden = false; }
     const pieces = game ? [...sprites.values()].map(s => ({ x: s.x, y: s.y, t: s.t, s: s.s })) : [];
     try {
       await window.Scenes.play(name, {
@@ -5224,7 +5233,7 @@ const makeSfx = on => {
         pieces, pieceTex: (t, s, mood) => Art.pieceCanvas(t, s, mood, 256), auto: watching, ...extra,
       });
     } catch (e) { console.warn('scene failed', e); }
-    $('#skip').hidden = true;
+    $('#skip').hidden = ch.hidden = true;
     if (!extra.toTitle) { showHud(true); layout(); draw(0); }
     window.Scenes.fadeOut();
     await new Promise(r => setTimeout(r, 560)); // let the picture fade into the 2D board before the live view takes over
@@ -5604,7 +5613,7 @@ const makeSfx = on => {
     const v = await card(wrap, [{ label: last ? 'Finish' : 'Next', v: 'next' }, { label: 'Replay', v: 'again', cls: 'small' }, { label: 'Menu', v: 'menu', cls: 'small' }], { auto: watching ? 2400 : 0 });
     await toGarden(g => (stars > had ? g.arrive(Beds.list(save, LEVELS), bed, had, watching) : watching && levelIdx % 2 ? g.show(Beds.list(save, LEVELS)) : null));
     busy = false;
-    if (v === 'again') return enterLevel(levelIdx);
+    if (v === 'again') return enterLevel(levelIdx, null, true);
     if (v === 'menu') return toTitle();
     if (lv.end && kitchen()) await runScene('ending', { toTitle: true });
     if ((lv.end || last) && watching) return enterLevel(0); // round again
@@ -5646,7 +5655,7 @@ const makeSfx = on => {
       busy = true; await resolve(); busy = false; // shuffles if the last move left nothing to line up
       lastAct = clock; afterSettle(); return;
     }
-    if (v === 'again') return enterLevel(levelIdx);
+    if (v === 'again') return enterLevel(levelIdx, null, true);
     return toTitle();
   }
 
@@ -5675,7 +5684,7 @@ const makeSfx = on => {
     if ((window.Scenes && window.Scenes.active) || mode === 'garden' || (ending && mode === 'play' && game.won())) $('#skip').hidden = on;
     if (on) { pillRoom = 50; coach(); if (game && !demo) refit(); botTurn(); } // turning it off leaves the board where it is, under their finger
   }
-  $('#skip').addEventListener('click', () => { $('#skip').hidden = true; if (mode === 'garden') Garden.skip(); else if (window.Scenes && window.Scenes.active) window.Scenes.skip(); else if (ending) hurry = true; });
+  $('#skip').addEventListener('click', () => { $('#skip').hidden = true; if (mode === 'garden') Garden.skip(); else if (window.Scenes && window.Scenes.active) { $('#chapter').hidden = true; window.Scenes.skip(); } else if (ending) hurry = true; });
   $('#watchPill').addEventListener('click', e => { Sfx.wake(); e.currentTarget.blur(); /* or Space would press it again */ setWatching(!watching); });
   $('#three').addEventListener('pointerdown', () => { if (watching && (mode === 'scene' || mode === 'garden')) setWatching(false); });
 
@@ -5752,7 +5761,7 @@ const makeSfx = on => {
     if (open && way) { e.preventDefault(); walk(open, way); return; }
     if ((k === ' ' || k === 'enter') && e.target.closest && e.target.closest('button, a, input')) return;
     if (mode === 'scene') {
-      if (k === ' ' || k === 'enter' || k === 'escape') { e.preventDefault(); $('#skip').hidden = true; if (window.Scenes) window.Scenes.skip(); }
+      if (k === ' ' || k === 'enter' || k === 'escape') { e.preventDefault(); $('#skip').hidden = $('#chapter').hidden = true; if (window.Scenes) window.Scenes.skip(); }
       return; // I J K L turn the camera inside the scene
     }
     if (mode !== 'play' || !game || demo) return;
@@ -5805,7 +5814,7 @@ const makeSfx = on => {
   $('#resumeBtn').onclick = () => { hideScreens(); mode = 'play'; lastAct = clock; if (!busy) afterSettle(); }; // the last move may have finished meanwhile
   $('#restartBtn').onclick = e => { // one stray tap shouldn't lose a board
     if (game.movesUsed && e.target.textContent === 'Restart level') { e.target.textContent = 'Tap again to restart'; return; }
-    hideScreens(); enterLevel(levelIdx);
+    hideScreens(); enterLevel(levelIdx, null, true);
   };
   $('#pLevelsBtn').onclick = () => { openLevels(); };
   $('#pTitleBtn').onclick = () => toTitle();
@@ -5819,7 +5828,7 @@ const makeSfx = on => {
   function openLevels() {
     const g = $('#levelGrid'); g.innerHTML = '';
     $('#starTotal').textContent = `★ ${save.stars.reduce((a, b) => a + (b || 0), 0)} of ${LEVELS.length * 3}`;
-    const per = Math.ceil(LEVELS.length / CHAPTERS.length), next = firstUnfinished();
+    const per = PER, next = firstUnfinished();
     LEVELS.forEach((lv, i) => {
       if (i % per === 0) { const h = document.createElement('h3'); const got = LEVELS.slice(i, i + per).reduce((n, _, k) => n + (save.stars[i + k] || 0), 0); h.innerHTML = `${CHAPTERS[i / per]} <small>★ ${got} of ${per * 3}</small>`; g.append(h); }
       const b = document.createElement('button'); b.className = 'lvl' + (i === next ? ' next' : '');
@@ -6305,7 +6314,7 @@ const texNoren = () => ctex(384, 384, (x, w, h) => {
   x.fillStyle = '#eee6d4'; x.beginPath(); x.moveTo(w / 2 - 34, 96); x.quadraticCurveTo(w / 2, 74, w / 2 + 34, 96); x.quadraticCurveTo(w / 2 + 18, 170, w / 2, 204); x.quadraticCurveTo(w / 2 - 18, 170, w / 2 - 34, 96); x.fill();
   [-0.5, 0, 0.5].forEach(a => { x.save(); x.translate(w / 2, 90); x.rotate(a); x.beginPath(); x.ellipse(0, -30, 9, 30, 0, 0, 7); x.fill(); x.restore(); });
 });
-function texBubble(sym) {
+function texBubble(sym, draw) {
   return ctex(256, 256, x => {
     x.fillStyle = '#fff'; x.strokeStyle = '#3b2418'; x.lineWidth = 8;
     x.beginPath(); x.ellipse(128, 110, 100, 84, 0, 0, 7); x.fill(); x.stroke();
@@ -6318,7 +6327,7 @@ function texBubble(sym) {
       x.fillStyle = '#f2b400'; x.beginPath(); x.moveTo(78, 140); x.quadraticCurveTo(84, 54, 128, 52); x.quadraticCurveTo(172, 54, 178, 140); x.closePath(); x.fill();
       x.fillRect(70, 136, 116, 14); x.beginPath(); x.arc(128, 162, 14, 0, 7); x.fill(); x.beginPath(); x.arc(128, 46, 9, 0, 7); x.fill();
       x.strokeStyle = '#f2b400'; x.lineWidth = 7; [[40, 70, 28, 96], [216, 70, 228, 96]].forEach(([a, b, c, d]) => { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); });
-    } else { x.font = '700 130px Fredoka, sans-serif'; x.fillText(sym, 128, 116); }
+    } else if (draw) draw(x); else { x.font = '700 130px Fredoka, sans-serif'; x.fillText(sym, 128, 116); }
   });
 }
 const texZ = () => ctex(128, 128, x => { x.font = '700 110px Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 12; x.lineJoin = 'round'; x.strokeStyle = 'rgba(38,30,60,0.85)'; x.strokeText('z', 64, 58); x.fillStyle = '#fff3d6'; x.fillText('z', 64, 58); });
@@ -6378,6 +6387,7 @@ function makeChef(gltf, faceTex) {
   }
   // The recording only rewrites a bone when it moves, so put back what was added on top last time, or it piles up while he holds still.
   const extra = ['Spine01', 'Spine02', 'neck', 'Head', 'LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm'].map(n => [B[n], B[n].quaternion.clone()]);
+  const grip = { Left: { k: 0, at: V(0, 0, 0) }, Right: { k: 0, at: V(0, 0, 0) } };
   let faceNow = 'awake', blinkAt = 2;
   const chef = {
     root, B, skin, acts, mixer,
@@ -6392,7 +6402,8 @@ function makeChef(gltf, faceTex) {
       const lk = p.look; if (lk) { B.neck.rotation.x += lk[1] * 0.4; B.neck.rotation.y += lk[0] * 0.4; B.Head.rotation.x += lk[1] * 0.6; B.Head.rotation.y += lk[0] * 0.6; B.Head.rotation.z += lk[2] || 0; }
       root.updateMatrixWorld(true);
       if (p.head) for (let k = p.sunk ? 2 : 1; k; k--) { const h = p.head; turnWorld(B.neck, new THREE.Quaternion().setFromEuler(new THREE.Euler(h[0] * 0.35, h[1] * 0.35, h[2] * 0.35))); turnWorld(B.Head, new THREE.Quaternion().setFromEuler(new THREE.Euler(h[0] * 0.65, h[1] * 0.65, h[2] * 0.65))); }
-      if (p.hold) { if (p.left) reach('Left', p.left, p.hold); if (p.right) reach('Right', p.right, p.hold); }
+      // an arm never snaps to a grip or out of one: it takes a few hundredths of a second, letting go from where it last was
+      for (const side in grip) { const h = grip[side], at = p.hold && p[side.toLowerCase()]; h.k = snap ? (at ? p.hold : 0) : h.k + ((at ? p.hold : 0) - h.k) * (1 - Math.exp(-dt / 0.06)); if (at) h.at.copy(at); if (h.k > 0.004) reach(side, h.at, h.k); }
       // face: fade to the new expression, with a blink now and then
       const f = p.face || 'awake';
       if (f === 'awake' || f === 'happy') { if (t > blinkAt + 0.13 || t < blinkAt - 6) blinkAt = t + 1.6 + Math.random() * 3; chef.face(t > blinkAt ? 'sleep' : f); } else chef.face(f);
@@ -6568,7 +6579,17 @@ function buildKitchen(R, scene, A) {
     K.key.intensity = on ? 9 : 11; K.key.color.set(on ? 0xffc383 : 0xffe0b8);
     K.lampL.intensity = on ? 1.5 : 1.2; K.rim.intensity = on ? 7 : 7; K.rim.color.set(on ? 0x86aaff : 0xffe6c4);
     scene.environmentIntensity = on ? 0.5 : 0.8; K.snow.material.opacity = on ? 0.95 : 0.6;
-    scene.background.set(on ? 0x120e10 : 0x221a18); K.coldLight.intensity = 0; K.night = on;
+    scene.background.set(on ? 0x120e10 : 0x221a18); K.coldLight.intensity = 0; K.night = on; K.vegTint = on ? 0xe0bc98 : 0xf6e2cc;
+  };
+  // the light of each chapter: the colour of the window, the room and the lamp. setNight puts everything back
+  const TIMES = {
+    dawn: [false, [0xffc4a0, 1.0], [0xffdcc0, 0.8], [0xffcf9c, 10], 0xffb98a, 0xf4d8bc], morning: [false, [0xfff4e4, 1.15], [0xfff4e2, 1.05], [0xffe8c8, 12], 0xfff0d8, 0xfae8d4],
+    noon: [false, [0xffffff, 1.25], [0xffffff, 1.2], [0xfff4e0, 13], 0xffffff, 0xfff0e0], tea: [false, [0xffcf8a, 1.1], [0xffe2b4, 0.95], [0xffc070, 13], 0xffc27a, 0xfadcb4],
+    dusk: [true, [0xff9a7a, 0.95], [0xffc4a0, 0.5], [0xffb070, 10], 0xc890d8, 0xe8bc98], midnight: [true, [0xa8c0ff, 0.8], [0xc8d0ff, 0.36], [0xffbe88, 7.5], 0x7898ff, 0xd0b4a4],
+  };
+  K.setTime = name => {
+    const [night, win, hemi, key, rim, veg] = TIMES[name]; K.setNight(night); K.vegTint = veg;
+    K.win.material.color.set(win[0]).multiplyScalar(win[1]); K.hemi.color.set(hemi[0]); K.hemi.intensity = hemi[1]; K.key.color.set(key[0]); K.key.intensity = key[1]; K.rim.color.set(rim);
   };
   // everything that moves by itself
   let clockT = 21.6;
@@ -6678,13 +6699,13 @@ function setupPlay(name, o) {
   });
   const setMood = (v, mood) => { if (v.mood !== mood) { v.mood = mood; v.s.material.map = pieceTex(v.p.t, v.p.s, mood); v.s.material.needsUpdate = true; } };
   spr.forEach(v => setMood(v, 'scared'));
-  const st = { name, o, group, spr, setMood, knife, knifeHome, flat, blobs, tex, mask, t: 0, yaw: 0, pitch: 0, fired: new Set(), skipped: false, bwW, bhW, heading: 0, once(k, f) { if (!this.fired.has(k)) { this.fired.add(k); f(); } } };
+  const st = { name, o, group, spr, setMood, knife, knifeHome, flat, blobs, tex, mask, t: 0, yaw: 0, pitch: 0, fired: new Set(), skipped: false, bwW, bhW, heading: 0, once(k, f) { if (!this.fired.has(k)) { this.fired.add(k); if (!(this.skipped && this.def.time)) f(); } } };
   tint(st, 0);
   return st;
 }
 // how the veg pictures sit in the room's light: 0 = in the room, 1 = exactly as in the 2D game
 const roomTint = new THREE.Color();
-function tint(st, k) { roomTint.set(K.night ? 0xe0bc98 : 0xf6e2cc); st.spr.forEach(v => { v.s.material.color.copy(roomTint).lerp(WHITE, k); }); st.flat.material.opacity = k; }
+function tint(st, k) { roomTint.set(K.vegTint); st.spr.forEach(v => { v.s.material.color.copy(roomTint).lerp(WHITE, k); }); st.flat.material.opacity = k; }
 const WHITE = new THREE.Color(1, 1, 1), M4 = new THREE.Matrix4();
 function shiver(st, t) {
   st.spr.forEach(v => {
@@ -6737,7 +6758,7 @@ function walkTo(path, t) {
 function place(st, w, dt) {
   const r = K.chef.root; r.position.set(w.x, w.y || 0, w.z);
   let d = (w.heading == null ? 0 : w.heading) - r.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
-  r.rotation.y += d * (1 - Math.exp(-dt * (w.walking ? 9 : 6)));
+  const turn = d * (1 - Math.exp(-dt * (w.walking ? 9 : 6))); r.rotation.y += clamp(turn, -dt * 6, dt * 6); // half a second for half a turn, at the quickest
   const step = Math.floor((w.far / 0.57)); if (w.walking && step !== st.lastStep) { st.lastStep = step; sfx('step'); }
 }
 const stand = t => ({ clip: 'Confused_Scratch', time: 0.12 + Math.sin(t * 0.8) * 0.1, fade: 0.2 });
@@ -6780,50 +6801,16 @@ function tickFly(st, v, t) {
 function snoreZ(at, k = 1) { K.bubble('z', at, 2.6, 0.12 * k); }
 function headAt(up = 0.3) { return K.chef.B.Head.getWorldPosition(V(0, 0, 0)).add(V(0.12, up, 0.06)); }
 
-// ---------- the story scenes ----------
+// ---------- the smaller scenes: he fetches more, and the ending. The six chapter stories are in src/stories/ ----------
 const { door: DX, noren: NX, stand: SZ } = ROOM;
 const SCENES = {
-  intro: {
-    dur: 17, night: false, topFrom: 14.2,
-    cam: [[0, [-1.25, 1.62, 1.0], [-2.3, 1.15, -2.6], 44], [1.5, [-0.9, 1.6, 0.9], [-2.2, 1.15, -2.0], 44], [3.4, [0.55, 1.5, 0.95], [-0.05, 1.12, -1.15], 44], [5.2, [0.45, 1.58, 0.72], [0, 1.05, -0.9], 44], [6.6, [-0.42, 1.28, 0.5], [0.02, 1.16, -1.1], 40], [9.4, [-0.3, 1.32, 0.42], [0.02, 1.16, -1.1], 38], [10.6, [0.35, 1.5, 0.85], [0, 1.08, -1.1], 42], [13.8, [0.2, 1.6, 0.8], [0, 1.0, -0.8], 42]],
-    start(st) { st.spr.forEach(v => (v.s.visible = false)); fillCrate(8); st.rod = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.3, 10), new THREE.MeshStandardMaterial({ color: 0xc9ced4, metalness: 1, roughness: 0.3 })); st.rod.visible = false; st.group.add(st.rod); },
-    update(st, t, dt, snap) {
-      const w = walkTo([[0.35, DX, -3.6], [1.7, DX, -1.75], [3.4, -0.05, SZ]], t);
-      const cold = seg(t, 0, 0.6) - seg(t, 2.2, 3.1);
-      let p = w.walking ? walkPose(w) : stand(t);
-      st.once('door', () => { sfx('door'); sfx('cold'); });
-      if (t < 3.6) { place(st, w, dt); carry(p); }
-      else if (t < 5.7) { place(st, w, dt); pour(p, seg(t, 3.7, 4.3) - seg(t, 5.1, 5.6)); }
-      else if (t < 6) { place(st, w, dt); restCrate(); }
-      else if (t < 9.6) {
-        // sharpening the knife
-        place(st, w, dt); restCrate();
-        const k = seg(t, 6, 6.5) - seg(t, 9.2, 9.6), s = Math.sin((t - 6.4) * 8), on = t > 6.4 && t < 9.2;
-        p.left = V(0.17, 1.2, -1.02); p.right = V(-0.17 + s * 0.05, 1.2 + s * 0.05, -0.99); p.hold = k; p.look = [0, 0.18, 0]; p.face = 'happy';
-        st.rod.visible = k > 0.6; st.rod.position.set(0.1, 1.33, -0.93); st.rod.rotation.set(0.1, 0, 0.5);
-        if (k > 0.6) { st.knife.position.set(-0.035 + s * 0.05, 1.25 + s * 0.05, -0.905); st.knife.rotation.set(-Math.PI / 2 + 0.3, Math.PI, 0.35, 'ZYX'); }
-        const stroke = Math.floor(((t - 6.4) * 8) / Math.PI); if (on && stroke !== st.lastStroke) { st.lastStroke = stroke; sfx('shing'); }
-      } else {
-        // a long day: he sits, and nods off
-        st.rod.visible = false; restCrate(); const q = seg(t, 9.6, 10.5);
-        K.chef.root.position.set(lerp(-0.05, ROOM.nap.x, q), lerp(0, ROOM.nap.y, q), lerp(SZ, ROOM.nap.z, q)); K.chef.root.rotation.y *= 0.8;
-        p = doze(clamp((t - 10.5) / 2.4, 0, 1)); if (t < 10.5) { p.time = 1; }
-        if (t > 12.6) p = napPose(t);
-      }
-      if (t > 9.4 || t < 6.4) { st.knife.position.copy(st.knifeHome); st.knife.rotation.set(0, 0, 0); }
-      if (t > 3.95) st.once('fly', () => { K.crate.inside.visible = false; fly(st.spr, 3.95, 1.2 / Math.max(1, st.spr.length), V(-0.05, 1.12, -0.72)); });
-      if (t > 6.7) st.once('panic', () => { st.spr.forEach(v => st.setMood(v, 'shock')); st.spr.filter((_, k) => k % 11 === 0).forEach(v => K.bubble('!', v.home.clone().add(V(0, 0.09, 0)), 1.6, 0.09)); sfx('eep'); });
-      if (t > 12.5) { st.once('relief', () => { st.spr.forEach(v => st.setMood(v, 'scared')); }); const n = Math.floor((t - 12.5) / 1.1); if (n !== st.lastZ && t < 15) { st.lastZ = n; if (n % 2 === 0) sfx('snore'); snoreZ(headAt()); } }
-      if (t > 13.2) st.once('hope', () => st.spr.filter((_, k) => k % 5 === 0).forEach(v => st.setMood(v, 'hope')));
-      K.chef.pose(p, t, dt, snap); return cold;
-    },
-  },
   restock: {
     dur: 19, night: false, topFrom: 16.4,
     cam: [[0, [1.25, 1.6, 1.0], [2.3, 1.15, -2.4], 44], [1.4, [1.0, 1.6, 0.9], [1.9, 1.15, -1.9], 44], [3.0, [0.4, 1.48, 0.3], [0.02, 1.32, -1.3], 40], [5.4, [0.25, 1.45, 0.25], [0, 1.32, -1.3], 38], [7.0, [-0.6, 1.6, 0.7], [-1.9, 1.15, -2.0], 46], [9.0, [-0.5, 1.6, 0.7], [-2.1, 1.15, -2.2], 46], [11.4, [0.5, 1.5, 0.9], [0, 1.1, -1.15], 44], [13.6, [0.35, 1.55, 0.75], [0, 1.02, -0.8], 42], [16, [0.2, 1.6, 0.8], [0, 1.0, -0.8], 42]],
     start(st) { st.spr.forEach(v => { v.missing = Math.random() < 0.5; v.s.visible = !v.missing; }); fillCrate(8); }, // some veg have gone
     update(st, t, dt, snap) {
       const w = walkTo([[0, NX, -3.6], [1.2, NX - 0.1, -1.75], [3.0, 0.02, SZ], [5.6, 0.02, SZ], [7.2, DX, -1.75], [8.3, DX, -3.65], [8.7, DX, -3.65], [9.9, DX, -1.75], [11.6, -0.05, SZ]], t);
+      if (t > 11.15) w.heading = 0; // he turns to the board as he gets there, and the crate comes round with him
       let p = w.walking ? walkPose(w) : stand(t);
       const cold = seg(t, 6.6, 7.2) - seg(t, 10.2, 11.0);
       if (t > 6.6) st.once('door', () => { sfx('door'); sfx('cold'); });
@@ -6845,29 +6832,6 @@ const SCENES = {
       if (t > 16.2) st.once('z', () => { sfx('snore'); snoreZ(headAt()); });
       K.chef.pose(p, t, dt, snap); return cold;
     },
-  },
-  sleep: {
-    dur: 14, night: true, topFrom: 11.4,
-    cam: [[0, [-1.5, 1.75, 1.3], [0.4, 1.15, -1.6], 48], [4.2, [1.15, 1.5, 0.75], [0, 1.05, -1.1], 42], [5.4, [0.42, 1.2, 0.38], [0.1, 0.98, -0.5], 40], [7.0, [0.38, 1.2, 0.36], [0.1, 1.0, -0.6], 40], [7.6, [0.24, 1.32, 0.3], [0, 1.14, -1.1], 42], [9.6, [0.22, 1.34, 0.4], [0, 1.1, -1.1], 42], [11.2, [0.2, 1.6, 0.8], [0, 1.0, -0.8], 42]],
-    start(st) { K.crate.visible = false; K.chef.root.position.copy(ROOM.nap); K.chef.root.rotation.set(0, 0, 0); st.brave = st.spr.slice().sort((a, b) => b.p.x - a.p.x || a.p.y - b.p.y)[3] || st.spr[0]; if (st.brave) st.brave.own = true; },
-    update(st, t, dt, snap) {
-      let p = napPose(t);
-      if (t > 6.9 && t < 9.4) { // he half wakes, looks about, and drops off again
-        const q = t - 6.9; p = q < 1.5 ? { clip: 'Sleep_on_Desk', time: 17 + Math.min(1.3, q * 2.6), fade: 0.1, face: q > 0.2 ? 'wide' : 'sleep', head: [-0.42, Math.sin(q * 4.2) * 0.45, 0] } : doze(clamp((q - 1.5) / 1.0, 0, 1)); if (q >= 1.5) p.time = 3.4 + (q - 1.5) * 2.8;
-      }
-      K.clockSpin = t * 0.45;
-      const n = Math.floor(t / 2.2); if (n !== st.lastZ && (t < 6.4 || t > 9.8) && t < 12) { st.lastZ = n; snoreZ(headAt()); sfx('snore'); }
-      const b = st.brave;
-      if (b) { // one brave veg tries to sneak off
-        let off = 0; if (t > 4.6 && t < 6.9) off = Math.min(4, Math.floor((t - 4.6) / 0.5) + 1) * 0.036; else if (t >= 6.9) off = lerp(0.144, 0, seg(t, 8.3, 8.8));
-        b.s.position.copy(b.home); b.s.position.x += off; b.s.scale.setScalar(b.size); if (t > 4.6 && t < 6.6) b.s.position.y += Math.abs(Math.sin(((t - 4.6) / 0.5) * Math.PI)) * 0.03; if (t > 8.3 && t < 8.8) b.s.position.y += Math.sin(((t - 8.3) / 0.5) * Math.PI) * 0.07;
-        st.setMood(b, t > 4.4 && t < 6.9 ? 'hope' : t >= 6.9 && t < 9 ? 'shock' : 'scared');
-      }
-      if (t > 6.9) st.once('snort', () => { sfx('snort'); st.spr.forEach(v => v !== b && st.setMood(v, 'shock')); if (b) K.bubble('!', b.home.clone().add(V(0.14, 0.1, 0)), 1.2, 0.1); });
-      if (t > 9.4) st.once('calm', () => { st.spr.forEach(v => st.setMood(v, 'scared')); });
-      K.chef.pose(p, t, dt, snap); return 0;
-    },
-    end() { K.clockSpin = 0; },
   },
   ending: {
     dur: 13.5, night: false, topFrom: 99,
@@ -6981,7 +6945,7 @@ const Scenes = {
     Scenes.stopLive(); resize();
     return new Promise(res => {
       if (P) cleanup();
-      K.setNight(def.night); K.chef.root.position.set(0, 0, -3.6); K.chef.root.rotation.set(0, name === 'intro' ? 0 : -0.1, 0); K.crate.visible = false;
+      if (def.time) K.setTime(def.time); else K.setNight(def.night); K.chef.root.position.set(0, 0, -3.6); K.chef.root.rotation.set(0, -0.1, 0); K.crate.visible = false;
       P = setupPlay(name, o); P.def = def; P.res = res; P.snap = true; def.start(P);
       Scenes.active = true; keys.clear(); drag = null;
       step3(0); canvas.classList.add('cut', 'on'); canvas.offsetWidth; canvas.classList.remove('cut');
@@ -6992,6 +6956,7 @@ const Scenes = {
     if (!P || P.skipped) return; P.skipped = true; const d = P.def;
     P.t = Math.max(P.t, Math.min(d.topFrom, d.dur)); P.quiet = true; P.snap = true;
     P.spr.forEach(v => { v.fly = null; if (P.name !== 'ending') { v.s.visible = true; v.s.position.copy(v.home); v.s.material.rotation = 0; } P.setMood(v, 'scared'); }); ['fly', 'panic', 'door', 'snort'].forEach(k => P.fired.add(k)); restCrate(true); K.clearBubbles();
+    if (d.time) goHome(P);
   },
   // the screen changed shape: land on the board's new place
   reframe(rect) { if (P) P.o.rect = rect; },
@@ -7003,7 +6968,9 @@ const Scenes = {
   share: () => ({ R, K, scene, assets }),
   _K: () => K, _three: () => ({ R, scene, cam }),
 };
-function dispose(st) { scene.remove(st.group); st.group.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); st.tex.dispose(); st.mask.dispose(); }
+function dispose(st) { scene.remove(st.group); (st.props || []).forEach(p => p.traverse(o => { if (o.material && o.material.map) o.material.map.dispose(); })); st.group.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); st.tex.dispose(); st.mask.dispose(); }
+// a chapter story hands over: everyone is back in their own square, and the props are gone
+function goHome(st) { (st.props || []).forEach(o => (o.visible = false)); st.spr.forEach(v => { v.own = false; v.fly = null; v.s.visible = true; v.s.material.rotation = 0; v.s.position.copy(v.home); st.setMood(v, 'scared'); }); }
 function cleanup() { if (!P) return; if (P.def.end) P.def.end(); dispose(P); K.clearBubbles(); P = null; }
 
 // is this thing right in front of the camera? (up: how far its middle is from its origin)
@@ -7020,6 +6987,7 @@ function step3(dt, noDraw) {
   if (keys.has('i')) st.pitch = clamp(st.pitch + dt * 0.8, -0.5, 0.6); if (keys.has('k')) st.pitch = clamp(st.pitch - dt * 0.8, -0.5, 0.6);
   const cold = def.update(st, Math.min(t, def.dur), dt, st.snap) || 0; st.snap = false;
   st.spr.forEach(v => tickFly(st, v, t)); shiver(st, t); K.tick(t + 5, dt, cold);
+  if (def.time && t > def.topFrom && !st.landed) { st.landed = true; goHome(st); }
   if (noDraw) return;
   const c = camAt(def.cam, t);
   // I J K L or a drag turn the camera around what it's looking at
@@ -7054,6 +7022,887 @@ canvas.addEventListener('webglcontextlost', e => {
 
 window.Scenes = Scenes;
 dispatchEvent(new Event('kitchen'));
+
+/* ===== The stage for the chapter stories: what every chapter's scene is built from. One file per chapter follows. See STAGE.md. ===== */
+const COUNTER = ROOM.counterTop, CELL = st => (st.o.cs / st.o.rect.w) * st.bwW; // one square of the board, in metres
+const VEG = { cucumber: 0, carrot: 1, avocado: 2, radish: 3, shiitake: 4, lemon: 5, eggplant: 6 };
+
+// the veg of this kind closest to a square (column, row); not one that already has a part
+function cast(st, kind, x, y) {
+  const free = st.spr.filter(v => !v.part), kin = free.filter(v => v.p.t === kind && !v.p.s), from = kin.length ? kin : free;
+  const v = from.sort((a, b) => Math.hypot(a.p.x - x, a.p.y - y) - Math.hypot(b.p.x - x, b.p.y - y))[0] || st.spr[0];
+  v.part = true; return v;
+}
+// an actor's whole picture for this moment. x, y, z are metres from home; rot in radians; sx, sy squash about the feet
+function act(st, v, { x = 0, y = 0, z = 0, rot = 0, sx = 1, sy = 1, mood, size = 1 }) {
+  v.own = true; v.s.visible = true; v.s.position.set(v.home.x + x, v.home.y + y, v.home.z + z); v.s.material.rotation = rot; v.s.scale.set(v.size * sx * size, v.size * sy * size, 1); if (mood) st.setMood(v, mood);
+}
+const rest = v => { v.own = false; v.s.material.rotation = 0; }; // back to shivering in their own square
+// n little hops from a to b (offsets [x, y, z] from home) between t0 and t1, landing with a squash. Hand the answer to act().
+function hops(t, t0, t1, a, b, n = 3, high = 0.05) {
+  const q = clamp((t - t0) / (t1 - t0), 0, 1), s = q * n, k = Math.min(n - 1, Math.floor(s)), f = q >= 1 ? 1 : s - k, go = (k + smooth(f)) / n, up = Math.sin(f * Math.PI);
+  const sq = q > 0 && q < 1 ? Math.max(0, 1 - Math.min(f, 1 - f) * 7) : 0;
+  return { x: lerp(a[0], b[0], go), y: lerp(a[1], b[1], go) + up * high, z: lerp(a[2], b[2], go), sx: 1 + sq * 0.14 - up * 0.05, sy: 1 - sq * 0.17 + up * 0.07 };
+}
+const mood = (st, m, but = []) => st.spr.forEach(v => { if (!but.includes(v)) st.setMood(v, m); });
+// a prop: any three.js object. It leaves with the scene, and disappears when the player skips
+function prop(st, o, x = 0, y = 0, z = 0) { o.position.set(x, y, z); o.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); st.group.add(o); (st.props = st.props || []).push(o); return o; }
+// a small flat picture drawn in code (draw gets a 128 px canvas), always facing the camera. size in metres
+function picture(st, draw, size, x, y, z) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctex(128, 128, draw), transparent: true, depthWrite: false, toneMapped: false })); s.scale.setScalar(size); s.renderOrder = 4; return prop(st, s, x, y, z);
+}
+// a bubble with a picture in it instead of a sign. Same name, same picture: it's only drawn once
+function think(name, draw, at, life = 1.8, size = 0.24) {
+  if (!K.bubbleTex[name]) K.bubbleTex[name] = texBubble(' ', x => { x.save(); x.translate(128, 110); draw(x); x.restore(); });
+  K.bubble(name, at, life, size);
+}
+const thinkVeg = (st, kind, m, at, life, size) => think('veg' + kind + m, x => x.drawImage(st.o.pieceTex(kind, 0, m), -66, -70, 132, 132), at, life, size);
+const over = (v, up = 0.1) => v.s.position.clone().add(V(0, up, 0)); // just above an actor, for bubbles
+const byChef = (up = 1.5) => V(K.chef.root.position.x + 0.27, up, K.chef.root.position.z + 0.2); // beside his head when he stands
+
+// He sits down on his stool and drops off: 0.8 s to sit, `slow` s to nod off, then asleep for good. Returns his pose.
+function dropOff(t, t0, from = [-0.05, SZ], slow = 1.8) {
+  const q = seg(t, t0, t0 + 0.8), r = K.chef.root, n = ROOM.nap;
+  r.position.set(lerp(from[0], n.x, q), lerp(0, n.y, q), lerp(from[1], n.z, q)); r.rotation.y *= 0.8;
+  if (t > t0 + 0.8 + slow) return napPose(t);
+  const p = doze(clamp((t - t0 - 0.8) / slow, 0, 1)); if (t < t0 + 0.8) p.time = 1; return p;
+}
+const seated = () => { K.chef.root.position.copy(ROOM.nap); K.chef.root.rotation.set(0, 0, 0); };
+// awake at the counter, sitting: how = 0 drowsy to 1 bolt upright, turn = where his head points (-1..1)
+const sitUp = (t, how = 1, turn = 0, face = 'awake') => ({ clip: 'Sleep_on_Desk', time: 17 + how * 1.35, fade: 0.15, face, head: [-0.42, turn * 0.5, 0] });
+// snores while asleep, one breath every 2.2 s
+function snores(st, t) { const n = Math.floor(t / 2.2); if (n !== st.lastZ) { st.lastZ = n; if (!st.skipped) { snoreZ(headAt()); if (n % 2 === 0) sfx('snore', 0.7); } } }
+
+/* ===== Chapter 1, "Early morning": he tips the veg out of the crate, but one carrot won't let go. ===== */
+SCENES.chapter1 = (() => {
+  const X = -0.05, KINDS = [VEG.carrot, VEG.cucumber, VEG.shiitake, VEG.avocado, VEG.radish];
+  // when things happen
+  const POUR = 2.75, PEEK = 4.35, SEEN = 5.35, TIP = 6.25, SLIP = 7.45, POP = 8.05, LAND = 8.6, SHING = 9.55, DOWN = 11.45, SIT = 12, ASLEEP = 13.5;
+  const RIM = { y: 0.2, z: 0.17 }; // the crate's front edge, in its own space
+  // the camera. `at` measures from the carrot's own square; a wide screen shows less height, so it stands further back for the crate and the ending
+  const shots = (home, wide) => {
+    const at = (x, y, z) => [home.x + x, home.y + y, home.z + z], f = wide ? 52 : 40, back = wide ? 0.32 : 0, ex = home.x * (wide ? 0.2 : 0.6);
+    return [
+      [0, [-1.25, 1.62, 0.9], [-2.35, 1.15, -2.6], 44], [1.1, [-0.9, 1.6, 0.85], [-2.1, 1.15, -2.0], 44], [2.8, [0.3, 1.55, 0.75], [-0.04, 1.12, -1.0], 44], [4.0, [0.26, 1.55, 0.6], [-0.04, 1.12, -0.95], 44],
+      [4.6, [0.08, 1.52, -0.2], [-0.02, 1.27, -1.0], f], [6.2, [0.08, 1.52, -0.2], [-0.02, 1.27, -1.0], f], [6.8, [0.1, 1.5, -0.12], [-0.02, 1.2, -1.0], f], [8.0, [0.1, 1.48, -0.14], [-0.02, 1.2, -1.0], f],
+      [8.6, at(0.03, 0.44, 0.27), at(0, 0.05, -0.06), 40], [9.65, at(0.03, 0.41, 0.25), at(0, 0.05, -0.06), 40],
+      [10.2, [-0.2, 1.42, 0.6], [0.02, 1.16, -1.05], 40], [11.6, [-0.16, 1.42, 0.56], [0.02, 1.15, -1.05], 40], [13.0, [ex + 0.06, 1.4 + back, 0.64 + back], [ex, 1.02, -0.6], 40], [14.4, [ex + 0.06, 1.4 + back, 0.6 + back], [ex, 1.01, -0.6], 40],
+    ];
+  };
+  const tmpA = V(0, 0, 0), tmpB = V(0, 0, 0), up = V(0, 1, 0);
+
+  // the crate in his hands: height, distance, tip, and a shake
+  function hold(p, y, z, tip, x = X, roll = 0) {
+    const c = K.crate; c.visible = true; c.position.set(x, y, z); c.rotation.set(tip, 0, roll); c.updateMatrixWorld(true);
+    p.left = crateGrip(1); p.right = crateGrip(-1); p.hold = 1;
+  }
+  const inCrate = (x, y, z) => K.crate.localToWorld(V(x, y, z));
+  // put an actor at a point in the room
+  const actAt = (st, v, w, o = {}) => act(st, v, { ...o, x: w.x - v.home.x, y: w.y - v.home.y, z: w.z - v.home.z });
+  function stick(m, a, b) { m.position.copy(a).lerp(b, 0.5); m.scale.set(1, a.distanceTo(b), 1); m.quaternion.setFromUnitVectors(up, tmpB.copy(b).sub(a).normalize()); }
+
+  // three shakes, each with a wind-up; 0 when still
+  const shake = t => { let s = 0; [TIP + 0.75, SLIP - 0.05, POP - 0.3].forEach((t0, k) => { const q = (t - t0) / 0.36; if (q > 0 && q < 1) s += Math.sin(q * Math.PI * 4) * Math.sin(q * Math.PI) * (0.7 + k * 0.25); }); return s; };
+
+  return {
+    time: 'dawn', dur: 17, topFrom: 14.4, cam: [],
+    start(st) {
+      const h = st.hero = cast(st, VEG.carrot, 4, 14); h.own = true; this.cam = shots(h.home, innerWidth > innerHeight);
+      st.pal = cast(st, VEG.shiitake, h.p.x > 3 ? h.p.x - 1 : h.p.x + 1, 14);
+      st.near = st.spr.filter(v => v !== h && v !== st.pal && v.home.distanceTo(h.home) < CELL(st) * 1.6);
+      st.rest = st.spr.filter(v => v !== h);
+      st.spr.forEach(v => (v.s.visible = false));
+      fillCrate(8); K.crate.inside.children.forEach((s, k) => { s.material.map = pieceTex(KINDS[k % 5], 0, 'scared'); });
+      // the steel he sharpens on, with a wooden handle
+      const std = o => new THREE.MeshStandardMaterial(o);
+      st.rod = new THREE.Group(); st.rod.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.006, 0.24, 12), std({ color: 0xc9ced4, metalness: 1, roughness: 0.3 })));
+      const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.09, 4, 12), std({ color: 0x4a2c1a, roughness: 0.55 })); grip.position.y = -0.17; st.rod.add(grip);
+      prop(st, st.rod); st.rod.visible = false;
+      // the carrot's arms: two sticks and two mittens
+      const ink = std({ color: 0x3b2418, roughness: 0.8 }), mit = std({ color: 0xf08a2c, roughness: 0.6 });
+      st.arms = [-1, 1].map(side => ({ side, arm: prop(st, new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 1, 8), ink)), hand: prop(st, new THREE.Mesh(new THREE.SphereGeometry(0.0095, 14, 10), mit)) }));
+      st.arms.forEach(a => { a.arm.visible = a.hand.visible = false; });
+      const star = x => { x.translate(64, 64); x.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 24 : 54, a = (k * Math.PI) / 5 - Math.PI / 2; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); x.lineJoin = 'round'; x.lineWidth = 12; x.strokeStyle = '#3b2418'; x.stroke(); x.fillStyle = '#ffd34d'; x.fill(); };
+      st.stars = [0, 1, 2].map(() => picture(st, star, 0.024, 0, 0, 0)); st.stars.forEach(s => (s.visible = false));
+    },
+    update(st, t, dt, snap) {
+      const h = st.hero, w = walkTo([[0.1, DX, -3.4], [1.15, DX, -1.75], [POUR, X, SZ]], t), cold = seg(t, -0.4, 0.4) - seg(t, 1.7, 2.6);
+      st.once('door', () => { sfx('door'); sfx('cold'); });
+      if (t >= this.topFrom) { K.crate.visible = false; st.knife.position.copy(st.knifeHome); st.knife.rotation.set(0, 0, 0); const p = napPose(t); seated(); snores(st, t); K.chef.pose(p, t, dt, snap); return 0; }
+
+      if (t > POUR - 0.45) w.heading = 0; // he turns to the board as he gets there, and the crate comes round with him
+      let p = w.walking ? walkPose(w) : stand(t);
+      if (t < SIT) place(st, w, dt);
+      const sh = shake(t);
+      // ---- the crate
+      if (t < POUR) carry(p);
+      else if (t < 9.2) {
+        const a = seg(t, POUR, POUR + 0.35), tip1 = seg(t, POUR + 0.1, POUR + 0.6) - seg(t, 3.85, 4.3), tip2 = seg(t, TIP, TIP + 0.5) - seg(t, 8.35, 8.7), peer = seg(t, SEEN + 0.35, SEEN + 0.7) - seg(t, TIP, TIP + 0.3), off = seg(t, 8.5, 9.1);
+        hold(p, lerp(0.98, 1.1, a) + tip1 * 0.08 + tip2 * 0.03 + sh * 0.03 - off * 0.55, lerp(-1.0, -0.87, a) - tip2 * 0.1 - off * 0.3, lerp(0.06, 0, a) + tip1 * 1.05 + tip2 * 0.9 + peer * -0.12 + sh * 0.1, X - off * 0.5, sh * 0.05);
+        p.lean = 0.1 * a + tip1 * 0.14 + peer * 0.16; p.hold = 1 - seg(t, 9, 9.2);
+        p.look = [0, 0.25 + peer * 0.3 + tip2 * 0.1, tip2 * 0.16];
+        p.face = t > SEEN + 0.1 && t < TIP + 0.2 ? 'wide' : t > 4 && t < SEEN ? 'happy' : 'awake';
+      } else { K.crate.visible = false; }
+
+      // ---- everyone else tumbles out
+      if (t > POUR + 0.4) st.once('fly', () => { K.crate.inside.visible = false; fly(st.rest, POUR + 0.4, 0.95 / st.rest.length, V(X, 1.12, -0.72)); });
+
+      // ---- the carrot that stayed
+      let arms = false;
+      if (t < POUR + 0.4) h.s.visible = false;
+      else if (t < TIP + 0.15) {
+        // tucked away in the crate; then up over the edge for a look: is it over?
+        const pk = seg(t, PEEK, PEEK + 0.3) - seg(t, SEEN + 0.45, SEEN + 0.6), turn = Math.sin((t - PEEK) * 5) * pk;
+        actAt(st, h, inCrate(0.07 + turn * 0.012, 0.03 + pk * 0.122, 0.09), { rot: -turn * 0.1, sy: 1 + (1 - pk) * -0.1, mood: t < PEEK ? 'squeeze' : t < SEEN + 0.1 ? 'hope' : 'shock' });
+        const grab = seg(t, PEEK + 0.12, PEEK + 0.3) - seg(t, SEEN + 0.35, SEEN + 0.5);
+        if (grab > 0.25) arms = true;
+        st.arms.forEach(a => { const g = inCrate(0.07 + a.side * 0.04, RIM.y - 0.03 + grab * 0.036, RIM.z + 0.004); a.hand.position.copy(g); a.hand.scale.setScalar(Math.max(0.01, grab)); stick(a.arm, inCrate(0.07 + a.side * 0.03, RIM.y - 0.03, 0.1), g); });
+      } else if (t < POP) {
+        // hanging from the edge by both mittens, then by one
+        const slip = seg(t, SLIP + 0.1, SLIP + 0.3), slide = seg(t, TIP + 0.15, TIP + 0.45), out = seg(t, TIP + 0.38, TIP + 0.7), e = inCrate(0.07, lerp(0.03, RIM.y, slide), lerp(0.09, RIM.z, out)), swing = Math.sin((t - TIP) * 7) * 0.1 + sh * 0.25 - slip * 0.32, long = 1.02 + Math.max(0, sh) * 0.22;
+        arms = out > 0.02; e.z += 0.02 * out; e.y -= out * 0.125; e.x += swing * 0.05 + slip * 0.012;
+        actAt(st, h, e, { rot: swing, sy: long, sx: 2 - long, mood: sh ? 'squeeze' : slip ? 'shock' : 'scared' });
+        st.arms.forEach(a => {
+          const g = inCrate(0.07 + a.side * 0.036, RIM.y, RIM.z); g.z += 0.012;
+          const s = tmpA.copy(h.s.position).add(V(a.side * 0.024 - swing * 0.05, 0.05 * long, -0.002)).clone();
+          g.lerp(s, 1 - Math.min(1, out * 2.5));
+          if (a.side === -1 && slip) g.lerp(s.clone().add(V(-0.045, 0.01 + Math.sin(t * 22) * 0.014, 0.01)), slip);
+          a.hand.position.copy(g); a.hand.scale.setScalar(1); stick(a.arm, s, g);
+        });
+      } else if (t < LAND) {
+        const q = (t - POP) / (LAND - POP), from = st.popFrom || (st.popFrom = h.s.position.clone().sub(h.home));
+        act(st, h, { x: from.x * (1 - q), y: from.y * (1 - q) + Math.sin(q * Math.PI) * 0.2, z: from.z * (1 - q), rot: -q * Math.PI * 2, sy: 1.1, sx: 0.94, mood: 'shock' });
+      } else if (t < SIT + 0.9) {
+        // plop: flat as a pancake, one bounce, then round and round
+        const q = t - LAND, b = clamp((q - 0.12) / 0.4, 0, 1), b2 = clamp((q - 0.52) / 0.24, 0, 1), flat = q < 0.12 ? 1 : Math.max(0, 1 - Math.abs(q - 0.55) * 9) * 0.6, daze = seg(q, 0.6, 0.8) * (1 - seg(t, SHING, SHING + 0.12)), jolt = Math.sin(seg(t, SHING, SHING + 0.3) * Math.PI);
+        act(st, h, { y: Math.sin(b * Math.PI) * 0.055 + Math.sin(b2 * Math.PI) * 0.012 + jolt * 0.03, rot: daze * Math.sin(q * 7) * 0.2, sx: 1 + flat * 0.36, sy: 1 - flat * 0.38, x: t > SHING + 0.3 ? Math.sin(t * 55) * 0.0018 : 0, mood: t < SHING ? 'squeeze' : t < DOWN + 0.3 ? 'shock' : 'scared' });
+      }
+      st.arms.forEach(a => { a.arm.visible = a.hand.visible = arms; });
+      st.stars.forEach((s, k) => { const on = seg(t, LAND + 0.4, LAND + 0.6) - seg(t, SHING - 0.05, SHING + 0.1), a = t * 5 + (k * Math.PI * 2) / 3; s.visible = on > 0; s.position.copy(h.s.position).add(V(Math.cos(a) * 0.045, 0.118 + Math.sin(a) * 0.006, Math.sin(a) * 0.045)); s.scale.setScalar(0.024 * on + 0.0001); });
+      // the neighbours are bounced by the landing
+      if (t > LAND && t < LAND + 0.5) st.near.forEach(v => { const q = clamp((t - LAND) / 0.4, 0, 1), dx = v.home.x - h.home.x; act(st, v, { x: dx * 0.06 * Math.sin(q * Math.PI), y: Math.sin(q * Math.PI) * 0.03, rot: -Math.sign(dx) * 0.16 * Math.sin(q * Math.PI), mood: 'shock' }); });
+      else if (t >= LAND + 0.5) st.once('nearHome', () => st.near.forEach(rest));
+
+      // ---- the knife is sharpened, and laid back down
+      const on = t > 9.4 && t < SIT;
+      if (on) {
+        const s = Math.sin((t - 9.4) * 8), work = 1 - seg(t, DOWN - 0.15, DOWN), lay = seg(t, DOWN - 0.1, DOWN + 0.35), go = seg(t, DOWN + 0.35, SIT);
+        const kx = 0.05 + s * 0.05 * work, ky = 1.25 + s * 0.03 * work, kp = V(kx, ky, -0.93).lerp(st.knifeHome, lay);
+        st.knife.position.copy(kp); st.knife.rotation.set((Math.PI / 2 - 0.3) * (1 - lay), 0, -0.3 * (1 - lay), 'ZYX');
+        const handle = V(0.09, 0.0, -0.045).applyEuler(st.knife.rotation).add(kp);
+        p.left = handle; p.right = V(-0.17, 1.17 - lay * 0.15, -1.02); p.hold = seg(t, 9.4, 9.5) * (1 - go); p.lean = lay * (1 - go) * 0.6; p.look = [lay * 0.2, 0.18, 0]; p.face = 'happy';
+        st.rod.visible = lay < 0.9; st.rod.position.set(-0.05, 1.29 - lay * 0.5, -0.95 - lay * 0.2); st.rod.rotation.set(0.15, 0, -0.7);
+        const n = Math.floor(((t - 9.4) * 8) / Math.PI); if (work === 1 && n !== st.stroke) { st.stroke = n; st.once('shing' + n, () => sfx('shing')); }
+      } else { st.rod.visible = false; st.knife.position.copy(st.knifeHome); st.knife.rotation.set(0, 0, 0); }
+      if (t >= SIT) { p = dropOff(t, SIT, [X, SZ], 0.7); if (t > ASLEEP - 0.2) snores(st, t); }
+
+      // ---- moods, bubbles and sounds
+      if (t > PEEK) st.once('peek', () => window.Sfx && Sfx.tone(587, 784, 0.12, 'triangle', 0.06));
+      if (t > SEEN) st.once('seen', () => K.bubble('?', V(X + 0.15, 1.49, -1.2), 1.2, 0.15));
+      [TIP + 0.75, SLIP - 0.05, POP - 0.3].forEach((t0, k) => { if (t > t0) st.once('rattle' + k, () => [0, 0.09, 0.18, 0.27].forEach(d => window.Sfx && Sfx.noise(0.05, 900, 500, 0.12, d, 2))); });
+      if (t > POP) st.once('pop', () => window.Sfx && Sfx.tone(392, 1047, 0.22, 'triangle', 0.12));
+      if (t > LAND) st.once('plop', () => { if (window.Sfx) { Sfx.tone(262, 131, 0.16, 'sine', 0.22); Sfx.tone(196, 147, 0.09, 'sine', 0.1, 0.52); } });
+      if (t > LAND + 0.7) st.once('settle', () => mood(st, 'scared', [h]));
+      if (t > SHING) st.once('panic1', () => { mood(st, 'shock'); K.bubble('!', over(h, 0.11), 1.0, 0.08); sfx('eep'); });
+      if (t > SHING + 0.5) st.once('panic2', () => st.rest.filter((_, k) => k % 13 === 0).forEach(v => K.bubble('!', over(v, 0.09), 1.3, 0.08)));
+      if (t > SIT + 0.6) st.once('calm', () => mood(st, 'scared'));
+      // ---- is he asleep? the carrot and a shy shiitake stretch for a look
+      if (t > SIT + 0.9) [[h, ASLEEP - 0.35, 1], [st.pal, ASLEEP - 0.1, -1]].forEach(([v, t0, side]) => {
+        const k = seg(t, t0, t0 + 0.25) - seg(t, 14.15, 14.38); act(st, v, { y: Math.abs(Math.sin(k * Math.PI)) * 0.015 + k * 0.012, z: -k * 0.02, rot: k * side * 0.16, sy: 1 + k * 0.3, sx: 1 - k * 0.08, mood: t > t0 ? 'hope' : 'scared' });
+      });
+      K.chef.pose(p, t, dt, snap); return cold;
+    },
+    end() { K.crate.visible = false; },
+  };
+})();
+
+/* ===== Chapter 2, "Mid-morning": the count. He counts the veg to see if any are missing, and one carrot wants to be counted twice.
+   Counting works on him the way counting sheep does. ===== */
+SCENES.chapter2 = (() => {
+  // the line-up on the strip of counter between the board and the chef. The sixth place is empty until the carrot sneaks there.
+  const LINE = -0.74, BEHIND = -0.84, spot = k => -0.215 + k * 0.089;
+  const FIRST = [2.0, 2.5, 3.0, 3.5, 4.0, 4.65], AGAIN = [7.0, 7.8, 8.8, 10.1]; // the moments his hand dips: at places 0 to 5, then again at 1 to 4
+  const RUN = 2.55, THERE = 4.05, NOD = 10.35, SAG = 11.6, HOME = 12.05, OFF = 13.2;
+  const sheep = x => {
+    x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#3b2418'; x.lineWidth = 9;
+    [-24, -8, 16, 30].forEach(a => { x.beginPath(); x.moveTo(a, 24); x.lineTo(a, 52); x.stroke(); });
+    const wool = [[-34, 4, 22], [-20, -18, 24], [6, -24, 25], [30, -12, 23], [36, 10, 20], [12, 20, 24], [-16, 20, 23]];
+    x.lineWidth = 12; wool.forEach(([a, b, r]) => { x.beginPath(); x.arc(a, b, r, 0, 7); x.stroke(); });
+    x.fillStyle = '#fff6e6'; wool.forEach(([a, b, r]) => { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); }); x.fillRect(-30, -20, 60, 40);
+    x.fillStyle = '#5b4038'; x.beginPath(); x.ellipse(-48, -8, 17, 23, 0.35, 0, 7); x.fill(); x.beginPath(); x.ellipse(-30, -24, 12, 6, 0.5, 0, 7); x.fill();
+    x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.arc(-52, -10, 6, 0.2, 2.9); x.stroke();
+  };
+  // where his hand hovers: over which place, and how far into a dip (0..1)
+  function hand(t) {
+    const at = (list, from) => { let k = 0; while (k < list.length - 1 && t > (list[k] + list[k + 1]) / 2 + 0.05) k++; const a = list[k], b = list[k + 1], p = k ? list[k - 1] : a - 0.5;
+      const q = t <= a ? seg(t, lerp(p, a, 0.35), a - 0.06) : 1; return { x: lerp(k ? spot(from + k - 1) : spot(from), spot(from + k), q), k, d: t - a, gap: Math.min(1.4, b ? b - a : 0.8) }; };
+    if (t < 5.9) return at(FIRST, 0);
+    const h = at(AGAIN, 1), back = seg(t, 6.0, 6.75); h.x = lerp(spot(5), h.x, back); return h;
+  }
+  // bubbles: above his head on a tall screen, beside it on a wide one, where there's no room above
+  const byHead = up => innerWidth > innerHeight * 0.8 ? headAt(-0.04).add(V(0.22, 0, 0)) : headAt(up);
+  const dip = (h, w) => Math.max(0, 1 - Math.abs(h.d) / w); // down and up again
+  return {
+    time: 'morning', dur: 16, topFrom: 13.4,
+    cam: [[0, [0.05, 1.56, 0.32], [0, 1.16, -1.0], 37], [1.8, [0.04, 1.55, 0.3], [0, 1.12, -1.0], 34], [8.0, [0.04, 1.55, 0.3], [0, 1.12, -1.0], 34], [10.2, [0.07, 1.52, 0.24], [0.02, 1.12, -1.0], 34],
+      [11.3, [0.22, 1.32, -0.08], [0.15, 1.04, -0.85], 32], [12.5, [0.22, 1.32, -0.08], [0.15, 1.04, -0.85], 32], [13.4, [0.2, 1.52, 0.45], [0.02, 1.06, -0.85], 37]],
+    start(st) {
+      seated(); K.crate.visible = false;
+      const kinds = [VEG.carrot, VEG.cucumber, VEG.shiitake, VEG.lemon, VEG.cucumber];
+      st.row = kinds.map((k, i) => cast(st, k, 1.1 + i, 0));
+      st.row.forEach((v, k) => { v.to = [spot(k) - v.home.x, COUNTER + 0.002 - v.home.y, LINE - v.home.z]; v.end = [spot(5) - v.home.x, v.to[1], v.to[2]]; });
+      st.low = st.spr.filter(v => !v.part && v.p.y === 0 && Math.abs(v.home.x) < 0.33); // those in front keep their heads down, so the line-up is easy to see
+      st.gone = x => { [0, 1].forEach(k => x.drawImage(st.o.pieceTex([VEG.carrot, VEG.cucumber][k], 0, 'scared'), -100 + k * 56, -52, 104, 104)); x.strokeStyle = '#8a7a90'; x.lineWidth = 6; x.setLineDash([9, 9]); x.beginPath(); x.ellipse(60, 4, 25, 38, 0, 0, 7); x.stroke(); };
+    },
+    update(st, t, dt, snap) {
+      if (t >= this.topFrom) { seated(); snores(st, t); K.chef.pose(napPose(t), t, dt, snap); return 0; }
+      seated();
+      // ---- the chef ----
+      const h = hand(t), slow = seg(t, 6.8, 10.2), hold = 1 - seg(t, NOD + 0.45, NOD + 0.95);
+      const puzzled = seg(t, 4.8, 5.05) - seg(t, 5.95, 6.3), down = dip(h, 0.2 + slow * 0.25);
+      let turn = h.x * 1.6; if (t > 4.95 && t < 6.1) turn = lerp(0.4, -0.55, seg(t, 5.15, 5.45) - seg(t, 5.75, 6.05));
+      turn *= seg(t, 1.2, 1.7);
+      const p = sitUp(t, 1 - 0.35 * slow, 0, t > 4.75 && t < 6 ? 'wide' : t > 8.95 ? 'sleep' : 'awake');
+      p.head = [-0.3 + slow * 0.2 + 0.2 * slow * Math.max(0, Math.sin((t - 8.3) * 2.6)), turn, puzzled * 0.22];
+      // right hand: rests on the counter, then hovers over the row. Left hand: scratches his head while he's puzzled, otherwise rests.
+      const up = seg(t, 1.2, 1.8) - seg(t, 10.3, 10.85), scratch = Math.max(1 - seg(t, 0.9, 1.5), puzzled);
+      p.right = V(-0.27, 0.96, -1.0).lerp(V(h.x - 0.03, 1.15 - smooth(down) * 0.06 - slow * 0.01, -0.87), up); if (t < NOD) p.right.y += Math.sin(clamp(up, 0, 1) * Math.PI) * 0.05;
+      p.left = V(lerp(0.27, 0.12, seg(t, NOD, NOD + 0.8)), 0.96, -1.0).lerp(K.chef.B.Head.getWorldPosition(V(0, 0, 0)).add(V(0.17, 0.11 + Math.sin(t * 15) * 0.012, -0.03)), scratch); p.hold = hold; p.lean = 0.08;
+      if (t > NOD) { const q = seg(t, NOD, NOD + 1.5); p.time = lerp(17.87, 16.4, q); p.sleep = q > 0.6; p.face = 'sleep'; p.head = [lerp(-0.1 + 0.2 * Math.max(0, Math.sin((NOD - 8.3) * 2.6)), NAP_HEAD[0] * 2, q), lerp(turn, NAP_HEAD[1] * 2, q), NAP_HEAD[2] * 2 * q]; if (q >= 1) Object.assign(p, napPose(t)); }
+      // ---- the row ----
+      st.row.forEach((v, k) => {
+        if (t < 1.75) { const j = hops(t, 0.55 + k * 0.09, 1.15 + k * 0.09, [0, 0, 0], v.to, 2, 0.05); act(st, v, { ...j, mood: 'scared' }); return; }
+        if (t > OFF) { rest(v); return; }
+        const br = Math.sin(t * 3 + k * 2) * 0.012, away = HOME + (k ? k * 0.06 : 0.4);
+        if (t > away) { const j = hops(t, away, away + 0.75, k ? v.to : v.end, [0, 0, 0], 2, 0.05); act(st, v, { ...j, mood: k ? 'hope' : 'scared' }); return; }
+        const times = k ? [FIRST[k], AGAIN[k - 1]] : [FIRST[0], FIRST[5]];
+        const c = times.reduce((m, a) => Math.max(m, seg(t, a - 0.16, a) - seg(t, a + 0.1, a + 0.35)), 0), up = times.reduce((m, a) => Math.max(m, seg(t, a + 0.1, a + 0.3) - seg(t, a + 0.5, a + 0.8)), 0);
+        const deep = k === 2 ? 0.34 : 0.2, a = { x: v.to[0], y: v.to[1], z: v.to[2], sx: 1 + c * deep * 0.6 - up * 0.05, sy: 1 - c * deep + up * 0.09 + br, mood: c > 0.3 && k ? 'squeeze' : 'scared' };
+        if (k && t > THERE) { const s = seg(t, THERE, THERE + 0.2) - seg(t, 6.0, 6.4); if (s > 0.3) a.mood = 'shock'; if (k === 4) a.rot = 0.16 * s; } // budged up by the newcomer
+        if (!k) { // the carrot
+          if (t > RUN && t < THERE) {
+            const j = hops(t, RUN, THERE, [0, 0, 0], [spot(5) - spot(0), 0, 0], 6, 0.035), z = seg(t, RUN, RUN + 0.22) - seg(t, THERE - 0.24, THERE);
+            Object.assign(a, { x: a.x + j.x, y: a.y + j.y, z: a.z + (BEHIND - LINE) * z, sx: j.sx, sy: j.sy, rot: -0.22 * z, mood: 'hope' });
+          } else if (t >= THERE) {
+            const proud = seg(t, AGAIN[0], AGAIN[3]), sag = seg(t, SAG, SAG + 0.4);
+            const ask = t > 10.85 && t < 11.55 ? Math.abs(Math.sin((t - 10.85) / 0.35 * Math.PI)) * 0.03 : 0; // "and me?"
+            a.x = v.end[0]; a.y += ask; a.mood = sag > 0.4 ? 'scared' : 'happy'; a.sy += 0.07 + proud * 0.08 - sag * 0.3; a.sx += -0.03 + sag * 0.1; a.rot = 0.12 * sag;
+          } else a.mood = t > 2.2 ? 'hope' : 'scared';
+        }
+        act(st, v, a);
+      });
+      const crouch = seg(t, 1.1, 1.5) - seg(t, 12.1, 12.5);
+      st.low.forEach((v, k) => { if (t > 12.5) rest(v); else act(st, v, { sx: 1 + crouch * 0.12, sy: 1 - crouch * 0.4 + Math.sin(t * 3 + k * 2) * 0.012, mood: 'scared' }); });
+      // ---- once ----
+      if (t > 0.1) st.once('gone', () => think('gone', st.gone, byHead(0.2), 1.7, 0.3));
+      [...FIRST, ...AGAIN].forEach((a, i) => { if (t > a) st.once('n' + i, () => { const f = [523, 587, 659, 784, 880, 1047, 587, 523, 440, 392][i]; window.Sfx && Sfx.tone(f, f, 0.18, 'triangle', i > 5 ? 0.07 : 0.1); }); });
+      if (t > RUN) st.once('run', () => sfx('patter')); if (t > RUN + 0.7) st.once('run2', () => sfx('patter'));
+      if (t > 4.85) st.once('q', () => { K.bubble('?', byHead(0.3), 1.6, 0.22); sfx('mumble'); });
+      if (t > 5.3) st.once('note', () => K.bubble('\u266A', over(st.row[0], 0.13).add(V(-0.02, 0, 0)), 1.2, 0.09));
+      if (t > 8.3) st.once('sheep', () => think('sheep', sheep, byHead(0.17), 2.2, 0.26));
+      if (t > 10.9) snores(st, t);
+      K.chef.pose(p, t, dt, snap); return 0;
+    },
+    end() { },
+  };
+})();
+
+/* Chapter 3, "The hand": no customers at lunch. He drops off, his hand flops onto the board, and a tiny furious radish takes it on. */
+SCENES.chapter3 = (() => {
+  // [[t, a, b, ...], ...]: ease from one row to the next
+  const track = (keys, t) => {
+    let k = 0; while (k < keys.length - 2 && t > keys[k + 1][0]) k++;
+    const a = keys[k], b = keys[k + 1], q = seg(t, a[0], b[0]); return a.slice(1).map((v, i) => lerp(v, b[i + 1], q));
+  };
+  const FLOP = 3.75, HIT = 8.15, PAT = 10.2, TOP = 13.6;
+  // his right wrist (x, y, z), and how far the hand hangs down from it
+  const HAND = [
+    [2.5, -0.3, 0.985, -0.9, 0.1], [3.1, -0.14, 0.99, -0.86, 0.1], [3.5, -0.02, 1.09, -0.74, 0.6], [FLOP, 0, 0.978, -0.665, 0.1], [3.87, 0, 0.99, -0.665, -0.2], [4.0, 0, 0.978, -0.665, 0.1],
+    [9.5, 0, 0.978, -0.665, 0.1], [9.92, 0.005, 1.12, -0.66, 0.2], [PAT, 0.005, 1.112, -0.652, 0.08], [12.1, 0.005, 1.112, -0.652, 0.08], [12.5, 0, 1.09, -0.7, 0.3], [13.1, -0.05, 0.965, -0.87, 0.1], [20, -0.05, 0.965, -0.87, 0.1],
+  ];
+  const PATS = [PAT, PAT + 0.55, PAT + 1.1]; // each pat comes down at this moment, then lifts
+  const press = t => (t < PAT - 0.2 || t > 12.2 ? 0 : t > 11.75 ? 1 - seg(t, 11.75, 12.1) : t > PATS[2] ? 1 : PATS.reduce((m, p) => Math.max(m, 1 - Math.abs(t - p) / 0.26), 0));
+  // point his hand from the wrist, palm down: `hang` radians below level, blended in by k (a bone is only rewritten when it moves, so the old turn is put back first)
+  const HM = new THREE.Matrix4();
+  function wrist(st, hang, side, k) {
+    const H = K.chef.B.RightHand, w = H.parent.getWorldQuaternion(new THREE.Quaternion()), y = V(side, -Math.sin(hang), Math.cos(hang)).normalize(), z = V(0, 1, 0).cross(y).normalize();
+    st.wrist = H.quaternion.clone(); H.quaternion.slerp(w.invert().multiply(new THREE.Quaternion().setFromRotationMatrix(HM.makeBasis(y.clone().cross(z), y, z))), k); H.updateMatrixWorld(true);
+  }
+  // the radish's cross face: the scared picture with a frown painted on
+  function crossFace(st) {
+    const src = st.o.pieceTex(VEG.radish, 0, 'scared'), c = document.createElement('canvas'); c.width = c.height = 256;
+    const x = c.getContext('2d'); x.drawImage(src, 0, 0, 256, 256);
+    [-1, 1].forEach(s => {
+      x.save(); x.translate(128, 0); x.scale(s, 1);
+      x.fillStyle = '#cf2145'; x.beginPath(); x.ellipse(20, 107, 15, 7, 0.3, 0, 7); x.fill();
+      x.fillStyle = '#d32a4c'; x.beginPath(); x.moveTo(2, 124); x.lineTo(36, 108); x.lineTo(34, 100); x.lineTo(4, 106); x.fill();
+      x.strokeStyle = '#3a0d14'; x.lineWidth = 7.5; x.lineCap = 'round'; x.beginPath(); x.moveTo(7, 121); x.quadraticCurveTo(20, 116, 36, 106); x.stroke(); x.restore();
+    });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  // smiling with his eyes shut: the closed eyes laid over the smiling face, for this scene only
+  function dreamFace(tex) {
+    const im = tex.image, W = im.width, H = im.height, c = document.createElement('canvas'), e = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(im, 0, 0);
+    const w = e.width = W / 2, h = e.height = H / 2, x = e.getContext('2d'); x.drawImage(im, w, 0, w, h, 0, 0, w, h);
+    x.globalCompositeOperation = 'destination-in'; x.translate(w / 2, h * 0.45); x.scale(w * 0.34, h * 0.075);
+    const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, '#000'); g.addColorStop(0.75, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(-9, -9, 18, 18);
+    c.getContext('2d').drawImage(e, w, h); return c;
+  }
+  // room between the hand and the crowd: columns squeeze outwards near the far edge
+  const parted = v => { const a = Math.abs(v.home.x), k = 1 - smooth((v.home.z + 0.04) / 0.2); return (v.home.x < 0 ? -1 : 1) * lerp(a, 0.155 + a * 0.62, k) - v.home.x; };
+  const FRONT = -0.445; // where the radish stands to push, at his fingertips
+
+  return {
+    time: 'noon', dur: 16, topFrom: TOP,
+    cam: [
+      [0, [0.12, 1.5, 0.3], [0.0, 1.13, -1.0], 42], [2.4, [0.1, 1.48, 0.26], [0.0, 1.1, -0.95], 42], [3.4, [-0.2, 1.5, 0.12], [0, 1.0, -0.75], 42], [4.8, [-0.2, 1.48, 0.1], [0, 1.0, -0.72], 42],
+      [5.8, [-0.22, 1.33, 0.07], [0.02, 0.975, -0.52], 38], [9.3, [-0.22, 1.33, 0.07], [0.02, 0.975, -0.52], 38], [10.0, [-0.2, 1.33, -0.03], [0.05, 1.0, -0.6], 31], [12.1, [-0.2, 1.33, -0.03], [0.05, 1.0, -0.6], 31], [13.4, [0.05, 1.6, 0.5], [0, 1.0, -0.7], 42],
+    ],
+    start(st) {
+      seated(); K.crate.visible = false; st.rad = cast(st, VEG.radish, 3, 3); st.cross = crossFace(st);
+      const F = assets.T['chef-face']; st.face = F.image; F.image = dreamFace(F); F.needsUpdate = true;
+      const cloud = x => { [['#b08a78', 5], ['#fffaf2', 0]].forEach(([c, w]) => { x.fillStyle = c; [[44, 74, 24], [70, 54, 28], [92, 76, 20], [66, 80, 22]].forEach(([a, b, r]) => { x.beginPath(); x.arc(a, b, r + w, 0, 7); x.fill(); }); }); };
+      st.puffs = [-1, 1].map(() => { const s = picture(st, cloud, 0.03, 0, 0, 0); s.material.opacity = 0; s.renderOrder = 5; return s; });
+    },
+    update(st, t, dt, snap) {
+      if (st.wrist) K.chef.B.RightHand.quaternion.copy(st.wrist);
+      const r = K.chef.root, slump = seg(t, 2.7, FLOP) - seg(t, 12.3, 13.2);
+      r.position.set(ROOM.nap.x, ROOM.nap.y, ROOM.nap.z + slump * 0.125); r.rotation.set(0, slump * 0.25, 0);
+      // his chin sinks, he catches himself once, and then he's gone
+      let p; const nod = seg(t, 0.1, 0.95) * 0.6 - seg(t, 1.0, 1.15) * 0.55;
+      if (t < 1.55) p = { ...doze(0), face: t > 0.7 && t < 1.02 ? 'sleep' : 'awake', head: [-0.1 + nod, 0, 0], sunk: false };
+      else if (t < 2.9) p = doze(clamp((t - 1.55) / 1.35, 0, 1)); else p = napPose(t);
+      if (t > 9.4 && t < TOP - 0.3) p.face = 'happy'; // a lovely dream about a cat
+      const [hx, hy, hz, hang] = track(HAND, t), pr = press(t), tw = t > 8.75 && t < 9.4 ? Math.sin((t - 8.75) * 29) * Math.sin(((t - 8.75) / 0.65) * Math.PI) : 0;
+      const rub = t > PATS[2] ? Math.sin((t - PATS[2]) * 7) * seg(t, PATS[2], PATS[2] + 0.2) * (1 - seg(t, 11.8, 12.1)) : 0;
+      p.right = V(hx + rub * 0.012, hy - pr * 0.04, hz); p.hold = seg(t, 2.45, 3.0);
+
+      const S = st.rad, away = t >= TOP;
+      if (!away) {
+        // ---- everyone else: scoot aside, jump when it lands, watch, and go home ----
+        st.spr.forEach(v => {
+          if (v === S) return;
+          const early = v.p.y < 2, d = (v.seed % 1) * 0.12, px = parted(v), t0 = early ? 3.1 + d : FLOP + 0.06 + d, t1 = early ? 3.55 + d : FLOP + 0.5 + d, b0 = 12.75 + d;
+          let a = t < b0 ? hops(t, t0, t1, [0, 0, 0], [px, 0, 0], 1, early ? 0.05 : 0.085) : hops(t, b0, b0 + 0.6, [px, 0, 0], [0, 0, 0], 2, 0.035);
+          const j = t - FLOP - 0.04 - d; if (early && j > 0 && j < 0.42) a.y += Math.sin((j / 0.42) * Math.PI) * 0.09;
+          if (t > 3.0 && t < 13.4) a.x += Math.sin(t * 50 + v.seed) * 0.0012; act(st, v, a);
+        });
+        // ---- the radish ----
+        const X = 0.015, hx0 = S.home.x, z0 = S.home.z, back = -0.265, bx = -0.05, A = (x, z) => [x - hx0, 0, z - z0], P0 = A(X, FRONT);
+        let a = { x: 0 }, heat = 0;
+        if (t < 5.0) { a = hops(t, FLOP + 0.08, FLOP + 0.5, [0, 0, 0], [0, 0, 0], 1, 0.085); if (t > 4.55) { const k = Math.sin(clamp((t - 4.55) / 0.4, 0, 1) * Math.PI); a.sy = 1 - k * 0.12; a.sx = 1 + k * 0.12; } }
+        else if (t < 5.95) { a = hops(t, 5.0, 5.9, [0, 0, 0], P0, 4, 0.022); a.rot = Math.sin((t - 5.0) * 14) * 0.1; }
+        else if (t < 7.0) { // heave... heave!
+          const k = seg(t, 6.0, 6.2) - seg(t, 6.5, 6.6) + seg(t, 6.62, 6.75) - seg(t, 6.95, 7.0), sh = k > 0.6 ? Math.sin(t * 70) * 0.0018 : 0;
+          a = { x: P0[0] + sh, z: P0[2] - k * 0.012, rot: k * 0.34, sx: 1 + k * 0.08, sy: 1 - k * 0.08 }; heat = k;
+        } else if (t < 7.75) { a = hops(t, 7.0, 7.6, P0, A(bx, back), 3, 0.025); heat = 0.5; }
+        else if (t < 8.0) { const k = seg(t, 7.72, 7.95); a = { x: bx - hx0, z: back - z0 + k * 0.02, rot: -k * 0.28, sx: 1 + k * 0.16, sy: 1 - k * 0.2 }; heat = 1; }
+        else if (t < HIT) { const k = clamp((t - 8.0) / (HIT - 8.0), 0, 1); a = { x: lerp(bx, X, k) - hx0, z: lerp(back + 0.02, FRONT, k) - z0, y: Math.sin(k * Math.PI) * 0.012, rot: 0.4, sx: 0.92, sy: 1.1 }; }
+        else if (t < 9.35) { // boing
+          const k = clamp((t - HIT) / 0.5, 0, 1), sq = Math.max(0, 1 - (t - HIT) / 0.09), ld = t - HIT - 0.5, w = ld > 0 ? Math.exp(-ld * 5) * Math.sin(ld * 26) : 0;
+          a = { x: P0[0] - k * 0.03, z: lerp(FRONT, -0.3, k) - z0, y: Math.sin(k * Math.PI) * 0.1, rot: -k * Math.PI * 2 + w * 0.22, sx: 1 - sq * 0.3 + w * 0.12, sy: 1 + sq * 0.12 - w * 0.14 };
+        } else {
+          const under = A(0.036, -0.468), from = A(X - 0.03, -0.3);
+          if (t < 12.65) {
+            a = hops(t, 9.35, 9.8, from, under, 2, 0.02); a.sy *= 1 - pr * 0.17; a.sx *= 1 + pr * 0.12;
+            const like = seg(t, 11.15, 11.6); a.rot = like * Math.sin((t - 11.1) * 5) * 0.13; if (t > PATS[0] && t < 11.1) { a.x += Math.sin(t * 75) * 0.0016; } heat = seg(t, PATS[0], PATS[0] + 0.15) - seg(t, 10.7, 10.95);
+          } else a = hops(t, 12.65, 13.4, under, [0, 0, 0], 3, 0.045);
+        }
+        act(st, S, a);
+        if (t < FLOP) st.setMood(S, 'scared'); else if (t < 4.5) st.setMood(S, 'shock'); else if ((t > 6.0 && t < 6.98) || (t > HIT && t < 8.9)) st.setMood(S, 'squeeze'); else if (t > 11.25) st.setMood(S, 'happy'); else if (t > 10.9) st.setMood(S, 'shock'); // cross, then... oh
+        else if (S.mood !== 'cross') { S.mood = 'cross'; S.s.material.map = st.cross; S.s.material.needsUpdate = true; }
+        // steam from its ears
+        st.puffs.forEach((s, k) => { const q = ((t * 1.9 + k * 0.5) % 1), sd = k ? 1 : -1; s.material.opacity = Math.min(1, heat * Math.sin(q * Math.PI) * 1.6); s.scale.setScalar(0.016 + q * 0.026); s.position.copy(S.s.position).add(V(sd * (0.034 + q * 0.035), 0.07 + q * 0.045, 0.01)); });
+
+        if (t > 3.0) st.once('eek', () => { st.spr.forEach(v => v !== S && v.p.y < 3 && st.setMood(v, 'shock')); sfx('eep'); });
+        if (t > FLOP) st.once('flop', () => { mood(st, 'shock', [S]); if (window.Sfx && Sfx.tone) { Sfx.tone(130, 65, 0.22, 'sine', 0.35); Sfx.noise(0.14, 500, 180, 0.2, 0, 0.7); } });
+        if (t > 4.7) st.once('hush', () => mood(st, 'scared', [S]));
+        [5.23, 5.45, 5.68, 5.9].forEach((s, k) => t > s && st.once('march' + k, () => sfx('step')));
+        if (t > 6.05) st.once('push', () => sfx('mumble'));
+        if (t > HIT) st.once('boing', () => { if (window.Sfx && Sfx.tone) { Sfx.tone(196, 523, 0.28, 'triangle', 0.2); } mood(st, 'shock', [S]); });
+        PATS.forEach((s, k) => t > s && st.once('pat' + k, () => window.Sfx && Sfx.tone && Sfx.tone(262, 196, 0.09, 'sine', 0.2)));
+        if (t > 11.3) st.once('like', () => { K.bubble('\u266A', over(S, 0.1).add(V(0.03, -0.02, 0.02)), 1.4, 0.065); sfx('yay'); mood(st, 'hope', [S]); });
+        if (t > 13.35) st.once('back', () => mood(st, 'scared'));
+      } else if (S.part) S.part = false;
+      if (t > 3 && !(t > 5.6 && t < 13.25)) snores(st, t);
+      st.knife.position.x = st.knifeHome.x + 0.2 * (1 - seg(t, 12.75, 13.5));
+      K.chef.pose(p, t, dt, snap); wrist(st, hang + tw * 0.13 + pr * 0.2, 0.14 + tw * 0.08, p.hold); return 0;
+    },
+    end() { const st = P; if (st && st.wrist) K.chef.B.RightHand.quaternion.copy(st.wrist); if (st && st.cross) st.cross.dispose();
+      if (st && st.face) { const F = assets.T['chef-face']; F.image = st.face; F.needsUpdate = true; }  },
+  };
+})();
+
+/* Chapter 4, "Tea time": the bath. Somebody grand takes the chef's tea bowl for a hot spring. */
+SCENES.chapter4 = (() => {
+  const CX = 0.3, BX = 0.4, BZ = -0.87, TOP = ROOM.counterTop, RIM = 0.088, TEA = 0.066; // where he stands, where the bowl stands, and its rim and tea above its foot
+  const REST = V(BX, TOP, BZ), HIGH = V(CX - 0.005, 1.35, -1.03);
+  const T = { down: 0.95, see: 1.3, go: 1.95, over: 2.5, by: 3.2, rim: 3.7, dip: 4.1, soak: 4.75, reach: 5.6, lift: 6.15, stop: 7.4, lower: 9.3, set: 10.15, sit: 10.5, out: 11.4, home: 13.15 };
+
+  // ----- the tea bowl: turned on a wheel, dipped in a pale glaze that ran a little -----
+  function glaze(inside) {
+    return ctex(512, 256, (x, w, h) => { // left to right goes round the bowl, bottom to top goes up the wall
+      const wave = (u, k) => Math.sin(u * 6.283 * 2 + k) * 0.5 + Math.sin(u * 6.283 * 5 + k * 2.3) * 0.3 + Math.sin(u * 6.283 * 9 + k * 4.1) * 0.2;
+      const im = x.createImageData(w, h), d = im.data; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), CLAY = [150, 104, 70], CREAM = [236, 226, 204], POOL = [126, 164, 158], IRON = [122, 76, 44];
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+        const u = i / w, v = 1 - j / h, n = rnd();
+        let c = mix(CREAM, POOL, clamp(0.2 + wave(u, 1 + v * 2) * 0.16 + (inside ? 0.35 * (1 - v) : 0), 0, 1));
+        if (!inside) { const edge = 0.3 + wave(u, 3) * 0.055, k = v - edge; c = mix(c, POOL, 0.85 * Math.exp(-Math.max(0, k) * 13)); c = mix(CLAY, c, smooth(k * 40 + 0.5)); }
+        c = mix(c, IRON, smooth((v - 0.93 - wave(u, 5) * 0.012) * 22) * 0.85); // the glaze runs thin at the rim, and the clay shows
+        const speck = n > 0.9965 ? 0.55 : 1, g = (n - 0.5) * 7, o = (j * w + i) * 4; for (let q = 0; q < 3; q++) d[o + q] = c[q] * speck + g; d[o + 3] = 255;
+      }
+      x.putImageData(im, 0, 0);
+    });
+  }
+  function teaBowl(st) {
+    const g = new THREE.Group(), tex = st.glazes = [glaze(false), glaze(true)];
+    const lathe = (pts, map, side) => {
+      const c = new THREE.CatmullRomCurve3(pts.map(([r, y]) => V(r, y, 0)), false, 'centripetal').getPoints(40).map(p => new THREE.Vector2(Math.max(0.0001, p.x), p.y));
+      const geo = new THREE.LatheGeometry(c, 64), p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), y = p.getY(i), k = 1 + Math.sin(a * 2 + 0.6) * 0.012 * (y / RIM) + Math.sin(y * 420) * 0.0035; p.setXYZ(i, p.getX(i) * k, y + Math.sin(a * 3 + 1) * 0.0012 * (y / RIM), p.getZ(i) * k); } // no two sides quite the same
+      geo.computeVertexNormals(); const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, roughness: 0.27, envMapIntensity: 1.3, side })); g.add(m); return m;
+    };
+    lathe([[0.031, 0], [0.034, 0.001], [0.034, 0.009], [0.037, 0.013], [0.056, 0.023], [0.069, 0.042], [0.074, 0.064], [0.0765, 0.083], [0.0755, RIM], [0.073, RIM - 0.001]], tex[0], THREE.DoubleSide);
+    lathe([[0.001, 0.018], [0.03, 0.02], [0.052, 0.031], [0.064, 0.047], [0.069, 0.066], [0.0715, 0.082], [0.073, RIM - 0.001]], tex[1], THREE.DoubleSide);
+    const tea = new THREE.Mesh(new THREE.CircleGeometry(0.0695, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x7d8a34, roughness: 0.12, envMapIntensity: 0.9 })); tea.position.y = TEA; g.add(tea);
+    st.rings = [0, 1].map(() => { const r = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf0f4c0, transparent: true, opacity: 0, depthWrite: false })); r.position.y = TEA + 0.0008; g.add(r); return r; });
+    return g;
+  }
+
+  // what Eggplant sees: a hot spring among rocks
+  const spring = x => {
+    x.lineCap = 'round'; x.fillStyle = '#8d8478'; [[-52, 30, 24], [-28, 44, 22], [6, 48, 24], [40, 40, 24], [58, 22, 18]].forEach(([a, b, r]) => { x.beginPath(); x.ellipse(a, b, r, r * 0.72, 0, 0, 7); x.fill(); });
+    x.fillStyle = '#7cc6cf'; x.beginPath(); x.ellipse(2, 22, 54, 20, 0, 0, 7); x.fill(); x.fillStyle = '#b5e6e6'; x.beginPath(); x.ellipse(-8, 17, 30, 7, 0, 0, 7); x.fill();
+    x.strokeStyle = '#e0815a'; x.lineWidth = 9; [-28, 2, 32].forEach((a, k) => { const y = k === 1 ? -58 : -46; x.beginPath(); x.moveTo(a, 2); x.bezierCurveTo(a - 16, -14, a + 16, y + 18, a, y); x.stroke(); });
+  };
+
+  const bowlAt = t => { // where the bowl is, and how far it is tipped towards him
+    if (t < T.down) { const q = seg(t, 0.1, T.down); return { p: V(lerp(CX, BX, q), lerp(1.13, TOP, q), lerp(-1.0, BZ, q)), tip: 0 }; }
+    const up = seg(t, T.lift, T.stop) * (1 - seg(t, T.lower, T.set)), p = REST.clone().lerp(HIGH, up); return { p, tip: 0.16 * (seg(t, T.stop - 0.5, T.stop) - seg(t, T.stop + 0.1, T.stop + 0.6)) };
+  };
+
+  // the camera goes to wherever Eggplant lives today, and follows it to the bath
+  const shots = h => [
+    [0, [0.62, 1.47, 0.1], [0.3, 1.24, -1.1], 45], [0.75, [0.6, 1.45, 0.05], [0.3, 1.2, -1.05], 45],
+    [1.45, [h.x + 0.2, 1.24, h.z + 0.62], [h.x + 0.07, 1.0, h.z - 0.06], 40], [2.0, [h.x + 0.21, 1.24, h.z + 0.62], [h.x + 0.08, 1.0, h.z - 0.06], 40],
+    [3.2, [0.45, 1.2, -0.2], [0.34, 1.0, -0.8], 38], [4.7, [0.47, 1.16, -0.38], [0.39, 1.0, -0.87], 35], [6.15, [0.48, 1.18, -0.36], [0.38, 1.01, -0.88], 36],
+    [7.4, [CX + 0.4, 1.54, -0.55], [CX + 0.015, 1.44, -1.13], 35], [9.35, [CX + 0.38, 1.535, -0.58], [CX + 0.015, 1.44, -1.13], 34],
+    [9.85, [0.6, 1.47, -0.22], [0.33, 1.18, -1.04], 44], [10.4, [0.5, 1.42, 0.0], [0.3, 1.1, -1.0], 43], [11.4, [0.36, 1.32, -0.08], [0.23, 1.03, -0.93], 41], [12.1, [0.35, 1.32, -0.08], [0.22, 1.03, -0.9], 41],
+    [13.35, [Math.min(h.x, 0.04), 1.7, h.z + 0.45], [Math.min(h.x, 0.04), 0.95, h.z + 0.14], 30], // close over the board, so the bowl can go while nobody sees
+  ];
+
+  return {
+    time: 'tea', dur: 16, topFrom: 13.4,
+    cam: [],
+    start(st) {
+      K.crate.visible = false; K.chef.root.position.set(CX, 0, SZ); K.chef.root.rotation.set(0, 0, 0);
+      st.egg = cast(st, VEG.eggplant, 5.5, 0); this.cam = shots(st.egg.home);
+      st.bowl = prop(st, teaBowl(st), 0, 0, 0);
+      const mist = () => new THREE.SpriteMaterial({ map: K.soft, color: 0xfff4e4, transparent: true, opacity: 0, depthWrite: false });
+      st.steam = Array.from({ length: 6 }, () => { const s = prop(st, new THREE.Sprite(mist())); s.renderOrder = 5; return s; });
+      st.drops = Array.from({ length: 6 }, () => { const s = prop(st, new THREE.Mesh(new THREE.SphereGeometry(0.0045, 8, 6), new THREE.MeshStandardMaterial({ color: 0xb9c25a, roughness: 0.1 }))); s.visible = false; return s; });
+    },
+    update(st, t, dt, snap) {
+      if (t >= this.topFrom || st.skipped) { K.chef.root.rotation.y = 0; const p = dropOff(t, 0); snores(st, t); K.chef.pose(p, t, dt, snap); return 0; }
+      const e = st.egg, b = bowlAt(t), B = b.p;
+      // ----- bowl, tea and steam -----
+      st.bowl.position.copy(B); st.bowl.rotation.set(-b.tip, 0, 0);
+      st.rings.forEach((r, k) => { const t0 = t > T.out ? T.out + 0.1 : T.dip + 0.35, q = clamp((t - t0 - k * 0.3) / 1.1, 0, 1); r.scale.setScalar(0.03 + q * 0.038); r.material.opacity = q > 0 && q < 1 ? (1 - q) * 0.6 : 0; });
+      st.steam.forEach((s, k) => { const l = (t * 0.42 + k / 6) % 1, a = k * 2.4; s.position.set(B.x + Math.cos(a) * 0.035 + Math.sin(l * 6 + k) * 0.012, B.y + TEA + 0.02 + l * 0.2, B.z + Math.sin(a) * 0.035); s.scale.set(0.05 + l * 0.05, 0.09 + l * 0.09, 1); s.material.opacity = Math.sin(l * Math.PI) * 0.5; });
+
+      // ----- Eggplant -----
+      const h = e.home, go = (p, more) => act(st, e, { x: p.x - h.x, y: p.y - h.y, z: p.z - h.z, ...more });
+      const A = V(0.25, h.y, clamp(h.z, -0.55, -0.36)), A2 = V(0.345, h.y, -0.6), onRim = V(BX - 0.035, TOP + RIM, BZ + 0.064), arc = (a, c, q, high) => { const p = a.clone().lerp(c, smooth(q)); p.y += Math.sin(q * Math.PI) * high; return p; };
+      const peep = seg(t, T.stop + 1.35, T.lower - 0.1) * (1 - seg(t, T.lower + 0.2, T.set)), sunk = V(B.x, B.y + (t < T.stop ? 0.06 : 0.054) - peep * 0.026, B.z), q = (a, c) => clamp((t - a) / (c - a), 0, 1);
+      const land = t0 => { const k = t - t0; return k > 0 && k < 0.35 ? Math.sin((k / 0.35) * Math.PI) * 0.14 : 0; };
+      if (t < T.see) { act(st, e, {}); }
+      else if (t < T.go) { const k = seg(t, T.see, T.see + 0.3), c = seg(t, T.go - 0.25, T.go); act(st, e, { sy: 1 + 0.12 * k - 0.24 * c, sx: 1 - 0.06 * k + 0.12 * c, mood: 'hope' }); }
+      else if (t < T.over) go(arc(h, A, q(T.go, T.over), 0.17), { rot: -0.1 * Math.sin(q(T.go, T.over) * Math.PI), sy: 1.04 });
+      else if (t < T.by) { const k = q(T.over, T.by); go(A.clone().lerp(A2, smooth(k)), { rot: -0.14 * Math.sin(k * Math.PI), sy: 1 - land(T.over), sx: 1 + land(T.over) }); }
+      else if (t < T.rim) { const k = q(T.by + 0.15, T.rim), c = seg(t, T.by, T.by + 0.15) * (k > 0 ? 0 : 1); go(arc(A2, onRim, k, 0.1), { sy: 1 - c * 0.15 + (k > 0 && k < 1 ? 0.06 : 0), sx: 1 + c * 0.1 }); }
+      else if (t < T.dip) go(onRim, { sy: 1 - land(T.rim), sx: 1 + land(T.rim), rot: Math.sin((t - T.rim) * 14) * 0.08 * (1 - q(T.rim, T.dip)) });
+      else if (t < T.soak) { const k = q(T.dip, T.soak); go(arc(onRim, sunk, k, 0.035), { rot: -0.12 * Math.sin(k * Math.PI), mood: 'hope' }); }
+      else if (t < T.out) {
+        const br = Math.sin((t - T.soak) * 2.2), calm = t < T.stop, fr = t > T.stop && t < T.lower;
+        go(sunk.clone().add(V(0, calm ? br * 0.002 - 0.004 * (1 - q(T.soak, T.soak + 0.5)) : 0.004, 0)), { rot: calm ? 0.05 * Math.sin((t - T.soak) * 1.1) : fr ? Math.sin(t * 60) * 0.008 * seg(t, T.stop + 1, T.stop + 1.4) : 0, sy: calm ? 1 + br * 0.012 : 1 + 0.08 * seg(t, T.stop + 0.05, T.stop + 0.15) * (1 - seg(t, T.lower, T.set)), mood: calm ? 'phew' : t < T.sit ? 'shock' : 'hope' });
+      } else if (t < T.home) { // out, and home, as if nothing had happened
+        const o1 = T.out + 0.4, o2 = T.out + 0.75, o3 = T.home - 0.4;
+        if (t < o1) go(arc(sunk, onRim, q(T.out, o1), 0.05), { mood: 'hope' }); else if (t < o2) go(arc(onRim, A2, q(o1, o2), 0.05), {}); else if (t < o3) go(A2.clone().lerp(A, smooth(q(o2, o3))), { rot: 0.1 * Math.sin(q(o2, o3) * Math.PI) }); else go(arc(A, h, q(o3, T.home), 0.17), {});
+      } else act(st, e, { sy: 1 - land(T.home), sx: 1 + land(T.home), mood: 'happy' });
+      st.drops.forEach((d, k) => { const t0 = T.out + 0.25 + k * 0.17, l = (t - t0) / 0.26; d.visible = l > 0 && l < 1; if (d.visible) { if (d.t0 == null) { d.t0 = 1; d.from = e.s.position.clone().add(V((k % 2 ? 1 : -1) * 0.03, 0.016, 0.004)); } d.position.copy(d.from); d.position.y = lerp(d.from.y, TOP + 0.004, l * l); } });
+
+      // ----- the chef -----
+      let p = stand(t); K.chef.root.position.set(CX, 0, SZ); K.chef.root.rotation.y = 0;
+      const away = seg(t, 1.2, 1.9) * (1 - seg(t, T.stop - 0.35, T.stop)); // towards the clock, over his shoulder
+      const hold = (1 - seg(t, T.down + 0.05, T.down + 0.55)) + seg(t, T.reach, T.lift - 0.05) * (1 - seg(t, T.set + 0.05, T.set + 0.4));
+      const up = clamp((B.y - TOP) / (HIGH.y - TOP), 0, 1), wide = Math.sin(up * Math.PI) * 0.014, clear = Math.max(0, 1 - hold) * 0.3, // his hands come from above, clear of the counter's edge, and turn under the bowl as it rises
+        no = t > T.set && t < T.sit + 0.4 ? Math.sin((t - T.set) * 13) * 0.16 : 0;
+      p.look = [away * 1.25 + no, lerp(0.3, 0.02, up) * (1 - away) - away * 0.12, 0]; p.hold = hold; p.lean = 0.16 - up * 0.14;
+      p.left = B.clone().add(V(lerp(0.122, 0.1, up) + wide, lerp(0.1, -0.07, up) + clear, lerp(-0.07, -0.03, up))); p.right = B.clone().add(V(lerp(-0.128, -0.1, up) - wide, lerp(0.1, -0.07, up) + clear, lerp(-0.07, -0.03, up)));
+      if (t > T.stop && t < T.lower + 0.4) p.face = 'wide';
+      if (t > T.sit) { p = dropOff(t, T.sit, [CX, SZ], 1.3); }
+
+      // ----- signs and sounds -----
+      if (t > T.down - 0.05) st.once('set', () => sfx('tok'));
+      if (t > T.see) st.once('spring', () => think('spring', spring, over(e, 0.11), 1.5, 0.13));
+      if (t > T.stop + 0.7) st.once('q', () => K.bubble('?', innerWidth > innerHeight ? V(CX + 0.13, 1.5, -1.38) : V(CX + 0.04, 1.62, -1.2), 1.5, 0.13));
+      const S = window.Sfx, tone = (...a) => S && S.tone && S.tone(...a), noise = (...a) => S && S.noise && S.noise(...a);
+      if (t > T.go) st.once('leap', () => tone(330, 392, 0.3, 'sine', 0.07));
+      if (t > T.over) st.once('glide', () => noise(0.5, 500, 900, 0.04));
+      if (t > T.rim) st.once('perch', () => tone(1047, 1040, 0.25, 'sine', 0.06));
+      if (t > T.dip + 0.35) st.once('dip', () => { noise(0.3, 900, 400, 0.08); tone(392, 262, 0.9, 'sine', 0.08, 0.35); });
+      if (t > T.stop + 0.05) st.once('gulp', () => tone(262, 523, 0.14, 'sine', 0.08));
+      if (t > T.set) st.once('back', () => sfx('tok'));
+      if (t > T.sit) st.once('nap', () => sfx('mumble'));
+      if (t > T.out) st.once('out', () => { noise(0.25, 500, 1100, 0.06); [0.4, 0.65, 0.9].forEach((d, k) => tone([784, 880, 659][k], 1175, 0.07, 'sine', 0.05, d)); });
+      if (t > T.home) st.once('home', () => sfx('land'));
+      K.chef.pose(p, t, dt, snap); return 0;
+    },
+    end() { const st = P; if (st && st.glazes) st.glazes.forEach(x => x.dispose()); },
+  };
+})();
+
+/* Chapter 5, "Closing up": he leaves, the lights go low, and it's a party. Then he comes back for his seat, and everybody freezes. */
+SCENES.chapter5 = (() => {
+  const BEAT = 60 / 112, T0 = 3.3, FREEZE = T0 + 8 * BEAT; // eight beats of party, then dead still
+  const STOP = 9.65, NOD = 10.45, SHRUG = 11.05, SIT = 11.95, SETTLE = 12.45, TOP = 13.8;
+  const calm = reduced ? 0.5 : 1, bump = (x, w) => Math.exp(-((x / w) ** 2)), mix = (a, b, q) => { const o = {}; for (const k in a) o[k] = lerp(a[k], b[k], q); return o; };
+  const STILL = { x: 0, y: 0, z: 0, rot: 0, sx: 1, sy: 1, size: 1 };
+  const FLOOR = [0.03, -0.07]; // the middle of the dance floor
+  const SIDE = [0.8, -0.6]; // "to the right" on the counter, as the party camera sees it
+  const BIG = 1.28; // the stars grow a little in their spotlight, so a phone can see them
+  const Z_AXIS = V(0, 0, 1), QZ = new THREE.Quaternion();
+  let kept = null;
+
+  // turn a modelled thing about its holder's own origin; the kitchen's clock keeps rewriting the holder itself
+  const turnIn = (k, a) => { QZ.setFromAxisAngle(Z_AXIS, a); k.o.quaternion.copy(k.q).premultiply(QZ); k.o.position.copy(k.p).applyQuaternion(QZ); };
+  const inside = h => { const o = h.children[0]; return { o, q: o.quaternion.clone(), p: o.position.clone() }; };
+  function keep() {
+    const mats = []; K.lanterns.forEach(h => h.traverse(m => m.isMesh && mats.push([m.material, m.material.emissiveIntensity])));
+    const cold = []; K.props.fridge.traverse(m => m.isMesh && cold.push([m.material, m.material.emissiveIntensity]));
+    kept = { hemi: K.hemi.intensity, hemiC: K.hemi.color.clone(), key: K.key.intensity, keyC: K.key.color.clone(), angle: K.key.angle, aim: K.key.target.position.clone(), lamp: K.lampL.intensity, lampC: K.lampL.color.clone(), rim: K.rim.intensity, rimC: K.rim.color.clone(), env: scene.environmentIntensity, mats, cold, fridge: K.fridgeL.intensity, cat: inside(K.cat), catS: K.cat.scale.clone(), catR: K.cat.rotation.clone(), lan: K.lanterns.map(inside) };
+  }
+  const WARM = new THREE.Color(0xff9a58), ROSE = new THREE.Color(0xff6a80), GLOW = new THREE.Color(0xffc890), DIM = new THREE.Color(0x8a5a58);
+  function lights(st, k, pulse, door = 0) { // k: how much of a party. door: a little light on him as he comes through the curtain
+    const o = kept;
+    K.hemi.intensity = lerp(o.hemi, 0.16, k); K.hemi.color.copy(o.hemiC).lerp(WARM, k);
+    K.key.intensity = lerp(o.key, 15 + pulse * 6, k); K.key.color.copy(o.keyC).lerp(WARM, k * 0.7); K.key.angle = lerp(o.angle, 0.62, k); K.key.target.position.copy(o.aim).lerp(AIM, k);
+    K.lampL.intensity = lerp(o.lamp, 1.7 + pulse * 0.8, k); K.lampL.color.copy(o.lampC).lerp(ROSE, k * 0.6); K.lampL.intensity += door * 2.5; K.lampL.position.copy(LAMP).lerp(BY_DOOR, door);
+    const c = K.chef.root.position; K.fridgeL.intensity = lerp(o.fridge, 0.25, k) * (st ? clamp((Math.hypot(c.x - 1.42, c.z + 1.95) - 0.25) / 0.9, 0.08, 1) : 1); K.rim.intensity = lerp(o.rim, 5, k) * (st ? clamp((Math.hypot(c.x - 1, c.z + 2.75) - 0.6) / 0.9, 0.12, 1) : 1); // he walks close past it K.rim.color.copy(o.rimC).lerp(ROSE, k);
+    scene.environmentIntensity = lerp(o.env, 0.2, k);  o.cold.forEach(([m, e]) => (m.emissiveIntensity = lerp(e, 0.07, k))); o.mats.forEach(([m, e]) => (m.emissiveIntensity = lerp(e, 2.2 + pulse * 1.6, k)));
+    // the veg are flat pictures that no lamp reaches, so the pool of light is painted onto them
+    if (st) st.spr.forEach(v => { const d = Math.hypot(v.s.position.x - BOARD.x, v.s.position.z - BOARD.z), c = v.s.material.color.set(K.vegTint); if (k > 0) c.lerp(tmpC.copy(GLOW).lerp(DIM, clamp((d - 0.16) / 0.42, 0, 1) * (1 - pulse * 0.25)), k); });
+  }
+  const AIM = V(0.2, BOARD.top, -0.35), LAMP = V(0, 2.05, -1.15), BY_DOOR = V(1.9, 1.95, -1.6), tmpC = new THREE.Color();
+  function swing(t, lantern, catLean, catDip) {
+    const s = t + 5, on = reduced ? 0 : 1;
+    kept.lan.forEach((k, i) => turnIn(k, lantern ? lantern.a * (i ? -1 : 1) - on * lantern.k * Math.sin(s * 0.8 + i) * 0.03 : 0));
+    turnIn(kept.cat, catLean.a - on * catLean.k * Math.sin(s * 1.9) * 0.045);
+    K.cat.scale.set(kept.catS.x * (1 + catDip * 0.1), kept.catS.y * (1 - catDip * 0.16), kept.catS.z * (1 + catDip * 0.1)); K.cat.rotation.x = kept.catR.x + catDip * 0.3;
+  }
+
+  // ---------- the dance: where everyone is on beat b ----------
+  // turned about its middle: a is the angle, up how high the middle is above the board
+  const spun = (v, a, up, sx = 1) => { const c = v.size * BIG * 0.33; return { x: Math.sin(a) * c * SIDE[0], z: Math.sin(a) * c * SIDE[1], y: up - Math.cos(a) * c, rot: a, sx, sy: 1, size: 1 }; };
+  const plus = (o, v, q) => ({ ...o, x: o.x + v.spot[0] * q, z: o.z + v.spot[1] * q, size: v.star ? lerp(1, BIG, q) : 1 });
+  const dance = (st, v, b) => plus(steps(st, v, b), v, seg(b, 1.5, 2.9)), caught = (st, v) => plus(pose(st, v), v, 1);
+  function steps(st, v, b) {
+    const go = clamp((b - v.joins) / 0.7, 0, 1), kind = v.p.t, f = ((b % 1) + 1) % 1, up = Math.sin(f * Math.PI), land = bump(Math.min(f, 1 - f), 0.13), s = Math.cos(b * Math.PI), row = v.p.y % 2 ? 1 : -1;
+    if (go <= 0) return STILL;
+    if (v === st.star) { // hops, then cartwheels, then spins on his head
+      const c = v.size * BIG * 0.33, w = seg(b, 3, 4.2), a = -w * Math.PI * 3, q = seg(b, 3, 3.6);
+      const o = spun(v, a, c + up * 0.05 * (1 - seg(b, 4, 4.4)) + Math.sin(w * Math.PI) * 0.09, 1); if (b > 4.1) o.sx = 0.42 + 0.58 * Math.abs(Math.cos((b - 4.1) * Math.PI * 1.5)); // twirling: a flat picture gets thin and wide again
+      return mix({ ...STILL, y: up * 0.05 * go }, o, q);
+    }
+    if (v === st.diva) { const k = Math.sin(b * Math.PI / 2); return { x: k * 0.035 * go * SIDE[0], z: k * 0.035 * go * SIDE[1], y: Math.abs(k) * 0.012, rot: -k * 0.52 * go, sx: 1 + 0.05 * land, sy: 1.06 }; }
+    if (v === st.rider) { // up on a friend's head
+      const m = st.mount, q = seg(b, 2.6, 3.4), M = steps(st, m, b), h = m.size * BIG * 0.6 * M.sy;
+      const on = { x: M.x - Math.sin(M.rot) * h * SIDE[0], z: M.z - Math.sin(M.rot) * h * SIDE[1], y: M.y + Math.cos(M.rot) * h, rot: M.rot * 1.6, sx: 1, sy: 1, size: 1 }, o = mix({ ...STILL, y: up * 0.05 * go }, on, q); o.y += Math.sin(q * Math.PI) * 0.09; return o;
+    }
+    const front = -1.5 + (b - 3.6) * 3, wave = bump(v.p.x - front, 1.1); // the wave runs left to right
+    let high = 0.045, lean = 0.3, slide = 0.018;
+    if (kind === VEG.radish) { high = 0.065; lean = 0.16; } else if (kind === VEG.cucumber) { high = 0.02; lean = 0.42; } else if (kind === VEG.eggplant) { high = 0.02; lean = 0.36; } else if (kind === VEG.lemon) { high = 0.055; lean = 0.24; }
+    const y = Math.max(up * high * calm, wave * 0.16 * calm) * go, side = s * row * slide * go;
+    return { x: side * SIDE[0], y, z: side * SIDE[1], rot: -s * row * lean * go * calm * (1 - wave * 0.8), sx: 1 + land * 0.12 * go - wave * 0.1, sy: 1 - land * 0.16 * go + wave * 0.16 };
+  }
+  // ---------- and where they're caught ----------
+  function pose(st, v) {
+    if (v === st.star) { const c = v.size * BIG * 0.33; return { ...spun(v, Math.PI + 0.2, c * 1.12), sx: 1 }; }
+    if (v === st.diva) return { ...STILL, y: 0.042, rot: 1.05, sy: 1.05 };
+    if (v === st.mount) return { ...STILL, rot: 0.16, sx: 1.12, sy: 0.86 };
+    if (v === st.rider) { const m = st.mount, h = m.size * BIG * 0.55; return { x: -Math.sin(0.16) * h * SIDE[0], z: -Math.sin(0.16) * h * SIDE[1], y: Math.cos(0.16) * h, rot: -0.42, sx: 1, sy: 1 }; }
+    const n = (v.p.x * 5 + v.p.y * 3) % 8, sgn = v.p.y % 2 ? 1 : -1, o = STILL;
+    if (n === 1) return { ...o, sx: 1.24, sy: 0.66 }; // squatting
+    if (n === 4) return { ...o, sx: 0.84, sy: 1.24, rot: sgn * 0.12 }; // on tiptoe
+    if (n === 6) return { ...o, rot: -sgn * 0.62 }; // hopelessly off balance
+    return { ...o, rot: sgn * (0.3 + (n % 3) * 0.07) };
+  }
+
+  // the little band: a soft drum, a shaker and five notes. Each beat is booked a moment ahead, so it stays in time, and none after the freeze
+  const TUNE = [[523], [659], [784, 880], [659], [523, 659], [784], [880, 1047], [784, 659]], BASS = [131, 131, 196, 131, 165, 131, 196, 131];
+  function band(st, t) {
+    const S = window.Sfx; if (!S || !S.tone) return;
+    for (let n = 0; n < 8; n++) { const at = T0 + n * BEAT; if (t > at - 0.09 && t < at + 0.2) st.once('beat' + n, () => {
+      const d = Math.max(0, at - t); S.tone(BASS[n], BASS[n] * 0.7, 0.16, 'sine', 0.2, d); if (n > 1 && n < 7.5) S.noise(0.04, 5000, 6500, 0.04, d + BEAT / 2, 1);
+      if (n > 1) TUNE[n].forEach((f, k) => S.tone(f, f, 0.15, 'triangle', 0.08, d + (k * BEAT) / 2));
+    }); }
+  }
+
+  return {
+    time: 'dusk', dur: 16.4, topFrom: TOP,
+    get cam() { // a wide screen is short: step back a little so his head and the bubble fit
+      const w = innerWidth > innerHeight ? 1 : 0, him = [[-0.35, 1.42 + w * 0.06, 0.62 + w * 0.2], [0.38 - w * 0.13, 1.08 + w * 0.1, -0.7], 37 + w * 7];
+      return [
+        [0, [-0.3, 1.5, 0.75], [0.22, 1.1 + w * 0.14, -1.0], 38 + w * 6], [0.8, [-0.3, 1.5, 0.75], [0.26, 1.1 + w * 0.14, -1.0], 38 + w * 6], [2.5, [0.0, 1.32, 0.32], [0.86, 1.08, -0.9], 36],
+        [4.0, [0.0, 1.32, 0.32], [0.86, 1.07, -0.9], 36], [5.2, [-0.26, 1.48, 0.5], [0.03, 0.97, -0.22], 36], [6.7, [-0.26, 1.48, 0.5], [0.03, 0.97, -0.22], 36], [7.4, [-0.5, 1.45, 0.56], [0.42, 1.04, -0.7], 37],
+        [8.3, [-0.5, 1.45, 0.56], [0.42, 1.04, -0.7], 37], [9.6, ...him], [11.9, ...him], [13.4, [0.1, 1.5, 0.75], [0, 1.02, -0.8], 42], [TOP, [0.1, 1.5, 0.75], [0, 1.02, -0.8], 42]];
+    },
+    start(st) {
+      keep(); K.chef.root.position.set(0.35, 0, SZ); K.chef.root.rotation.set(0, 0, 0);
+      st.star = cast(st, VEG.carrot, 3.5, 4); st.diva = cast(st, VEG.eggplant, 2, 4); st.mount = cast(st, VEG.lemon, 5, 4); st.rider = cast(st, VEG.radish, st.mount.p.x, st.mount.p.y);
+      // the stars dance in the middle; the others make room around them
+      [[st.star, 0, 0.0], [st.diva, -0.115, 0.02], [st.mount, 0.135, 0.02], [st.rider, 0.135, 0.026]].forEach(([v, x, z]) => { v.star = true; v.spot = [FLOOR[0] + x - v.home.x, FLOOR[1] + z - v.home.z]; });
+      st.spr.forEach(v => {
+        const dx = v.home.x - FLOOR[0], dz = v.home.z - FLOOR[1], rx = 0.24, rz = dz > 0 ? 0.14 : 0.13, e = Math.max(0.05, Math.hypot(dx / rx, dz / rz)), k = e < 2 ? (1 + e / 2) / e - 1 : 0;
+        if (!v.spot) v.spot = [dx * k, dz * k];
+        v.joins = v === st.star ? 1 : 1.9 + e * 0.35;
+      });
+    },
+    update(st, t, dt, snap) {
+      if (t >= TOP) { swing(t, null, { a: 0, k: 0 }, 0); if (!st.dark) { st.dark = true; lights(null, 0, 0); } seated(); K.chef.pose(napPose(t), t, dt, snap); snores(st, t); return 0; }
+      // ---- him
+      const w = walkTo([[0.85, 0.35, SZ], [2.1, NX - 0.1, -1.75], [3.2, NX, -3.7], [FREEZE - 0.4, NX, -3.7], [FREEZE + 0.15, NX, -2.75], [FREEZE + 0.6, NX, -2.75], [STOP, 0.42, SZ]], t);
+      let p = w.walking ? walkPose(w) : stand(t);
+      if (t < SIT) place(st, w, dt);
+      if (t < 0.9) { p.look = [-0.25 + seg(t, 0.1, 0.7) * 0.4, 0.32, 0]; p.face = 'happy'; }
+      if (t > FREEZE - 0.2 && t < SHRUG) p.face = 'wide';
+      if (t > STOP && t < SHRUG) { const c = seg(t, NOD + 0.12, NOD + 0.35); p.look = [lerp(Math.sin((t - STOP) * 3) * -0.2 - 0.15, 0.6, c), 0.3 - c * 0.1, 0.12 * seg(t, STOP, STOP + 0.3) * (1 - c)]; }
+      if (t >= SHRUG && t < SIT) p = { clip: 'Shrug', time: Math.min(1.95, (t - SHRUG) * 2.1), fade: 0.14, face: 'awake' };
+      if (t >= SIT) p = dropOff(t, SIT, [0.42, SZ], 1.0);
+      if (t > STOP) st.once('what', () => { K.bubble('?', byChef(), 1.5, 0.24); sfx('mumble'); });
+      if (t > SIT + 1.5) snores(st, t);
+      // ---- the lights and everything that beats time
+      const b = (t - T0) / BEAT, fz = t >= FREEZE, party = seg(t, T0, T0 + 0.9) * (1 - seg(t, FREEZE, FREEZE + 0.25)), f = ((b % 1) + 1) % 1, pulse = bump(Math.min(f, 1 - f), 0.2);
+      band(st, t);
+      const B8 = Math.min(b, 8), swingK = seg(t, T0, T0 + 1) * (1 - seg(t, SETTLE, SETTLE + 1.1)), held = Math.sin((B8 * Math.PI) / 2 + 1.2) * 0.42;
+      const nod = bump(t - NOD - 0.15, 0.14), cb = b > 0 ? 1 : 0;
+      swing(t, { a: held * swingK * calm, k: swingK }, { a: (fz ? 0.2 : Math.cos(b * Math.PI) * 0.2 * cb * clamp(b * 2, 0, 1)) * swingK * calm, k: swingK }, fz ? nod * 1.35 : cb * pulse * calm);
+      if (t > NOD) st.once('nod', () => window.Sfx && Sfx.tone && Sfx.tone(523, 523, 0.18, 'triangle', 0.08, 0.1));
+      // ---- the veg
+      if (t > 2.9) st.once('gone', () => st.setMood(st.star, 'hope'));
+      if (b > 1.6) st.once('joy', () => { mood(st, 'happy'); sfx('yay'); });
+      if (b > 0.1) st.once('note1', () => K.bubble('\u266A', K.cat.position.clone().add(V(0.02, 0.24, 0)), 1.3, 0.11));
+      if (b > 3.2) st.once('note2', () => K.bubble('\u266A', V(-0.34, 1.1, -0.35), 1.3, 0.07));
+      if (b > 5) st.once('note3', () => K.bubble('\u266A', V(0.36, 1.12, -0.4), 1.2, 0.07));
+      if (fz) st.once('freeze', () => mood(st, 'shock'));
+      if (t > SETTLE) st.once('phew', () => mood(st, 'hope'));
+      if (t > T0) {
+        const q = 1 - (1 - clamp((t - FREEZE) / 0.11, 0, 1)) ** 2;
+        st.spr.forEach((v, k) => {
+          const from = SETTLE + (v.part ? 0.25 : ((k * 7) % 11) * 0.05), back = seg(t, from, from + (v.part ? 0.75 : 0.35));
+          if (t < FREEZE) act(st, v, dance(st, v, b));
+          else if (back >= 1) act(st, v, STILL);
+          else if (back > 0) { const o = mix(caught(st, v), STILL, back); o.y += Math.sin(back * Math.PI) * (v.part ? 0.05 : 0.012); act(st, v, o); }
+          else act(st, v, q < 1 ? mix(dance(st, v, 7.999), caught(st, v), q) : caught(st, v));
+        });
+      }
+      lights(st, party, fz ? 0 : pulse, seg(t, FREEZE - 0.15, FREEZE + 0.2) * (1 - seg(t, FREEZE + 0.6, STOP - 0.5)));
+      K.chef.pose(p, t, dt, snap); return 0;
+    },
+    end() {
+      if (!kept) return; lights(null, 0, 0); turnIn(kept.cat, 0); kept.lan.forEach(k => turnIn(k, 0)); K.cat.scale.copy(kept.catS); K.cat.rotation.copy(kept.catR); kept = null;
+    },
+  };
+})();
+
+/* Chapter 6, "Tucked in": it's midnight and it's snowing. Four veg tiptoe past his nose. He gets up without waking, and instead of
+   catching them he tucks them in with a tea towel. */
+SCENES.chapter6 = (() => {
+  const T = { file: 0.9, stop: 3.95, rise: 3.9, walk: 5.1, there: 6.4, grab: 7.1, lift: 7.35, swing: 8.05, lay: 8.5, down: 9.15, pat: 9.55, leave: 10.45, back: 11.55, home: 12.15, top: 13.4 };
+  const MID = 0.54, GAP = 0.094, BED = -0.85, CHIN = BED + 0.03; // the bed: its middle, how close they lie, and the line of their chins
+  const W = 0.5, L = 0.226, NU = 40, NV = 24;                     // the towel, in metres and in threads
+  const FOLDED = [MID, -1.01];
+  const bedX = i => MID + (1.5 - i) * GAP;                       // carrot (0) leads, so he's furthest right; Shiitake (3) is last
+
+  // ---- the line's path: along the board's back edge, down onto the counter, past his nose, to the towel ----
+  const PATH = [[-0.36, -0.5, 1], [-0.1, -0.52, 1], [0.0, -0.69, 0], [0.2, -0.76, 0], [0.4, BED, 0], [bedX(0), BED, 0]];
+  const LEN = PATH.slice(1).map((p, k) => Math.hypot(p[0] - PATH[k][0], p[1] - PATH[k][1])), ALL = LEN.reduce((a, b) => a + b, 0);
+  function along(s) {
+    s = clamp(s, 0, ALL); let k = 0; while (k < LEN.length - 1 && s > LEN[k]) s -= LEN[k++];
+    const q = s / LEN[k], a = PATH[k], b = PATH[k + 1], h = a[2] === b[2] ? a[2] : 1 - smooth((q - 0.35) / 0.5);
+    return [lerp(a[0], b[0], q), lerp(COUNTER + 0.002, BOARD.top + 0.004, h), lerp(a[1], b[1], q)];
+  }
+  // tiptoe: a step, a tiny wait, a step. The last step brings the carrot to the end of the path
+  const STEP = 0.074, BEAT = 0.29;
+  function tiptoe(t, i) {
+    const n = (t - T.stop - i * 0.05) / BEAT, k = Math.min(0, Math.floor(n)), f = n >= 0 ? 0 : clamp((n - k) / 0.72, 0, 1);
+    return { s: ALL - i * GAP + (n >= 0 ? 0 : k + smooth(f)) * STEP, up: Math.sin(f * Math.PI), foot: k % 2 ? 1 : -1 };
+  }
+
+  // ---- the towel ----
+  const weave = () => ctex(512, 256, (x, w, h) => {
+    x.fillStyle = '#3c549c'; x.fillRect(0, 0, w, h);
+    for (let k = 0; k < w; k += 2) { x.fillStyle = k % 4 ? 'rgba(255,255,255,0.05)' : 'rgba(5,10,50,0.10)'; x.fillRect(k, 0, 1, h); }
+    for (let k = 0; k < h; k += 2) { x.fillStyle = k % 4 ? 'rgba(255,255,255,0.05)' : 'rgba(5,10,50,0.10)'; x.fillRect(0, k, w, 1); }
+    x.fillStyle = '#efe6d2'; // rows of little stitched crosses, and a stripe at each end
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 13; c++) { const cx = 20 + c * 39.3, cy = 52 + r * 38; x.fillRect(cx - 9, cy - 2, 18, 4); x.fillRect(cx - 2, cy - 9, 4, 18); }
+    [12, 22, h - 26, h - 16].forEach((y, k) => x.fillRect(0, y, w, k % 3 ? 3 : 6));
+  });
+  function makeTowel() {
+    const g = new THREE.PlaneGeometry(1, 1, NU, NV);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: weave(), roughness: 0.95, side: THREE.DoubleSide, envMapIntensity: 0.5 })); m.frustumCulled = false; return m;
+  }
+  const bump = (x, w) => { let b = 0; for (let i = 0; i < 4; i++) { const d = (x - bedX(i)) / 0.047; b = Math.max(b, Math.exp(-d * d) * w[i] * (i === 3 ? 0.85 : 1)); } return b; };
+  // how high it lies at a distance s from their chins
+  const belly = s => (s < 0.035 ? lerp(0.034, 0.047, smooth(s / 0.035)) : lerp(0.047, 0, smooth((s - 0.035) / 0.1)));
+  // where every thread is. a, b: the corners he holds (his right, his left); open: unfolded 0..1; swing: hanging 0 to level 1; fall: 0..1; w: who's under it
+  function shape(m, { a, b, open, swing, fall, w, t }) {
+    const p = m.geometry.attributes.position, ds = L / NV;
+    for (let i = 0; i <= NU; i++) {
+      const u = i / NU, ex = Math.abs(u - 0.5) * 2;
+      let hy = lerp(a.y, b.y, u) - Math.sin(u * Math.PI) * 0.022 * open, hz = lerp(a.z, b.z, u);
+      const hx = lerp(a.x, b.x, u), fx = MID + (u - 0.5) * W;
+      for (let j = 0; j <= NV; j++) {
+        const v = j / NV, s = v * L;
+        if (j) { const q = smooth(clamp(swing * 1.7 - v * 0.7, 0, 1)), an = lerp(-1.5, 0.25 - v * 0.5, q); hy += Math.sin(an) * ds; hz += Math.cos(an) * ds; }
+        let x = hx, y = hy, z = hz + Math.sin(u * 17 + 1) * 0.009 * v * (1 - swing * 0.4);
+        if (open < 1) { // folded in three one way and in half the other: six layers
+          const pa = Math.min(2, Math.floor(v * 3)), f = v * 3 - pa, half = u > 0.5, layer = half ? 5 - pa : pa, k = smooth(clamp(open * 1.25 - (1 - v) * 0.1, 0, 1));
+          const e = Math.min(f, 1 - f), round = e < 0.1 ? (0.1 - e) * 0.03 : 0;
+          x = lerp((a.x + b.x) / 2 + ((half ? 2 - 2 * u : 2 * u) - 0.5) * 0.24, x, k);
+          y = lerp(lerp(a.y, b.y, u) + 0.004 + layer * 0.0062 - 0.018 + round, y, k); z = lerp((a.z + b.z) / 2 + ((pa % 2 ? 1 - f : f) - 0.5) * 0.105, z, k);
+        }
+        if (fall > 0) {
+          const k = clamp(fall * 1.45 - v * 0.2 - (1 - ex) * 0.25, 0, 1), e = k * k * (2.2 - 1.2 * k), B = bump(fx, w), flat = 1 - B;
+          const crease = (Math.sin(fx * 74 + v * 2.2) * 0.5 + 0.5) * 0.006 * v + (Math.sin(fx * 31 - v * 5) * 0.5 + 0.5) * 0.005 * flat;
+          const wy = COUNTER + 0.004 + B * belly(s) + crease, wz = CHIN + s + Math.sin(u * 7 + 0.6) * 0.006 - flat * 0.008 * (1 - v);
+          x = lerp(x, fx + Math.sin(v * 5 + 1) * 0.004, e); y = lerp(y, wy, e); z = lerp(z, wz, e);
+        }
+        p.setXYZ(j * (NU + 1) + i, x, Math.max(y, COUNTER + 0.003), z);
+      }
+    }
+    p.needsUpdate = true; m.geometry.computeVertexNormals();
+  }
+  // the two corners he holds, as he lifts it, throws it out over them and lowers it
+  function corners(t) {
+    const up = seg(t, T.lift, T.swing), out = seg(t, T.swing, T.lay), dn = seg(t, T.lay, T.down), half = lerp(0.12, W / 2, seg(t, T.lift + 0.1, T.swing));
+    const y = lerp(lerp(lerp(COUNTER + 0.018, 1.24, up), 1.17, out), COUNTER + 0.02, dn), z = lerp(lerp(lerp(FOLDED[1], -1.0, up), -0.87, out), CHIN, dn);
+    return [V(MID - half, y, z), V(MID + half, y, z)];
+  }
+
+  // a phone held upright shows him above and them below; a wide screen has to stand further back for the same
+  const TALL = [
+    [0, [1.18, 2.2, -1.75], [1.36, 2.42, -2.9], 34], [0.85, [1.16, 2.18, -1.7], [1.34, 2.4, -2.9], 34],
+    [1.9, [0.24, 1.24, 0.06], [0.08, 1.03, -0.85], 38], [3.7, [0.5, 1.26, 0.1], [0.34, 1.06, -0.9], 40],
+    [4.5, [0.5, 1.36, 0.26], [0.27, 1.22, -1.15], 44], [5.2, [0.52, 1.36, 0.24], [0.3, 1.22, -1.15], 44], [6.4, [0.6, 1.36, 0.02], [0.53, 1.23, -1.1], 40], [7.3, [0.58, 1.36, -0.08], [0.54, 1.2, -1.1], 39], [9.1, [0.57, 1.38, -0.06], [0.54, 1.15, -1.05], 39],
+    [10.0, [0.57, 1.36, 0.0], [0.54, 1.1, -0.95], 37], [10.9, [0.55, 1.23, -0.24], [0.535, 1.06, -0.88], 38], [12.1, [0.55, 1.23, -0.22], [0.535, 1.06, -0.88], 38],
+    [13.4, [0.25, 1.6, 0.7], [0.08, 1.0, -0.75], 42], [16, [0.2, 1.6, 0.8], [0, 1.0, -0.8], 42]];
+  const WIDE = [
+    [0, [1.18, 2.2, -1.75], [1.36, 2.42, -2.9], 34], [0.85, [1.16, 2.18, -1.7], [1.34, 2.4, -2.9], 34],
+    [1.9, [0.24, 1.24, 0.06], [0.08, 1.03, -0.85], 38], [3.7, [0.5, 1.26, 0.1], [0.34, 1.06, -0.9], 40],
+    [4.5, [0.5, 1.36, 0.26], [0.27, 1.22, -1.15], 44], [5.2, [0.52, 1.36, 0.24], [0.3, 1.22, -1.15], 44], [6.4, [0.58, 1.4, 0.3], [0.5, 1.25, -1.1], 40], [9.1, [0.56, 1.42, 0.24], [0.52, 1.22, -1.1], 39],
+    [10.2, [0.56, 1.4, 0.2], [0.52, 1.19, -1.08], 39], [10.9, [0.55, 1.23, -0.24], [0.535, 1.0, -0.88], 38], [12.1, [0.55, 1.23, -0.22], [0.535, 1.0, -0.88], 38],
+    [13.4, [0.25, 1.6, 0.7], [0.08, 1.0, -0.75], 42], [16, [0.2, 1.6, 0.8], [0, 1.0, -0.8], 42]];
+
+  return {
+    time: 'midnight', dur: 16, topFrom: T.top,
+    get cam() { return innerWidth > innerHeight ? WIDE : TALL; },
+    start(st) {
+      K.crate.visible = false; seated();
+      st.line = [cast(st, VEG.carrot, 6, 0), cast(st, VEG.cucumber, 5, 0), cast(st, VEG.lemon, 5, 1), cast(st, VEG.shiitake, 4, 0)];
+      // it isn't a prop(): it stays on the counter, off to the side, while the camera goes down to the board
+      st.towel = makeTowel(); st.towel.castShadow = st.towel.receiveShadow = true; st.group.add(st.towel);
+      const [a, b] = corners(0); shape(st.towel, { a, b, open: 0, swing: 0, fall: 0, w: [0, 0, 0, 0], t: 0 });
+      // their shadows on the counter, which is lower than the board
+      const g = new THREE.PlaneGeometry(CELL(st) * 0.95, CELL(st) * 0.6).rotateX(-Math.PI / 2), m = new THREE.MeshBasicMaterial({ map: K.soft, color: 0x1a0c06, transparent: true, opacity: 0.65, depthWrite: false });
+      st.under = st.line.map(() => { const s = prop(st, new THREE.Mesh(g, m)); s.castShadow = s.receiveShadow = false; s.renderOrder = 2; return s; });
+      st.slot = st.line.map(v => v.k);
+    },
+    update(st, t, dt, snap) {
+      const r = K.chef.root, line = st.line, carrot = line[0], shy = line[3];
+      // ---- the clock comes to midnight ----
+      const real = -K.hHand.rotation.z - (K.clockSpin || 0), hour = 12 - 0.42 * (1 - seg(t, 0.0, 0.95));
+      K.clockSpin = (hour / 12) * Math.PI * 2 - real;
+      if (t > 0.9) st.once('twelve', () => { if (window.Sfx) [0, 0.75, 1.5].forEach(d => { Sfx.tone(523, 521, 1.1, 'sine', 0.09, d); Sfx.tone(1047, 1044, 0.6, 'sine', 0.03, d); }); });
+
+      // ---- the chef ----
+      let p;
+      if (t < T.rise) { p = napPose(t); snores(st, t); }
+      else if (t < T.walk) { snores(st, t); // up he comes, eyes shut
+        const q = seg(t, T.rise + 0.45, T.walk - 0.15), n = ROOM.nap; r.position.set(lerp(n.x, -0.05, q), lerp(n.y, 0, q), lerp(n.z, SZ, q)); r.rotation.y = 0;
+        p = q < 0.12 ? sitUp(t, seg(t, T.rise, T.rise + 0.45), 0, 'sleep') : { ...stand(t), face: 'sleep' }; p.sleep = true;
+      } else if (t < T.leave) {
+        const w = walkTo([[T.walk, -0.05, SZ], [T.there, MID, SZ]], t); if (t > T.there - 0.1) w.heading = 0;
+        place(st, w, dt); r.position.z = lerp(SZ, -1.33, seg(t, T.there, T.grab)); p = w.walking ? walkPose(w) : stand(t);
+      } else if (t < T.back) { const w = walkTo([[T.leave, MID, -1.33], [T.back, -0.05, SZ]], t); place(st, w, dt); p = walkPose(w); }
+      else p = dropOff(t, T.back, [-0.05, SZ], 0.9);
+      if (t >= T.rise && t < T.back) {
+        if (t > T.walk) snores(st, t);
+        p.face = 'sleep'; r.updateMatrixWorld(true);
+        // arms held out in front, swaying
+        const sway = Math.sin(t * 2.6), out = seg(t, T.rise + 0.4, T.walk - 0.2) * (1 - seg(t, T.there + 0.1, T.grab - 0.05)) + seg(t, T.leave, T.leave + 0.4) * (1 - seg(t, T.back - 0.35, T.back));
+        const ahead = s => r.localToWorld(V(s * 0.17 + sway * 0.02, 1.27 + s * sway * 0.02, 0.5));
+        const [a, b] = corners(t), high = seg(t, T.lift, T.swing) * (1 - seg(t, T.lay, T.down)), grip = (c, side) => c.clone().add(V(side * 0.012, lerp(0.05, -0.01, high), lerp(-0.05, -0.085, high))), tend = seg(t, T.there + 0.1, T.grab) * (1 - seg(t, T.down + 0.05, T.down + 0.4));
+        const PAT = shy.s.position.clone().add(V(-0.035, 0.135 + Math.abs(Math.cos((clamp(t, T.pat, T.pat + 0.7) - T.pat) / 0.35 * Math.PI)) * 0.035, -0.095));
+        const pat = seg(t, T.down + 0.05, T.pat) * (1 - seg(t, T.pat + 0.62, T.leave));
+        p.left = ahead(1).lerp(grip(b, 1), t < T.leave ? seg(t, T.there + 0.1, T.grab) : 0);
+        p.right = ahead(-1).lerp(grip(a, -1), t < T.leave ? seg(t, T.there + 0.1, T.grab) : 0).lerp(PAT, t < T.leave ? seg(t, T.down + 0.05, T.pat) : 0);
+        p.hold = Math.max(out, tend, pat);
+        p.lean = 0.3 * Math.max(seg(t, T.there + 0.1, T.grab) * (1 - seg(t, T.lift, T.swing)), seg(t, T.lay - 0.1, T.down) * (1 - seg(t, T.pat + 0.6, T.leave)));
+        p.look = [sway * 0.05, 0.1 + p.lean * 0.6, sway * 0.09];
+      }
+
+      // ---- the towel ----
+      const w = line.map((_, i) => 1 - seg(t, T.home + i * 0.13 + 0.05, T.home + i * 0.13 + 0.45));
+      if (st.skipped) st.towel.visible = false;
+      else if (t > T.grab - 0.1) {
+        const [a, b] = corners(t), breath = w.map((k, i) => k * (1 + Math.sin(t * 2.4 + i * 1.3) * 0.045));
+        shape(st.towel, { a, b, open: clamp((t - T.lift - 0.05) / (T.swing - T.lift - 0.05), 0, 1), swing: clamp((t - T.swing + 0.1) / (T.lay - T.swing + 0.15), 0, 1), fall: clamp((t - T.lay) / (T.down + 0.1 - T.lay), 0, 1), w: breath, t });
+      }
+
+      // ---- the four ----
+      if (t < T.top) {
+        line.forEach((v, i) => {
+          const q = tiptoe(t, i), at = along(q.s), H = v.home; let a = { x: at[0] - H.x, y: at[1] - H.y, z: at[2] - H.z };
+          const t0 = T.home + i * 0.13, bed = { ...a, y: a.y + (v === shy ? 0.014 : 0) }; // Shiitake's face is low down, so he sits up a little in bed
+          a.y += q.up * 0.022; a.rot = q.up * q.foot * -0.09; a.sy = 1 + q.up * 0.07; a.sx = 1 - q.up * 0.04;
+          if (t > T.stop + 0.3) { // frozen, then trembling, then tucked in
+            const fear = seg(t, 4.3, 4.6) * (1 - seg(t, T.down - 0.2, T.down + 0.2)); a.x += reduced ? 0 : Math.sin(t * 52 + i * 2) * 0.0016 * fear;
+            const duck = seg(t, T.there + 0.1, T.grab) * (1 - seg(t, T.lift + 0.1, T.swing)) + seg(t, T.lay, T.lay + 0.25) * (1 - seg(t, T.down, T.down + 0.3)); a.sy = 1 - duck * 0.13; a.sx = 1 + duck * 0.08;
+          }
+          if (v === shy) { a.y += 0.014 * seg(t, T.lay, T.down); const pt = clamp((t - T.pat) / 0.7, 0, 1), press = pt > 0 && pt < 1 ? Math.pow(Math.sin(pt * 2 * Math.PI), 2) : 0; a.sy = (a.sy || 1) - press * 0.12; a.sx = (a.sx || 1) + press * 0.07; }
+          // they look at each other: the outer ones lean in, then one after another they settle
+          const warm = seg(t, T.leave + 0.1 + i * 0.12, T.leave + 0.5 + i * 0.12) * (1 - seg(t, t0 - 0.2, t0)); if (warm) a.rot += [0.24, -0.2, 0.2, -0.24][i] * warm, a.x += [-0.008, 0.008, -0.004, -0.004][i] * warm;
+          if (t > t0) { const j = hops(t, t0, t0 + 0.8, [bed.x, bed.y, bed.z], [0, 0, 0], 2, 0.1); a = { ...j, rot: 0 }; }
+          act(st, v, a);
+          // the board's own shadow for them would float above the counter, so they get one that lies on it
+          const off = v.s.position.z < -0.6 || at[1] < BOARD.top - 0.003 && t < t0 + 0.4, sh = st.under[i];
+          v.k = off ? 1e6 : st.slot[i]; if (off) { M4.makeScale(0.0001, 1, 0.0001); st.blobs.setMatrixAt(st.slot[i], M4); }
+          const lift = Math.max(0, v.s.position.y - COUNTER - 0.002); sh.visible = off && t < T.down - 0.2; sh.position.set(v.s.position.x, COUNTER + 0.0015, v.s.position.z + 0.004); sh.scale.setScalar(Math.max(0.01, 1 - lift * 6));
+        });
+      } else line.forEach((v, i) => { v.k = st.slot[i]; });
+      const step = Math.floor((t - T.stop) / BEAT); if (t > 1.2 && t < T.stop && step !== st.lastTip) { st.lastTip = step; if (!st.skipped && window.Sfx) Sfx.tone(step % 2 ? 392 : 440, 330, 0.06, 'triangle', 0.04); }
+
+      // ---- how everyone feels about it ----
+      st.once('off we go', () => { line.forEach(v => st.setMood(v, 'scared')); st.setMood(carrot, 'hope'); });
+      if (t > 4.25) st.once('he is up', () => { mood(st, 'shock'); sfx('eep'); K.bubble('!', over(line[1], 0.1), 1.2, 0.14); });
+      if (t > T.there + 0.35) st.once('this is it', () => line.forEach(v => st.setMood(v, 'squeeze')));
+      if (t > T.lift) st.once('cloth', () => { if (window.Sfx) Sfx.noise(0.3, 900, 500, 0.05, 0, 0.7); });
+      if (t > T.swing) st.once('whoosh', () => { if (window.Sfx) Sfx.noise(0.7, 500, 1100, 0.07, 0, 0.6); });
+      if (t > T.down + 0.12) st.once('oh', () => { [carrot, line[1], line[2]].forEach(v => st.setMood(v, 'shock')); });
+      if (t > T.pat) st.once('pat', () => { if (window.Sfx) [0.17, 0.52].forEach(d => Sfx.tone(220, 165, 0.09, 'sine', 0.09, d)); });
+      if (t > T.pat + 0.5) st.once('touched', () => { st.setMood(shy, 'hope'); });
+      if (t > T.leave) st.once('all touched', () => { mood(st, 'hope'); if (window.Sfx) [523, 659, 784].forEach((f, k) => Sfx.tone(f, f, 0.5, 'sine', 0.05, k * 0.13)); });
+      if (t > T.leave + 0.75) st.once('sleepy', () => { st.setMood(shy, 'sleep'); K.bubble('z', over(shy, 0.09), 1.5, 0.07); });
+      if (t > T.home - 0.1) st.once('bedtime', () => st.setMood(shy, 'hope'));
+      line.forEach((v, i) => { if (t > T.home + i * 0.13 + 0.78) st.once('home' + i, () => sfx('land')); });
+      if (t > T.back + 1.7) snores(st, t);
+      K.chef.pose(p, t, dt, snap); return 0;
+    },
+    end() { K.clockSpin = 0; },
+  };
+})();
 
 </script>
 <script type="module">

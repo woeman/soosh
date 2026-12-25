@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'fs';
 const r = f => (existsSync(f) ? readFileSync(f, 'utf8') : '');
 let html = r('src/shell.html');
-const parts = { STYLE: 'src/style.css', LOGIC: ['src/levels.js', 'src/logic.js'], ART: 'src/art.js', GAME: ['src/sfx-match.js', 'src/sfx-escape.js', 'src/sfx.js', 'src/game.js'], BEDS: 'src/beds.js', GARDEN: 'src/garden.js', KITCHEN: 'src/kitchen.js', SCENES: 'src/scenes.js' };
+const parts = { STYLE: 'src/style.css', LOGIC: ['src/levels.js', 'src/logic.js'], ART: 'src/art.js', GAME: ['src/sfx-match.js', 'src/sfx-escape.js', 'src/sfx.js', 'src/game.js'], BEDS: 'src/beds.js', GARDEN: 'src/garden.js', KITCHEN: 'src/kitchen.js', SCENES: ['src/scenes.js', 'src/stories/stage.js', ...readdirSync('src/stories').filter(f => /^\d.*\.js$/.test(f)).sort().map(f => 'src/stories/' + f)] };
 // the characters: cast.js first, then one file per veg
 const cast = ['cast.js', ...readdirSync('src/cast').filter(f => /^\d.*\.js$/.test(f)).sort()].map(f => r('src/cast/' + f)).join('\n');
 html = html.replace('/*@@CAST@@*/', () => cast);
