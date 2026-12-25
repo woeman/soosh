@@ -31,7 +31,7 @@
 
   // Levels you're in the middle of, newest first, so leaving never costs you a board.
   const NOW_KEY = 'soosh-now-v1', levelKey = lv => JSON.stringify(lv);
-  const boards = () => { try { const a = JSON.parse(localStorage.getItem(NOW_KEY)); return Array.isArray(a) ? a.filter(o => o && o.g && o.g.movesLeft > 0 && Array.isArray(o.g.c) && o.g.c.length === o.g.W * o.g.H) : []; } catch (e) { return []; } };
+  const boards = () => { try { const a = JSON.parse(localStorage.getItem(NOW_KEY)); return Array.isArray(a) ? a.filter(o => o && o.g && o.g.movesLeft >= 0 && Array.isArray(o.g.c) && o.g.c.length === o.g.W * o.g.H) : []; } catch (e) { return []; } };
   const dropBoard = (add = []) => { const key = levelKey(game.level); try { localStorage.setItem(NOW_KEY, JSON.stringify([...add, ...boards().filter(o => o.key !== key)].slice(0, 6))); } catch (e) {} };
   const keepBoard = () => dropBoard([{ key: levelKey(game.level), g: game.pack() }]);
   const boardOf = i => { const o = boards().find(b => b.key === levelKey(LEVELS[i])); return o && o.g; };
@@ -159,6 +159,7 @@
       if (!again && !flat() && Math.abs(end - hudEnd) > 1) return layout(true);
     }
     if (was !== [bx, by, cs].join()) settleLoose();
+    if (!titleMode && !$('#coach').hidden) placeCoach();
     pawRoom = flat() ? by0 : by0 - top + 30;
     const sheet = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const b = c.getContext('2d'); b.scale(dpr, dpr); return [c, b]; };
     surf = game ? Art.board(game.W, game.H, cs, game.active, dpr) : Art.board(8, 8, cs, new Array(64).fill(true), dpr);
@@ -204,6 +205,7 @@
     if (!kitchen()) return;
     titleLive = false; hush = false; layout();
     if (window.Scenes.live({ ...liveView(), still: !save.live, armAway: !!paw, onWake: chefWakes })) cover = 1;
+    draw(0); // laying out wiped the picture
   }
   // he sits up: everyone holds their breath until he drops off again
   let hush = false;
@@ -221,10 +223,10 @@
   let escapers = [], particles = [], effects = [], popups = [], timers = [];
   let visFrost = [];
   let ending = false; // a win or lose card is on its way
-  let queued = null, hurry = false, met = []; // a swap waiting its turn; finale at speed; specials just made
+  let queued = null, hurry = false, fast = 1, met = []; // a swap waiting its turn; finale at speed; specials just made
   let busy = false, sel = -1, hintCells = null, lastAct = 0, knifeGlint = -1, knifeT = 0;
   let cursor = { x: 3, y: 4, on: false };
-  let watching = false, demo = false, botHand = null, shake = 0;
+  let watching = false, demo = false, lent = false, demoBoard = false, /* lent: a board the game plays for itself, demoBoard: the title's own */ botHand = null, shake = 0;
   let clock = 0, goalEls = [], moveN = 0; // moveN counts swaps
 
   let paw = null; // the chef's sleepy hand as it looks right now: left column and reach, both gliding
@@ -296,9 +298,9 @@
       e.el.classList.toggle('done', !left);
     });
     $('#score').classList.toggle('double', list.some(gl => gl.kind === 'score' && gl.have < gl.need));
-    $('#movesN').textContent = game.movesLeft;
+    $('#movesN').textContent = game.movesLeft; $('#moves > span').textContent = game.movesLeft === 1 ? 'move' : 'moves';
     $('#moves').classList.toggle('low', game.movesLeft <= 3 && !game.won());
-    if (!ending) $('#pips').className = 'n' + game.stars();
+    if (!ending) $('#pips').className = 'n' + starsNow(game.won() ? 0 : 1); // the winning swap costs a move too
     $('#scoreN').textContent = shownScore.toLocaleString();
   }
   // goals count down as pieces actually reach them
@@ -319,6 +321,7 @@
   function startLevel(i, opts = {}) {
     levelIdx = clamp(i, 0, LEVELS.length - 1);
     if (!demo) { save.last = levelIdx; persist(); } // the title's own demo doesn't move your place
+    demoBoard = demo; lent = watching && !opts.board; fast = 1; finaleT = 0;
     game = opts.board ? Game.unpack(LEVELS[levelIdx], opts.board) : new Game(LEVELS[levelIdx]);
     pillRoom = watching && !demo ? 50 : 0; queued = null; hurry = false; met = []; coach(); showPill();
     goalShown = game.collected.slice(); pendingGoal = new Array(TYPES.length).fill(0);
@@ -346,11 +349,13 @@
     if (demo) { startLevel((Math.random() * 6) | 0); showHud(false); mode = 'title'; titleKitchen(); } else if (game && (mode === 'play' || mode === 'pause' || mode === 'card')) goLive();
   }));
   addEventListener('kitchenlost', () => { hush = false; const t = titleLive; titleLive = false; if (t) toTitle(); else if (game) layout(); });
-  // walking away while the last swap is still settling: it counts
+  // stars still in reach; after "+5 moves" a win is worth one, so running out never pays better than playing well
+  const starsNow = spend => { if (game.helped) return 1; const left = game.movesLeft; game.movesLeft -= spend; const n = game.stars(); game.movesLeft = left; return n; };
+  // walking away while the last swap is still settling, or before its card came up: it counts
   function leaveBoard() {
-    if (!busy || ending || demo || watching || !game) return;
+    if (!game || ending || demoBoard || watching || !game.movesUsed) return;
     while (game.next());
-    if (game.won()) { save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, game.stars()); Beds.free(save, levelIdx, LEVELS[levelIdx], game.collected); persist(); dropBoard(); } else if (game.movesLeft > 0) keepBoard(); else dropBoard();
+    if (game.won()) { save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, starsNow(0)); Beds.free(save, levelIdx, LEVELS[levelIdx], game.collected); persist(); dropBoard(); } else keepBoard();
   }
   async function enterLevel(i, board) {
     leaveBoard(); hideScreens();
@@ -369,7 +374,7 @@
     if (!board) await goalCard();
     if (run !== levelRun) return;
     lastAct = clock; coach();
-    if (watching) botTurn();
+    if (watching) botTurn(); else if (board && game.movesLeft <= 0) afterSettle(); // they had just run out
   }
   async function runScene(name, extra = {}) {
     if (!kitchen()) return;
@@ -418,10 +423,11 @@
   }
   // what the level wants, in a few plain words
   function goalWords() {
-    const kinds = game.goalList().map(gl => gl.kind);
-    if (kinds.includes('hand')) return kinds.includes('frost') ? 'Tickle his hand until it slips away, and melt the ice.' : 'Tickle his hand until it slips away.';
-    if (kinds.includes('frost')) return game.frost.some(f => f > 1) ? 'Match on the ice to melt it. Thick ice takes two.' : 'Match on the ice to melt it.';
-    if (kinds.includes('collect')) return 'Line up three to set them free.';
+    const kinds = game.goalList().map(gl => gl.kind), ice = kinds.includes('frost'), veg = kinds.includes('collect');
+    if (kinds.includes('hand')) return 'Match at his fingertips to push his hand off the board' + (ice && veg ? ', melt the ice and free the veg.' : ice ? ', and melt the ice.' : veg ? ', and free the veg.' : '.');
+    if (ice && game.hand) return 'His warm hand melts ice. Match beside it to roll it over.';
+    if (ice) return (veg ? 'Free the veg, and match on the ice to melt it.' : 'Match on the ice to melt it.') + (game.frost.some(f => f > 1) ? ' Thick ice takes two.' : '');
+    if (veg) return 'Line up three to set them free.';
     return kinds.includes('score') ? 'Free anyone you like. Bigger matches score more.' : '';
   }
   function goalCard() {
@@ -588,7 +594,7 @@
         const x = c.i % game.W, y = (c.i / game.W) | 0;
         if (c.frostBefore > c.frostAfter) {
           visFrost[c.i] = c.frostAfter; const [px, py] = cellPx(x, y); burst(px, py, 'ice', 10); Sfx.crack({ pan: panOf(x), last: !c.frostAfter });
-          if (c.frostAfter > 0) crackIt(px, py); // the count waits for the second crack, so say that the first one worked
+          if (c.frostAfter > 0) crackIt(px, py, ph.chain >= 2); // the count waits for the second crack, so say that the first one worked
         }
         if (c.id < 0) return;
         const sp = sprites.get(c.id); if (!sp) return;
@@ -630,9 +636,9 @@
     return wait(maxD + 0.2);
   }
   let crackT = -9;
-  function crackIt(px, py) {
+  function crackIt(px, py, quiet) { // quiet: a cheer is up
     const e = goalEls.find(e => e.gl.kind === 'frost'); if (e) { e.el.classList.add('bump'); setTimeout(() => e.el.classList.remove('bump'), 240); }
-    if (clock - crackT < 0.6) return; crackT = clock; popups.push({ x: px, y: py, text: 'Cracked!', life: 0, slow: true });
+    if (quiet || clock - crackT < 0.6) return; crackT = clock; popups.push({ x: px, y: py, text: 'Cracked!', life: 0, slow: true });
   }
   let scoreTween = null;
   const CHEERS = ['Nice!', 'Lovely!', 'Go, go, go!', 'Great escape!'];
@@ -655,8 +661,8 @@
     const [x, y] = [e.i % game.W, (e.i / game.W) | 0];
     const [px, py] = cellPx(x, y);
     if (e.kind === 'row' || e.kind === 'col') { effects.push({ kind: e.kind, x, y, t0: clock }); Sfx.roll({ pan: panOf(x), col: e.kind === 'col' }); if (!reduced) shake = Math.max(shake, 0.25); }
-    else if (e.kind === 'cross') { effects.push({ kind: 'row', x, y, t0: clock }, { kind: 'col', x, y, t0: clock }); Sfx.roll({ pan: panOf(x), col: e.kind === 'col' }); shake = 0.4; }
-    else if (e.kind === 'bigcross') { [-1, 0, 1].forEach(d => effects.push({ kind: 'row', x, y: y + d, t0: clock }, { kind: 'col', x: x + d, y, t0: clock })); Sfx.roll({ pan: panOf(x), col: e.kind === 'col' }); Sfx.puff({ pan: panOf(x), r: e.r || 1 }); shake = 0.6; }
+    else if (e.kind === 'cross') { effects.push({ kind: 'row', x, y, t0: clock }, { kind: 'col', x, y, t0: clock }); Sfx.roll({ pan: panOf(x), col: e.kind === 'col' }); if (!reduced) shake = 0.4; }
+    else if (e.kind === 'bigcross') { [-1, 0, 1].forEach(d => effects.push({ kind: 'row', x, y: y + d, t0: clock }, { kind: 'col', x: x + d, y, t0: clock })); Sfx.roll({ pan: panOf(x), col: e.kind === 'col' }); Sfx.puff({ pan: panOf(x), r: e.r || 1 }); if (!reduced) shake = 0.6; }
     else if (e.kind === 'puff') { effects.push({ kind: 'puff', px, py, r: e.r || 1, t0: clock }); burst(px, py, 'wasabi', 22 * (e.r || 1)); Sfx.puff({ pan: panOf(x), r: e.r || 1 }); if (!reduced) shake = Math.max(shake, 0.35 * (e.r || 1)); }
     else if (e.kind === 'fish' || e.kind === 'fishall') {
       const tg = (e.targets || []).map(i => cellPx(i % game.W, (i / game.W) | 0));
@@ -700,7 +706,7 @@
     }
     // everyone he let go of can breathe again
     before.forEach(s => { if (!onHand(s)) later(Math.random() * 0.18, () => { s.relief = 1.1; s.sqv = -2.4; const [px, py] = cellPx(s.x, s.y); if (Math.random() < (ph.gone ? 0.8 : 0.4)) particles.push({ kind: 'heart', x: px, y: py - cs * 0.3, vx: (Math.random() - 0.5) * cs, vy: -cs * 1.4, life: 0, max: 0.9, rot: 0, vr: 0, size: cs * 0.14 }); }); });
-    if (ph.melted.length) Sfx.melt();
+    if (ph.melted.length) { Sfx.melt(); const [px, py] = cellPx(ph.to.x + (HAND_W - 1) / 2, ph.to.reach - 0.3); popups.push({ x: px, y: py, text: 'Melted!', life: 0, slow: true }); }
     ph.melted.forEach(m => { visFrost[m.i] = m.frostAfter; const [px, py] = cellPx(m.i % game.W, (m.i / game.W) | 0); burst(px, py, 'ice', 4); for (let k = 0; k < (reduced ? 1 : 3); k++) particles.push({ kind: 'steam', x: px + (Math.random() - 0.5) * cs * 0.8, y: py, vx: (Math.random() - 0.5) * cs * 0.4, vy: -cs * (0.6 + Math.random() * 0.7), life: -Math.random() * 0.2, max: 1, rot: 0, vr: 0, size: cs * (0.14 + Math.random() * 0.1) }); });
     return wait(ph.gone ? 0.3 : ph.melted.length ? 0.24 : 0.14);
   }
@@ -718,7 +724,7 @@
     if (game.movesLeft <= 0) return loseFlow();
     lastAct = clock; // time to look starts when the board is still
     if (watching) { met = []; return botTurn(); }
-    if (game.movesUsed) keepBoard();
+    if (game.movesUsed) { lent = false; keepBoard(); }
     // the first time they make one of the specials, say what it does
     const now = game, fresh = met.find(m => game.c.some(p => p && p.id === m.id && p.s === m.s) && !(save.met || {})[m.s === SP.COL ? SP.ROW : m.s]); met = [];
     if (fresh) { queued = null; save.met = { ...save.met, [fresh.s === SP.COL ? SP.ROW : fresh.s]: 1 }; persist(); await specialsCard([fresh]); lastAct = clock; if (game !== now) return; }
@@ -730,8 +736,8 @@
   }
   async function winFlow() {
     busy = ending = true;
-    const leftAtWin = game.movesLeft, stars = game.stars();
-    dropBoard(); coach();
+    const leftAtWin = game.movesLeft, stars = starsNow(0);
+    if (!lent) dropBoard(); coach();
     const had = save.stars[levelIdx] || 0; save.stars[levelIdx] = Math.max(had, stars);
     const bed = Beds.free(save, levelIdx, LEVELS[levelIdx], game.collected); persist();
     for (let k = 0; k < 12 && escapers.some(e => e.target && !e.done); k++) await wait(0.1); // the last one reaches the counter first
@@ -740,7 +746,7 @@
     popups.push({ x: bx0 + bw / 2, y: by0 + bh / 2, text: 'All free!', life: 0, big: true, banner: true });
     await wait(1.0);
     // bonus: moves left wake rollers, and any specials nobody used go off too
-    const woken = game.finale(5);
+    finaleT = performance.now(); const woken = game.finale(5);
     if (woken) {
       if (woken.length) popups.push({ x: bx0 + bw / 2, y: by0 + bh * 0.3, text: `${leftAtWin} move${leftAtWin === 1 ? '' : 's'} left!`, life: 0, cheer: true });
       woken.forEach((i, k) => later(k * 0.1, () => { const p = game.c[i], sp = p && sprites.get(p.id); if (sp) { sp.s = p.s; sp.flash = 1; sp.pop = 1; Sfx.make(); } }));
@@ -750,14 +756,14 @@
       if (game.finale(0)) await resolve(); // the ones made on the way
     }
     if (game.movesLeft > 0) { const extra = game.movesLeft * 300; game.score += extra; popups.push({ x: bx0 + bw / 2, y: by0 + bh / 2, text: '+' + extra, life: 0, big: true }); scoreTween = { from: shownScore, to: game.score, t0: clock }; }
-    game.movesLeft = 0; updateHud();
+    fast = 1; finaleT = 0; game.movesLeft = 0; updateHud();
     await wait(0.4);
     hurry = false; $('#skip').hidden = true;
     const lv = LEVELS[levelIdx];
     if (stars > had || watching) setTimeout(() => window.Garden && Garden.prepare(Beds.list(save, LEVELS)), 700);
     const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '10px';
-    const next = Game.starMarks(lv).find(n => n > leftAtWin), best = save.stars[levelIdx] > stars ? ` · your best is ${'★'.repeat(save.stars[levelIdx])}` : '';
-    const why = `${leftAtWin} move${leftAtWin === 1 ? '' : 's'} left over${next ? `, ${next} earns ${'★'.repeat(stars + 1)}` : ''}${best}`;
+    const next = !game.helped && Game.starMarks(lv).find(n => n > leftAtWin), best = save.stars[levelIdx] > stars ? ` · your best is ${'★'.repeat(save.stars[levelIdx])}` : '';
+    const why = `${game.helped ? 'With a little help' : `${leftAtWin} move${leftAtWin === 1 ? '' : 's'} left over`}${next ? `, ${next} earns ${'★'.repeat(stars + 1)}` : ''}${best}`;
     wrap.innerHTML = `<p class="cardTitle">Escaped!</p><div class="stars">${[1, 2, 3].map(k => `<i class="${k <= stars ? 'on' : ''}"></i>`).join('')}</div>${watching ? '' : `<p class="say">${why}</p>`}<p class="note">${game.score.toLocaleString()} points</p>`;
     const last = levelIdx === LEVELS.length - 1;
     const v = await card(wrap, [{ label: last ? 'Finish' : 'Next', v: 'next' }, { label: 'Replay', v: 'again', cls: 'small' }, { label: 'Menu', v: 'menu', cls: 'small' }], { auto: watching ? 2400 : 0 });
@@ -791,7 +797,7 @@
     const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '8px';
     wrap.append(chefFace());
     const t = document.createElement('p'); t.className = 'cardTitle'; t.textContent = 'Chef\u2019s back!'; wrap.append(t);
-    dropBoard();
+    if (!watching) keepBoard(); else if (!lent) dropBoard();
     if (!watching) { // how close was that?
       const p = document.createElement('p'); p.className = 'say'; p.textContent = 'Out of moves. Still to go:'; wrap.append(p);
       const g = document.createElement('div'); g.className = 'cardGoals left';
@@ -801,7 +807,7 @@
     const v = await card(wrap, [{ label: 'Keep going <small>+5 moves</small>', v: 'more' }, { label: 'Start again', v: 'again', cls: 'small' }, { label: 'Menu', v: 'menu', cls: 'small' }], { auto: watching ? 1600 : 0 });
     busy = ending = false; if (kitchen()) window.Scenes.settle();
     if (v === 'more') {
-      game.movesLeft += 5; updateHud(); mode = 'play';
+      game.movesLeft += 5; game.helped = true; updateHud(); if (!watching) keepBoard(); mode = 'play';
       busy = true; await resolve(); busy = false; // shuffles if the last move left nothing to line up
       lastAct = clock; afterSettle(); return;
     }
@@ -831,11 +837,11 @@
   function setWatching(on) {
     watching = on;
     showPill();
-    if (window.Scenes && window.Scenes.active) $('#skip').hidden = on;
+    if ((window.Scenes && window.Scenes.active) || mode === 'garden' || (ending && mode === 'play' && game.won())) $('#skip').hidden = on;
     if (on) { pillRoom = 50; coach(); if (game && !demo) refit(); botTurn(); } // turning it off leaves the board where it is, under their finger
   }
-  $('#skip').addEventListener('click', () => { $('#skip').hidden = true; if (mode === 'garden') Garden.skip(); else if (ending) hurry = true; else if (window.Scenes) window.Scenes.skip(); });
-  $('#watchPill').addEventListener('click', () => { Sfx.wake(); setWatching(!watching); });
+  $('#skip').addEventListener('click', () => { $('#skip').hidden = true; if (mode === 'garden') Garden.skip(); else if (window.Scenes && window.Scenes.active) window.Scenes.skip(); else if (ending) hurry = true; });
+  $('#watchPill').addEventListener('click', e => { Sfx.wake(); e.currentTarget.blur(); /* or Space would press it again */ setWatching(!watching); });
   $('#three').addEventListener('pointerdown', () => { if (watching && (mode === 'scene' || mode === 'garden')) setWatching(false); });
 
   // ---------- input ----------
@@ -901,6 +907,7 @@
     Sfx.wake();
     if (e.ctrlKey || e.metaKey || e.altKey) return; // leave the browser its shortcuts
     const k = e.key.toLowerCase();
+    if (k === 'escape' && !$('#card').hidden) { const b = document.querySelectorAll('#card button'); if (b.length === 1 && !e.repeat) b[0].click(); return; } // a card in front: Esc only answers a plain one
     if (k === 'escape' && !e.repeat) { // Esc also steps back out of a menu
       const back = document.querySelector('.screen:not([hidden]) [data-back], #pause:not([hidden]) #resumeBtn');
       if (back) { back.click(); return; }
@@ -973,7 +980,7 @@
   $('#gardenBtn').onclick = () => { Sfx.wake(); visitGarden(); };
   $('#setBtn').onclick = () => { Sfx.wake(); openSettings(); };
   document.querySelectorAll('[data-back]').forEach(b => (b.onclick = () => (game && mode === 'pause' ? showScreen('pause') : toTitle())));
-  function firstUnfinished() { for (let i = 0; i < LEVELS.length; i++) if (!save.stars[i]) return i; return save.last || 0; }
+  function firstUnfinished() { for (let i = 0; i < LEVELS.length; i++) if (!save.stars[i]) return i; return Math.max(0, save.stars.findIndex(n => n < 3)); } // all done: back to the first without three stars
   function openLevels() {
     const g = $('#levelGrid'); g.innerHTML = '';
     $('#starTotal').textContent = `★ ${save.stars.reduce((a, b) => a + (b || 0), 0)} of ${LEVELS.length * 3}`;
@@ -1051,9 +1058,12 @@
   }
 
   // ---------- drawing ----------
-  let last = performance.now();
+  let last = performance.now(), finaleT = 0; // finaleT: when the bonus after a win began
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+    const real = (now - last) / 1000; last = now;
+    // the bonus after a win picks up speed as it goes, and a very long one ends by itself
+    if (finaleT) { const s = (now - finaleT) / 1000; fast = clamp(1 + (s - 1.5) * 0.6, 1, 3); if (s > 7) hurry = true; }
+    const dt = Math.min(0.05, real * fast); clock += dt;
     // timers
     for (const t of timers.slice()) { if (hurry || clock >= t.at) { timers.splice(timers.indexOf(t), 1); try { t.fn(); } catch (e) { console.error(e); } } }
     if (demo && !titleLive) demoTick();
