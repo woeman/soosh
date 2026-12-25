@@ -79,7 +79,8 @@ index.html        the whole game in one page (built from src/)
 build.mjs         puts src/ together into index.html: node build.mjs
 src/shell.html    the page: screens, buttons, HUD
 src/style.css     the look of the menus and HUD
-src/logic.js      board rules and levels (no drawing)
+src/logic.js      board rules (no drawing)
+src/levels.js     the 60 levels, written by levels/pick.mjs
 src/art.js        every picture, drawn in code: veg, faces, board, knife, frost
 src/cast/         who the veg are: one file each for their faces, habits, reactions, escape and voice (see STYLE.md)
 src/game.js       play, animation, sound effects, music slots, watch mode, keys
@@ -93,6 +94,8 @@ music/            tracks from Cadence
 manifest.webmanifest, icons/   what a phone needs to install the game
 tests/bot.mjs     plays every level, and the sleepy hand examples, with the bot and checks the rules hold
 tests/beds.mjs    checks garden beds, old saves and long level lists
+tests/levels.mjs  checks the levels are well formed, winnable and fair
+levels/           the level factory: candidates, pretend players, judges' scores (see levels/README.md)
 tests/play.mjs    opens the page (give it the address) in a headless browser and takes screenshots
 tests/cast.mjs    draws every face, act and escape of one veg on a sheet: node tests/cast.mjs 4 /tmp/shiitake
 tests/crowd/     a table for AI playtesters: opens the game with a clock they control, so they can look, touch and wait
@@ -102,7 +105,7 @@ docs/             screenshots
 BRIEF.md          design brief
 ```
 
-To change the game, edit the files in `src/` and run `node build.mjs`. To check the rules and level balance: `node tests/bot.mjs 40`.
+To change the game, edit the files in `src/` and run `node build.mjs`. To check the rules and level balance: `node tests/bot.mjs 40` and `node tests/levels.mjs`. To make or reorder levels, see `levels/README.md`.
 
 The veg, board and menus are drawn in code. The chef and the kitchen props are 3D models made for this game with Meshy, then shrunk for phones (meshopt and WebP). The chef's face is one picture with four expressions, `models/chef-face.webp`, which `src/kitchen.js` projects onto his head. The characters, names and setting are original.
 

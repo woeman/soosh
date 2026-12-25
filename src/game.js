@@ -1,6 +1,6 @@
 /* ===== The game: screens, play, animation, sound, music slots, watch-me-play ===== */
 (() => {
-  const { Game, LEVELS, TYPES, SP } = Logic;
+  const { Game, LEVELS, CHAPTERS, TYPES, SP } = Logic;
   const { HAND_W } = Logic;
   const $ = s => document.querySelector(s);
   const cv = $('#cv'), ctx = cv.getContext('2d');
@@ -14,10 +14,20 @@
   let save = { stars: [], beds: [], sfx: true, mus: true, live: true, last: 0 };
   const readSave = () => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && typeof s === 'object' ? s : {}; } catch (e) { return {}; } };
   const goodStars = a => (Array.isArray(a) ? Array.from(a, v => clamp(Math.floor(+v) || 0, 0, 3)) : []);
-  Object.assign(save, readSave()); save.stars = goodStars(save.stars); save.last = clamp(Math.floor(+save.last) || 0, 0, LEVELS.length - 1);
+  const idsOf = s => (Array.isArray(s.ids) ? s.ids : [...Array(12)].map((_, i) => 'original-' + (i + 1))); // saves from before ids existed belong to the first 12 levels
+  Object.assign(save, readSave()); save.stars = goodStars(save.stars);
+  // Stars follow each level's id, so they survive when levels are added or put in a new order.
+  (() => {
+    const ids = LEVELS.map(l => l.id), had = idsOf(save), kept = save.kept && typeof save.kept === 'object' ? save.kept : {}; // kept: stars from levels that are not in the game just now
+    if (had.join() !== ids.join()) {
+      had.forEach((id, i) => { if (save.stars[i]) kept[id] = Math.max(kept[id] || 0, save.stars[i]); });
+      save.last = ids.indexOf(had[save.last]); save.stars = goodStars(ids.map(id => kept[id])); save.kept = kept;
+    }
+    save.ids = ids; save.last = clamp(Math.floor(+save.last) || 0, 0, LEVELS.length - 1);
+  })();
   Beds.mend(save, LEVELS, TYPES.length);
-  // stars won in another tab are kept
-  const persist = () => { goodStars(readSave().stars).forEach((n, i) => { save.stars[i] = Math.max(save.stars[i] || 0, n); }); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
+  // stars won in another tab are kept, as long as that tab has the same levels
+  const persist = () => { const now = readSave(); if (idsOf(now).join() === save.ids.join()) goodStars(now.stars).forEach((n, i) => { save.stars[i] = Math.max(save.stars[i] || 0, n); }); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 
   // Levels you're in the middle of, newest first, so leaving never costs you a board.
   const NOW_KEY = 'soosh-now-v1', levelKey = lv => JSON.stringify(lv);
@@ -362,7 +372,7 @@
   // ---------- level flow ----------
   function startLevel(i, opts = {}) {
     levelIdx = clamp(i, 0, LEVELS.length - 1);
-    if (!demo) { save.last = levelIdx; persist(); }
+    if (!demo) { save.last = levelIdx; persist(); } // the title's own demo doesn't move your place
     game = opts.board ? Game.unpack(LEVELS[levelIdx], opts.board) : new Game(LEVELS[levelIdx]);
     pillRoom = watching && !demo ? 50 : 0; queued = null; hurry = false; met = []; coach(); showPill();
     goalShown = game.collected.slice(); pendingGoal = new Array(TYPES.length).fill(0);
@@ -394,7 +404,7 @@
   function leaveBoard() {
     if (!busy || ending || demo || watching || !game) return;
     while (game.next());
-    if (game.won()) { save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, game.stars()); persist(); dropBoard(); } else if (game.movesLeft > 0) keepBoard(); else dropBoard();
+    if (game.won()) { save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, game.stars()); Beds.free(save, levelIdx, LEVELS[levelIdx], game.collected); persist(); dropBoard(); } else if (game.movesLeft > 0) keepBoard(); else dropBoard();
   }
   async function enterLevel(i, board) {
     leaveBoard(); hideScreens();
@@ -484,7 +494,7 @@
       const free = document.createElement('b'); free.textContent = '✓'; free.style.cssText = 'font-size:30px;color:#2f9a55';
       r.append(frostIcon(112, 2), to(), frostIcon(112, 1), to(), free); wrap.append(r);
     }
-    const m = document.createElement('p'); m.className = 'note'; m.textContent = game.movesLeft + ' moves'; wrap.append(m);
+    const m = document.createElement('p'); m.className = 'note'; m.textContent = LEVELS[levelIdx].name + ' · ' + game.movesLeft + ' moves'; wrap.append(m);
     if (!watching) {
       const st = document.createElement('p'); st.className = 'marks';
       st.innerHTML = `Moves left over: ${Game.starMarks(game.level)[0]} for <i>★★</i>, ${Game.starMarks(game.level)[1]} for <i>★★★</i>`; wrap.append(st);
@@ -1014,18 +1024,27 @@
   function firstUnfinished() { for (let i = 0; i < LEVELS.length; i++) if (!save.stars[i]) return i; return save.last || 0; }
   function openLevels() {
     const g = $('#levelGrid'); g.innerHTML = '';
+    $('#starTotal').textContent = `★ ${save.stars.reduce((a, b) => a + (b || 0), 0)} of ${LEVELS.length * 3}`;
+    const per = Math.ceil(LEVELS.length / CHAPTERS.length), next = firstUnfinished();
     LEVELS.forEach((lv, i) => {
-      const b = document.createElement('button'); b.className = 'lvl';
+      if (i % per === 0) { const h = document.createElement('h3'); const got = LEVELS.slice(i, i + per).reduce((n, _, k) => n + (save.stars[i + k] || 0), 0); h.innerHTML = `${CHAPTERS[i / per]} <small>★ ${got} of ${per * 3}</small>`; g.append(h); }
+      const b = document.createElement('button'); b.className = 'lvl' + (i === next ? ' next' : '');
       const st = save.stars[i] || 0;
-      b.innerHTML = `${i + 1}<small>${'★'.repeat(st)}</small>`;
-      const goal = lv.goal.collect ? +Object.keys(lv.goal.collect)[0] : null;
-      if (goal != null) b.append(icon(goal, 'scared', 52));
+      b.innerHTML = `${i + 1}<small><b>${'★'.repeat(st)}</b>${'★'.repeat(3 - st)}</small>`;
+      const goals = document.createElement('span'); goals.className = 'goals'; // a small picture for each goal
+      Object.keys(lv.goal.collect || {}).forEach(t => goals.append(icon(+t, 'scared', 52)));
+      if (lv.goal.frost) { const c = frostIcon(52); c.className = 'ice'; goals.append(c); }
+      if (lv.goal.hand) goals.append(handIcon(52));
+      if (lv.goal.score) goals.append(starIcon(52));
+      b.append(goals);
       const kept = boardOf(i); if (kept) { b.classList.add('going'); b.title = 'Half way'; }
+      b.setAttribute('aria-label', `Level ${i + 1}, ${lv.name}, ${st} of 3 stars${kept ? ', half way' : ''}`);
       b.onclick = () => { leaveBoard(); demo = false; setWatching(false); enterLevel(i, boardOf(i)); };
       g.append(b);
     });
     mode = mode === 'pause' ? 'pause' : 'title';
     showScreen('levels');
+    g.querySelector('.next').scrollIntoView({ block: 'center' });
   }
   function openSettings() {
     $('#liveOn').checked = save.live; $('#sfxOn').checked = save.sfx; $('#musOn').checked = save.mus;
