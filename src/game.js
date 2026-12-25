@@ -406,15 +406,18 @@
     while (game.next());
     if (game.won()) { save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, game.stars()); Beds.free(save, levelIdx, LEVELS[levelIdx], game.collected); persist(); dropBoard(); } else if (game.movesLeft > 0) keepBoard(); else dropBoard();
   }
-  async function enterLevel(i, board) {
+  // every chapter opens with its own story; other levels may have a smaller scene
+  const PER = Math.ceil(LEVELS.length / CHAPTERS.length), chapterAt = i => (i % PER ? 0 : i / PER + 1);
+  const sceneOf = i => { const s = 'chapter' + chapterAt(i); return chapterAt(i) && window.Scenes && window.Scenes.has(s) ? s : LEVELS[i].scene; };
+  async function enterLevel(i, board, again) { // again: another try at the same level, so no scene
     leaveBoard(); hideScreens();
     const lv = LEVELS[i];
     startLevel(i, { board });
     if (!board && !watching) dropBoard();
     titleLive = false; if (window.Scenes) window.Scenes.stopLive && window.Scenes.stopLive();
     const run = ++levelRun;
-    if (lv.scene && !board) { mode = 'wait'; await kitchenLoaded(12000); if (run !== levelRun) return; }
-    if (lv.scene && !board && kitchen()) await runScene(lv.scene);
+    if (lv.scene && !board && !again) { mode = 'wait'; await kitchenLoaded(12000); if (run !== levelRun) return; }
+    if (lv.scene && !board && !again && kitchen()) await runScene(sceneOf(i));
     if (run !== levelRun) return;
     mode = 'play'; goLive();
     Music.play('board');
@@ -430,7 +433,8 @@
     mode = 'scene';
     showHud(true); layout(); showHud(false);
     $('#skip').hidden = watching;
-    Music.play(name === 'sleep' ? 'sleep' : 'chef');
+    Music.play(name === 'sleep' || name === 'chapter6' ? 'sleep' : 'chef');
+    const ch = $('#chapter'); if (name.startsWith('chapter')) { ch.textContent = CHAPTERS[levelIdx / PER]; ch.hidden = false; }
     const pieces = game ? [...sprites.values()].map(s => ({ x: s.x, y: s.y, t: s.t, s: s.s })) : [];
     try {
       await window.Scenes.play(name, {
@@ -438,7 +442,7 @@
         pieces, pieceTex: (t, s, mood) => Art.pieceCanvas(t, s, mood, 128), auto: watching, ...extra,
       });
     } catch (e) { console.warn('scene failed', e); }
-    $('#skip').hidden = true;
+    $('#skip').hidden = ch.hidden = true;
     if (!extra.toTitle) { showHud(true); layout(); draw(0); }
     window.Scenes.fadeOut();
     await new Promise(r => setTimeout(r, 560)); // let the picture fade into the 2D board before the live view takes over
@@ -811,7 +815,7 @@
     const v = await card(wrap, [{ label: last ? 'Finish' : 'Next', v: 'next' }, { label: 'Replay', v: 'again', cls: 'small' }, { label: 'Menu', v: 'menu', cls: 'small' }], { auto: watching ? 2400 : 0 });
     await toGarden(g => (stars > had ? g.arrive(Beds.list(save, LEVELS), bed, had, watching) : watching && levelIdx % 2 ? g.show(Beds.list(save, LEVELS)) : null));
     busy = false;
-    if (v === 'again') return enterLevel(levelIdx);
+    if (v === 'again') return enterLevel(levelIdx, null, true);
     if (v === 'menu') return toTitle();
     if (lv.end && kitchen()) await runScene('ending', { toTitle: true });
     if ((lv.end || last) && watching) return enterLevel(0); // round again
@@ -853,7 +857,7 @@
       busy = true; await resolve(); busy = false; // shuffles if the last move left nothing to line up
       lastAct = clock; afterSettle(); return;
     }
-    if (v === 'again') return enterLevel(levelIdx);
+    if (v === 'again') return enterLevel(levelIdx, null, true);
     return toTitle();
   }
 
@@ -882,7 +886,7 @@
     if (window.Scenes && window.Scenes.active) $('#skip').hidden = on;
     if (on) { pillRoom = 50; coach(); if (game && !demo) refit(); botTurn(); } // turning it off leaves the board where it is, under their finger
   }
-  $('#skip').addEventListener('click', () => { $('#skip').hidden = true; if (mode === 'garden') Garden.skip(); else if (ending) hurry = true; else if (window.Scenes) window.Scenes.skip(); });
+  $('#skip').addEventListener('click', () => { $('#skip').hidden = true; if (mode === 'garden') Garden.skip(); else if (ending) hurry = true; else if (window.Scenes) { $('#chapter').hidden = true; window.Scenes.skip(); } });
   $('#watchPill').addEventListener('click', () => { Sfx.wake(); setWatching(!watching); });
   $('#three').addEventListener('pointerdown', () => { if (watching && (mode === 'scene' || mode === 'garden')) setWatching(false); });
 
@@ -958,7 +962,7 @@
     if (open && way) { e.preventDefault(); walk(open, way); return; }
     if ((k === ' ' || k === 'enter') && e.target.closest && e.target.closest('button, a, input')) return;
     if (mode === 'scene') {
-      if (k === ' ' || k === 'enter' || k === 'escape') { e.preventDefault(); $('#skip').hidden = true; if (window.Scenes) window.Scenes.skip(); }
+      if (k === ' ' || k === 'enter' || k === 'escape') { e.preventDefault(); $('#skip').hidden = $('#chapter').hidden = true; if (window.Scenes) window.Scenes.skip(); }
       return; // I J K L turn the camera inside the scene
     }
     if (mode !== 'play' || !game || demo) return;
@@ -1011,7 +1015,7 @@
   $('#resumeBtn').onclick = () => { hideScreens(); mode = 'play'; lastAct = clock; if (!busy) afterSettle(); }; // the last move may have finished meanwhile
   $('#restartBtn').onclick = e => { // one stray tap shouldn't lose a board
     if (game.movesUsed && e.target.textContent === 'Restart level') { e.target.textContent = 'Tap again to restart'; return; }
-    hideScreens(); enterLevel(levelIdx);
+    hideScreens(); enterLevel(levelIdx, null, true);
   };
   $('#pLevelsBtn').onclick = () => { openLevels(); };
   $('#pTitleBtn').onclick = () => toTitle();
@@ -1025,7 +1029,7 @@
   function openLevels() {
     const g = $('#levelGrid'); g.innerHTML = '';
     $('#starTotal').textContent = `★ ${save.stars.reduce((a, b) => a + (b || 0), 0)} of ${LEVELS.length * 3}`;
-    const per = Math.ceil(LEVELS.length / CHAPTERS.length), next = firstUnfinished();
+    const per = PER, next = firstUnfinished();
     LEVELS.forEach((lv, i) => {
       if (i % per === 0) { const h = document.createElement('h3'); const got = LEVELS.slice(i, i + per).reduce((n, _, k) => n + (save.stars[i + k] || 0), 0); h.innerHTML = `${CHAPTERS[i / per]} <small>★ ${got} of ${per * 3}</small>`; g.append(h); }
       const b = document.createElement('button'); b.className = 'lvl' + (i === next ? ' next' : '');

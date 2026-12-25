@@ -214,6 +214,10 @@ details { display: grid; gap: 8px; } summary { cursor: pointer; font-weight: 600
   .helper + .helper, .helper:has(+ .helper) { grid-template-columns: 1fr; align-content: start; text-align: center; }
 }
 
+/* the chapter's name, over the first moments of its story */
+#chapter { position: absolute; left: 0; right: 0; top: 13%; margin: 0; z-index: 8; text-align: center; font-size: clamp(34px, 9vw, 60px); font-weight: 700; color: var(--cream); text-shadow: 0 3px 0 rgba(90, 40, 20, .8), 0 6px 22px rgba(0, 0, 0, .6); pointer-events: none; opacity: 0; animation: chapterIn 3.2s ease both; }
+@keyframes chapterIn { 0% { opacity: 0; transform: translateY(14px); } 14%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/jsm/" } }</script>
 <!-- the kitchen's files, all asked for at once instead of one after another -->
@@ -241,6 +245,7 @@ details { display: grid; gap: 8px; } summary { cursor: pointer; font-weight: 600
   <div id="score" hidden><span id="scoreN">0</span></div>
   <button id="watchPill" hidden><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg><span>Watching · tap to play</span></button>
   <div id="loading" hidden role="status" aria-label="Opening the kitchen"><i></i><i></i><i></i></div>
+  <p id="chapter" hidden></p>
   <p id="coach" role="status" hidden></p>
   <button id="skip" hidden aria-label="Skip scene">Skip <svg viewBox="0 0 24 24"><path d="M6 6l7 6-7 6M13 6l7 6-7 6"/></svg></button>
 
@@ -4183,15 +4188,18 @@ if (typeof module !== 'undefined') module.exports = Beds;
     while (game.next());
     if (game.won()) { save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, game.stars()); Beds.free(save, levelIdx, LEVELS[levelIdx], game.collected); persist(); dropBoard(); } else if (game.movesLeft > 0) keepBoard(); else dropBoard();
   }
-  async function enterLevel(i, board) {
+  // every chapter opens with its own story; other levels may have a smaller scene
+  const PER = Math.ceil(LEVELS.length / CHAPTERS.length), chapterAt = i => (i % PER ? 0 : i / PER + 1);
+  const sceneOf = i => { const s = 'chapter' + chapterAt(i); return chapterAt(i) && window.Scenes && window.Scenes.has(s) ? s : LEVELS[i].scene; };
+  async function enterLevel(i, board, again) { // again: another try at the same level, so no scene
     leaveBoard(); hideScreens();
     const lv = LEVELS[i];
     startLevel(i, { board });
     if (!board && !watching) dropBoard();
     titleLive = false; if (window.Scenes) window.Scenes.stopLive && window.Scenes.stopLive();
     const run = ++levelRun;
-    if (lv.scene && !board) { mode = 'wait'; await kitchenLoaded(12000); if (run !== levelRun) return; }
-    if (lv.scene && !board && kitchen()) await runScene(lv.scene);
+    if (lv.scene && !board && !again) { mode = 'wait'; await kitchenLoaded(12000); if (run !== levelRun) return; }
+    if (lv.scene && !board && !again && kitchen()) await runScene(sceneOf(i));
     if (run !== levelRun) return;
     mode = 'play'; goLive();
     Music.play('board');
@@ -4207,7 +4215,8 @@ if (typeof module !== 'undefined') module.exports = Beds;
     mode = 'scene';
     showHud(true); layout(); showHud(false);
     $('#skip').hidden = watching;
-    Music.play(name === 'sleep' ? 'sleep' : 'chef');
+    Music.play(name === 'sleep' || name === 'chapter6' ? 'sleep' : 'chef');
+    const ch = $('#chapter'); if (name.startsWith('chapter')) { ch.textContent = CHAPTERS[levelIdx / PER]; ch.hidden = false; }
     const pieces = game ? [...sprites.values()].map(s => ({ x: s.x, y: s.y, t: s.t, s: s.s })) : [];
     try {
       await window.Scenes.play(name, {
@@ -4215,7 +4224,7 @@ if (typeof module !== 'undefined') module.exports = Beds;
         pieces, pieceTex: (t, s, mood) => Art.pieceCanvas(t, s, mood, 128), auto: watching, ...extra,
       });
     } catch (e) { console.warn('scene failed', e); }
-    $('#skip').hidden = true;
+    $('#skip').hidden = ch.hidden = true;
     if (!extra.toTitle) { showHud(true); layout(); draw(0); }
     window.Scenes.fadeOut();
     await new Promise(r => setTimeout(r, 560)); // let the picture fade into the 2D board before the live view takes over
@@ -4588,7 +4597,7 @@ if (typeof module !== 'undefined') module.exports = Beds;
     const v = await card(wrap, [{ label: last ? 'Finish' : 'Next', v: 'next' }, { label: 'Replay', v: 'again', cls: 'small' }, { label: 'Menu', v: 'menu', cls: 'small' }], { auto: watching ? 2400 : 0 });
     await toGarden(g => (stars > had ? g.arrive(Beds.list(save, LEVELS), bed, had, watching) : watching && levelIdx % 2 ? g.show(Beds.list(save, LEVELS)) : null));
     busy = false;
-    if (v === 'again') return enterLevel(levelIdx);
+    if (v === 'again') return enterLevel(levelIdx, null, true);
     if (v === 'menu') return toTitle();
     if (lv.end && kitchen()) await runScene('ending', { toTitle: true });
     if ((lv.end || last) && watching) return enterLevel(0); // round again
@@ -4630,7 +4639,7 @@ if (typeof module !== 'undefined') module.exports = Beds;
       busy = true; await resolve(); busy = false; // shuffles if the last move left nothing to line up
       lastAct = clock; afterSettle(); return;
     }
-    if (v === 'again') return enterLevel(levelIdx);
+    if (v === 'again') return enterLevel(levelIdx, null, true);
     return toTitle();
   }
 
@@ -4659,7 +4668,7 @@ if (typeof module !== 'undefined') module.exports = Beds;
     if (window.Scenes && window.Scenes.active) $('#skip').hidden = on;
     if (on) { pillRoom = 50; coach(); if (game && !demo) refit(); botTurn(); } // turning it off leaves the board where it is, under their finger
   }
-  $('#skip').addEventListener('click', () => { $('#skip').hidden = true; if (mode === 'garden') Garden.skip(); else if (ending) hurry = true; else if (window.Scenes) window.Scenes.skip(); });
+  $('#skip').addEventListener('click', () => { $('#skip').hidden = true; if (mode === 'garden') Garden.skip(); else if (ending) hurry = true; else if (window.Scenes) { $('#chapter').hidden = true; window.Scenes.skip(); } });
   $('#watchPill').addEventListener('click', () => { Sfx.wake(); setWatching(!watching); });
   $('#three').addEventListener('pointerdown', () => { if (watching && (mode === 'scene' || mode === 'garden')) setWatching(false); });
 
@@ -4735,7 +4744,7 @@ if (typeof module !== 'undefined') module.exports = Beds;
     if (open && way) { e.preventDefault(); walk(open, way); return; }
     if ((k === ' ' || k === 'enter') && e.target.closest && e.target.closest('button, a, input')) return;
     if (mode === 'scene') {
-      if (k === ' ' || k === 'enter' || k === 'escape') { e.preventDefault(); $('#skip').hidden = true; if (window.Scenes) window.Scenes.skip(); }
+      if (k === ' ' || k === 'enter' || k === 'escape') { e.preventDefault(); $('#skip').hidden = $('#chapter').hidden = true; if (window.Scenes) window.Scenes.skip(); }
       return; // I J K L turn the camera inside the scene
     }
     if (mode !== 'play' || !game || demo) return;
@@ -4788,7 +4797,7 @@ if (typeof module !== 'undefined') module.exports = Beds;
   $('#resumeBtn').onclick = () => { hideScreens(); mode = 'play'; lastAct = clock; if (!busy) afterSettle(); }; // the last move may have finished meanwhile
   $('#restartBtn').onclick = e => { // one stray tap shouldn't lose a board
     if (game.movesUsed && e.target.textContent === 'Restart level') { e.target.textContent = 'Tap again to restart'; return; }
-    hideScreens(); enterLevel(levelIdx);
+    hideScreens(); enterLevel(levelIdx, null, true);
   };
   $('#pLevelsBtn').onclick = () => { openLevels(); };
   $('#pTitleBtn').onclick = () => toTitle();
@@ -4802,7 +4811,7 @@ if (typeof module !== 'undefined') module.exports = Beds;
   function openLevels() {
     const g = $('#levelGrid'); g.innerHTML = '';
     $('#starTotal').textContent = `★ ${save.stars.reduce((a, b) => a + (b || 0), 0)} of ${LEVELS.length * 3}`;
-    const per = Math.ceil(LEVELS.length / CHAPTERS.length), next = firstUnfinished();
+    const per = PER, next = firstUnfinished();
     LEVELS.forEach((lv, i) => {
       if (i % per === 0) { const h = document.createElement('h3'); const got = LEVELS.slice(i, i + per).reduce((n, _, k) => n + (save.stars[i + k] || 0), 0); h.innerHTML = `${CHAPTERS[i / per]} <small>★ ${got} of ${per * 3}</small>`; g.append(h); }
       const b = document.createElement('button'); b.className = 'lvl' + (i === next ? ' next' : '');
@@ -5284,7 +5293,7 @@ const texNoren = () => ctex(384, 384, (x, w, h) => {
   x.fillStyle = '#eee6d4'; x.beginPath(); x.moveTo(w / 2 - 34, 96); x.quadraticCurveTo(w / 2, 74, w / 2 + 34, 96); x.quadraticCurveTo(w / 2 + 18, 170, w / 2, 204); x.quadraticCurveTo(w / 2 - 18, 170, w / 2 - 34, 96); x.fill();
   [-0.5, 0, 0.5].forEach(a => { x.save(); x.translate(w / 2, 90); x.rotate(a); x.beginPath(); x.ellipse(0, -30, 9, 30, 0, 0, 7); x.fill(); x.restore(); });
 });
-function texBubble(sym) {
+function texBubble(sym, draw) {
   return ctex(256, 256, x => {
     x.fillStyle = '#fff'; x.strokeStyle = '#3b2418'; x.lineWidth = 8;
     x.beginPath(); x.ellipse(128, 110, 100, 84, 0, 0, 7); x.fill(); x.stroke();
@@ -5297,7 +5306,7 @@ function texBubble(sym) {
       x.fillStyle = '#f2b400'; x.beginPath(); x.moveTo(78, 140); x.quadraticCurveTo(84, 54, 128, 52); x.quadraticCurveTo(172, 54, 178, 140); x.closePath(); x.fill();
       x.fillRect(70, 136, 116, 14); x.beginPath(); x.arc(128, 162, 14, 0, 7); x.fill(); x.beginPath(); x.arc(128, 46, 9, 0, 7); x.fill();
       x.strokeStyle = '#f2b400'; x.lineWidth = 7; [[40, 70, 28, 96], [216, 70, 228, 96]].forEach(([a, b, c, d]) => { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); });
-    } else { x.font = '700 130px Fredoka, sans-serif'; x.fillText(sym, 128, 116); }
+    } else if (draw) draw(x); else { x.font = '700 130px Fredoka, sans-serif'; x.fillText(sym, 128, 116); }
   });
 }
 const texZ = () => ctex(128, 128, x => { x.font = '700 110px Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 12; x.lineJoin = 'round'; x.strokeStyle = 'rgba(38,30,60,0.85)'; x.strokeText('z', 64, 58); x.fillStyle = '#fff3d6'; x.fillText('z', 64, 58); });
@@ -5547,7 +5556,17 @@ function buildKitchen(R, scene, A) {
     K.key.intensity = on ? 9 : 11; K.key.color.set(on ? 0xffc383 : 0xffe0b8);
     K.lampL.intensity = on ? 1.5 : 1.2; K.rim.intensity = on ? 7 : 7; K.rim.color.set(on ? 0x86aaff : 0xffe6c4);
     scene.environmentIntensity = on ? 0.5 : 0.8; K.snow.material.opacity = on ? 0.95 : 0.6;
-    scene.background.set(on ? 0x120e10 : 0x221a18); K.coldLight.intensity = 0; K.night = on;
+    scene.background.set(on ? 0x120e10 : 0x221a18); K.coldLight.intensity = 0; K.night = on; K.vegTint = on ? 0xe0bc98 : 0xf6e2cc;
+  };
+  // the light of each chapter: the colour of the window, the room and the lamp. setNight puts everything back
+  const TIMES = {
+    dawn: [false, [0xffc4a0, 1.0], [0xffdcc0, 0.8], [0xffcf9c, 10], 0xffb98a, 0xf4d8bc], morning: [false, [0xfff4e4, 1.15], [0xfff4e2, 1.05], [0xffe8c8, 12], 0xfff0d8, 0xfae8d4],
+    noon: [false, [0xffffff, 1.25], [0xffffff, 1.2], [0xfff4e0, 13], 0xffffff, 0xfff0e0], tea: [false, [0xffcf8a, 1.1], [0xffe2b4, 0.95], [0xffc070, 13], 0xffc27a, 0xfadcb4],
+    dusk: [true, [0xff9a7a, 0.95], [0xffc4a0, 0.5], [0xffb070, 10], 0xc890d8, 0xe8bc98], midnight: [true, [0xa8c0ff, 0.8], [0xc8d0ff, 0.36], [0xffbe88, 7.5], 0x7898ff, 0xd0b4a4],
+  };
+  K.setTime = name => {
+    const [night, win, hemi, key, rim, veg] = TIMES[name]; K.setNight(night); K.vegTint = veg;
+    K.win.material.color.set(win[0]).multiplyScalar(win[1]); K.hemi.color.set(hemi[0]); K.hemi.intensity = hemi[1]; K.key.color.set(key[0]); K.key.intensity = key[1]; K.rim.color.set(rim);
   };
   // everything that moves by itself
   let clockT = 21.6;
@@ -5657,13 +5676,13 @@ function setupPlay(name, o) {
   });
   const setMood = (v, mood) => { if (v.mood !== mood) { v.mood = mood; v.s.material.map = pieceTex(v.p.t, v.p.s, mood); v.s.material.needsUpdate = true; } };
   spr.forEach(v => setMood(v, 'scared'));
-  const st = { name, o, group, spr, setMood, knife, knifeHome, flat, blobs, tex, mask, t: 0, yaw: 0, pitch: 0, fired: new Set(), skipped: false, bwW, bhW, heading: 0, once(k, f) { if (!this.fired.has(k)) { this.fired.add(k); f(); } } };
+  const st = { name, o, group, spr, setMood, knife, knifeHome, flat, blobs, tex, mask, t: 0, yaw: 0, pitch: 0, fired: new Set(), skipped: false, bwW, bhW, heading: 0, once(k, f) { if (!this.fired.has(k)) { this.fired.add(k); if (!(this.skipped && this.def.time)) f(); } } };
   tint(st, 0);
   return st;
 }
 // how the veg pictures sit in the room's light: 0 = in the room, 1 = exactly as in the 2D game
 const roomTint = new THREE.Color();
-function tint(st, k) { roomTint.set(K.night ? 0xe0bc98 : 0xf6e2cc); st.spr.forEach(v => { v.s.material.color.copy(roomTint).lerp(WHITE, k); }); st.flat.material.opacity = k; }
+function tint(st, k) { roomTint.set(K.vegTint); st.spr.forEach(v => { v.s.material.color.copy(roomTint).lerp(WHITE, k); }); st.flat.material.opacity = k; }
 const WHITE = new THREE.Color(1, 1, 1), M4 = new THREE.Matrix4();
 function shiver(st, t) {
   st.spr.forEach(v => {
@@ -5954,13 +5973,14 @@ const Scenes = {
   poke() { if (!L || (live.state !== 'nap' && live.state !== 'stir')) return; live.noise += 0.45; live.stirFrom = -9; sfx('snort'); },
   wakeUp(hold) { if (!L) return; live.hold = !!hold; live.state = 'wake'; live.since = liveT; sfx('snort'); },
   settle() { live.hold = false; },
+  has: name => ready && !!SCENES[name],
   play(name, o) {
     const def = SCENES[name];
     if (!def || !ready) return Promise.resolve();
     Scenes.stopLive(); resize();
     return new Promise(res => {
       if (P) cleanup();
-      K.setNight(def.night); K.chef.root.position.set(0, 0, -3.6); K.chef.root.rotation.set(0, name === 'intro' ? 0 : -0.1, 0); K.crate.visible = false;
+      if (def.time) K.setTime(def.time); else K.setNight(def.night); K.chef.root.position.set(0, 0, -3.6); K.chef.root.rotation.set(0, name === 'intro' ? 0 : -0.1, 0); K.crate.visible = false;
       P = setupPlay(name, o); P.def = def; P.res = res; P.snap = true; def.start(P);
       Scenes.active = true; keys.clear(); drag = null;
       step3(0); canvas.classList.add('cut', 'on'); canvas.offsetWidth; canvas.classList.remove('cut');
@@ -5971,6 +5991,7 @@ const Scenes = {
     if (!P || P.skipped) return; P.skipped = true; const d = P.def;
     P.t = Math.max(P.t, Math.min(d.topFrom, d.dur)); P.quiet = true; P.snap = true;
     P.spr.forEach(v => { v.fly = null; if (P.name !== 'ending') { v.s.visible = true; v.s.position.copy(v.home); v.s.material.rotation = 0; } P.setMood(v, 'scared'); }); ['fly', 'panic', 'door', 'snort'].forEach(k => P.fired.add(k)); restCrate(true); K.clearBubbles();
+    if (d.time) goHome(P);
   },
   // the screen changed shape: land on the board's new place
   reframe(rect) { if (P) P.o.rect = rect; },
@@ -5983,6 +6004,8 @@ const Scenes = {
   _K: () => K, _three: () => ({ R, scene, cam }),
 };
 function dispose(st) { scene.remove(st.group); st.group.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); st.tex.dispose(); st.mask.dispose(); }
+// a chapter story hands over: everyone is back in their own square, and the props are gone
+function goHome(st) { (st.props || []).forEach(o => (o.visible = false)); st.spr.forEach(v => { v.own = false; v.fly = null; v.s.visible = true; v.s.material.rotation = 0; v.s.position.copy(v.home); st.setMood(v, 'scared'); }); }
 function cleanup() { if (!P) return; if (P.def.end) P.def.end(); dispose(P); K.clearBubbles(); P = null; }
 
 // is this thing right in front of the camera? (up: how far its middle is from its origin)
@@ -5999,6 +6022,7 @@ function step3(dt, noDraw) {
   if (keys.has('i')) st.pitch = clamp(st.pitch + dt * 0.8, -0.5, 0.6); if (keys.has('k')) st.pitch = clamp(st.pitch - dt * 0.8, -0.5, 0.6);
   const cold = def.update(st, Math.min(t, def.dur), dt, st.snap) || 0; st.snap = false;
   st.spr.forEach(v => tickFly(st, v, t)); shiver(st, t); K.tick(t + 5, dt, cold);
+  if (def.time && t > def.topFrom && !st.landed) { st.landed = true; goHome(st); }
   if (noDraw) return;
   const c = camAt(def.cam, t);
   // I J K L or a drag turn the camera around what it's looking at
@@ -6033,6 +6057,58 @@ canvas.addEventListener('webglcontextlost', e => {
 
 window.Scenes = Scenes;
 dispatchEvent(new Event('kitchen'));
+
+/* ===== The stage for the chapter stories: what every chapter's scene is built from. One file per chapter follows. See STAGE.md. ===== */
+const COUNTER = ROOM.counterTop, CELL = st => (st.o.cs / st.o.rect.w) * st.bwW; // one square of the board, in metres
+const VEG = { cucumber: 0, carrot: 1, avocado: 2, radish: 3, shiitake: 4, lemon: 5, eggplant: 6 };
+
+// the veg of this kind closest to a square (column, row); not one that already has a part
+function cast(st, kind, x, y) {
+  const free = st.spr.filter(v => !v.part), kin = free.filter(v => v.p.t === kind && !v.p.s), from = kin.length ? kin : free;
+  const v = from.sort((a, b) => Math.hypot(a.p.x - x, a.p.y - y) - Math.hypot(b.p.x - x, b.p.y - y))[0] || st.spr[0];
+  v.part = true; return v;
+}
+// an actor's whole picture for this moment. x, y, z are metres from home; rot in radians; sx, sy squash about the feet
+function act(st, v, { x = 0, y = 0, z = 0, rot = 0, sx = 1, sy = 1, mood, size = 1 }) {
+  v.own = true; v.s.visible = true; v.s.position.set(v.home.x + x, v.home.y + y, v.home.z + z); v.s.material.rotation = rot; v.s.scale.set(v.size * sx * size, v.size * sy * size, 1); if (mood) st.setMood(v, mood);
+}
+const rest = v => { v.own = false; v.s.material.rotation = 0; }; // back to shivering in their own square
+// n little hops from a to b (offsets [x, y, z] from home) between t0 and t1, landing with a squash. Hand the answer to act().
+function hops(t, t0, t1, a, b, n = 3, high = 0.05) {
+  const q = clamp((t - t0) / (t1 - t0), 0, 1), s = q * n, k = Math.min(n - 1, Math.floor(s)), f = q >= 1 ? 1 : s - k, go = (k + smooth(f)) / n, up = Math.sin(f * Math.PI);
+  const sq = q > 0 && q < 1 ? Math.max(0, 1 - Math.min(f, 1 - f) * 7) : 0;
+  return { x: lerp(a[0], b[0], go), y: lerp(a[1], b[1], go) + up * high, z: lerp(a[2], b[2], go), sx: 1 + sq * 0.14 - up * 0.05, sy: 1 - sq * 0.17 + up * 0.07 };
+}
+const mood = (st, m, but = []) => st.spr.forEach(v => { if (!but.includes(v)) st.setMood(v, m); });
+// a prop: any three.js object. It leaves with the scene, and disappears when the player skips
+function prop(st, o, x = 0, y = 0, z = 0) { o.position.set(x, y, z); o.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); st.group.add(o); (st.props = st.props || []).push(o); return o; }
+// a small flat picture drawn in code (draw gets a 128 px canvas), always facing the camera. size in metres
+function picture(st, draw, size, x, y, z) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctex(128, 128, draw), transparent: true, depthWrite: false, toneMapped: false })); s.scale.setScalar(size); s.renderOrder = 4; return prop(st, s, x, y, z);
+}
+// a bubble with a picture in it instead of a sign. Same name, same picture: it's only drawn once
+function think(name, draw, at, life = 1.8, size = 0.24) {
+  if (!K.bubbleTex[name]) K.bubbleTex[name] = texBubble(' ', x => { x.save(); x.translate(128, 110); draw(x); x.restore(); });
+  K.bubble(name, at, life, size);
+}
+const thinkVeg = (st, kind, m, at, life, size) => think('veg' + kind + m, x => x.drawImage(st.o.pieceTex(kind, 0, m), -66, -70, 132, 132), at, life, size);
+const over = (v, up = 0.1) => v.s.position.clone().add(V(0, up, 0)); // just above an actor, for bubbles
+const byChef = (up = 1.5) => V(K.chef.root.position.x + 0.27, up, K.chef.root.position.z + 0.2); // beside his head when he stands
+
+// He sits down on his stool and drops off: 0.8 s to sit, `slow` s to nod off, then asleep for good. Returns his pose.
+function dropOff(t, t0, from = [-0.05, SZ], slow = 1.8) {
+  const q = seg(t, t0, t0 + 0.8), r = K.chef.root, n = ROOM.nap;
+  r.position.set(lerp(from[0], n.x, q), lerp(0, n.y, q), lerp(from[1], n.z, q)); r.rotation.y *= 0.8;
+  if (t > t0 + 0.8 + slow) return napPose(t);
+  const p = doze(clamp((t - t0 - 0.8) / slow, 0, 1)); if (t < t0 + 0.8) p.time = 1; return p;
+}
+const seated = () => { K.chef.root.position.copy(ROOM.nap); K.chef.root.rotation.set(0, 0, 0); };
+// awake at the counter, sitting: how = 0 drowsy to 1 bolt upright, turn = where his head points (-1..1)
+const sitUp = (t, how = 1, turn = 0, face = 'awake') => ({ clip: 'Sleep_on_Desk', time: 17 + how * 1.35, fade: 0.15, face, head: [-0.42, turn * 0.5, 0] });
+// snores while asleep, one breath every 2.2 s
+function snores(st, t) { const n = Math.floor(t / 2.2); if (n !== st.lastZ) { st.lastZ = n; if (!st.skipped) { snoreZ(headAt()); if (n % 2 === 0) sfx('snore', 0.7); } } }
+
+SCENES.chapter1 = { ...SCENES.intro, time: 'dawn' };
 
 </script>
 <script type="module">

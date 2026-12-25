@@ -81,13 +81,13 @@ function setupPlay(name, o) {
   });
   const setMood = (v, mood) => { if (v.mood !== mood) { v.mood = mood; v.s.material.map = pieceTex(v.p.t, v.p.s, mood); v.s.material.needsUpdate = true; } };
   spr.forEach(v => setMood(v, 'scared'));
-  const st = { name, o, group, spr, setMood, knife, knifeHome, flat, blobs, tex, mask, t: 0, yaw: 0, pitch: 0, fired: new Set(), skipped: false, bwW, bhW, heading: 0, once(k, f) { if (!this.fired.has(k)) { this.fired.add(k); f(); } } };
+  const st = { name, o, group, spr, setMood, knife, knifeHome, flat, blobs, tex, mask, t: 0, yaw: 0, pitch: 0, fired: new Set(), skipped: false, bwW, bhW, heading: 0, once(k, f) { if (!this.fired.has(k)) { this.fired.add(k); if (!(this.skipped && this.def.time)) f(); } } };
   tint(st, 0);
   return st;
 }
 // how the veg pictures sit in the room's light: 0 = in the room, 1 = exactly as in the 2D game
 const roomTint = new THREE.Color();
-function tint(st, k) { roomTint.set(K.night ? 0xe0bc98 : 0xf6e2cc); st.spr.forEach(v => { v.s.material.color.copy(roomTint).lerp(WHITE, k); }); st.flat.material.opacity = k; }
+function tint(st, k) { roomTint.set(K.vegTint); st.spr.forEach(v => { v.s.material.color.copy(roomTint).lerp(WHITE, k); }); st.flat.material.opacity = k; }
 const WHITE = new THREE.Color(1, 1, 1), M4 = new THREE.Matrix4();
 function shiver(st, t) {
   st.spr.forEach(v => {
@@ -378,13 +378,14 @@ const Scenes = {
   poke() { if (!L || (live.state !== 'nap' && live.state !== 'stir')) return; live.noise += 0.45; live.stirFrom = -9; sfx('snort'); },
   wakeUp(hold) { if (!L) return; live.hold = !!hold; live.state = 'wake'; live.since = liveT; sfx('snort'); },
   settle() { live.hold = false; },
+  has: name => ready && !!SCENES[name],
   play(name, o) {
     const def = SCENES[name];
     if (!def || !ready) return Promise.resolve();
     Scenes.stopLive(); resize();
     return new Promise(res => {
       if (P) cleanup();
-      K.setNight(def.night); K.chef.root.position.set(0, 0, -3.6); K.chef.root.rotation.set(0, name === 'intro' ? 0 : -0.1, 0); K.crate.visible = false;
+      if (def.time) K.setTime(def.time); else K.setNight(def.night); K.chef.root.position.set(0, 0, -3.6); K.chef.root.rotation.set(0, name === 'intro' ? 0 : -0.1, 0); K.crate.visible = false;
       P = setupPlay(name, o); P.def = def; P.res = res; P.snap = true; def.start(P);
       Scenes.active = true; keys.clear(); drag = null;
       step3(0); canvas.classList.add('cut', 'on'); canvas.offsetWidth; canvas.classList.remove('cut');
@@ -395,6 +396,7 @@ const Scenes = {
     if (!P || P.skipped) return; P.skipped = true; const d = P.def;
     P.t = Math.max(P.t, Math.min(d.topFrom, d.dur)); P.quiet = true; P.snap = true;
     P.spr.forEach(v => { v.fly = null; if (P.name !== 'ending') { v.s.visible = true; v.s.position.copy(v.home); v.s.material.rotation = 0; } P.setMood(v, 'scared'); }); ['fly', 'panic', 'door', 'snort'].forEach(k => P.fired.add(k)); restCrate(true); K.clearBubbles();
+    if (d.time) goHome(P);
   },
   // the screen changed shape: land on the board's new place
   reframe(rect) { if (P) P.o.rect = rect; },
@@ -407,6 +409,8 @@ const Scenes = {
   _K: () => K, _three: () => ({ R, scene, cam }),
 };
 function dispose(st) { scene.remove(st.group); st.group.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); st.tex.dispose(); st.mask.dispose(); }
+// a chapter story hands over: everyone is back in their own square, and the props are gone
+function goHome(st) { (st.props || []).forEach(o => (o.visible = false)); st.spr.forEach(v => { v.own = false; v.fly = null; v.s.visible = true; v.s.material.rotation = 0; v.s.position.copy(v.home); st.setMood(v, 'scared'); }); }
 function cleanup() { if (!P) return; if (P.def.end) P.def.end(); dispose(P); K.clearBubbles(); P = null; }
 
 // is this thing right in front of the camera? (up: how far its middle is from its origin)
@@ -423,6 +427,7 @@ function step3(dt, noDraw) {
   if (keys.has('i')) st.pitch = clamp(st.pitch + dt * 0.8, -0.5, 0.6); if (keys.has('k')) st.pitch = clamp(st.pitch - dt * 0.8, -0.5, 0.6);
   const cold = def.update(st, Math.min(t, def.dur), dt, st.snap) || 0; st.snap = false;
   st.spr.forEach(v => tickFly(st, v, t)); shiver(st, t); K.tick(t + 5, dt, cold);
+  if (def.time && t > def.topFrom && !st.landed) { st.landed = true; goHome(st); }
   if (noDraw) return;
   const c = camAt(def.cam, t);
   // I J K L or a drag turn the camera around what it's looking at
