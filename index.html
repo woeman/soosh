@@ -1619,7 +1619,7 @@ const Art = (() => {
     let im = handCache.get(key); if (im) return im;
     const w = 2.8 * u, h = (kind === 'sleeve' ? q.len + 0.4 : 2.4) * u, up = (kind === 'sleeve' ? q.len + 2.1 : 2.2) * u;
     const make = () => { const c = document.createElement('canvas'); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr); const x = c.getContext('2d'); x.scale(dpr, dpr); x.translate(w / 2, up); return [c, x]; };
-    const [c, x] = make(); kind === 'sleeve' ? sleeve(x, u, q.len) : kind === 'ghost' ? handGhost(x, u) : hand(x, u, q);
+    const [c, x] = make(); const life = Art.lifeHand; kind === 'sleeve' ? (life ? life.sleeve : sleeve)(x, u, q.len) : kind === 'ghost' ? handGhost(x, u) : (life ? life.hand : hand)(x, u, q);
     const [d, y] = make(); y.setTransform(1, 0, 0, 1, 0, 0); y.drawImage(c, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#4a2410'; y.fillRect(0, 0, d.width, d.height);
     im = { c, shadow: d, w, h, up }; handCache.set(key, im);
     if (handCache.size > 40) handCache.delete(handCache.keys().next().value);
@@ -1649,7 +1649,7 @@ const Art = (() => {
     Cast.paint(ctx, t, r, f, dpr);
   }
 
-  return { piece, pieceFast, drawBody, face, BODY, FACE, BLUSH, grad, outline, shine, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody, handImage };
+  return { handParts, fingerPath, palmPath, piece, pieceFast, drawBody, face, BODY, FACE, BLUSH, grad, outline, shine, pieceCanvas, counter, board, knife, frost, star, leaf, rr, tearDrop, fishBody, handImage };
 })();
 
 </script>
@@ -3092,7 +3092,7 @@ const Cast = (() => {
       c.restore(); return;
     }
     const top = max(-0.15, m.y - 0.6); c.save(); c.translate(0, 0.93 * r); c.scale(1, (0.93 - top) / 1.08); c.translate(0, -0.93 * r);
-    stamp(c, STEM, r); if (pink > 0.01) { Art.rr(c, -0.5 * r, -0.15 * r, r, 1.08 * r, 0.36 * r); c.fillStyle = `rgba(255,110,125,${0.32 * pink})`; c.fill(); }
+    stamp(c, STEM, r); if (pink > 0.01) { Art.rr(c, -0.5 * r, -0.15 * r, r, 1.08 * r, 0.36 * r); c.fillStyle = `rgba(255,110,125,${(Produce.on ? 0.15 : 0.32) * pink})`; c.fill(); }
     c.restore();
   }
   const place = (c, r, m, part, a = 1) => { c.save(); c.globalAlpha *= a; c.translate(m.x * r, m.y * r); c.rotate(m.rot); c.scale(m.sx, m.sy); stamp(c, part, r); c.restore(); };
@@ -3130,6 +3130,7 @@ const Cast = (() => {
   // a little arm growing out of the side of the stem, with a good big mitten. s: -1 or 1 for the side, e: 0..1 how far out
   function reach(c, r, s, x, y, e, bend = 0, y0 = 0.74) {
     if (e <= 0.02) return;
+    e = clamp(e * 2.2); // out quickly, so there is never a speck of a hand
     const x0 = s * 0.5; c.save(); c.translate(x0 * r, y0 * r); c.scale(e, e);
     K.arm(c, r, 0, 0, x - x0, y - y0, CREAM, s * bend);
     c.restore();
@@ -3337,7 +3338,7 @@ const Cast = (() => {
     pic(c, 'pucker', 0, 0.23 * k, 0.27 * k * s, 0.25 * k * s, q => {
       blob(q, 0, 0, 1, 1, radial(q, 0, 0, 0.2, 1, [[0, 'rgba(130,56,0,0.85)'], [1, 'rgba(150,74,6,0)']]));
       for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + 0.26, x = Math.cos(a), y = Math.sin(a), l = i % 2 ? 0.62 : 0.74; swell(q, x * 0.4, y * 0.4, x * 0.6 - y * 0.04, y * 0.6 + x * 0.04, x * l, y * l, 0.035, 'rgba(96,40,2,0.6)'); }
-      [-1, 1].forEach(d => { blob(q, 0, d * 0.2, 0.42, 0.29, '#5e1d0c'); blob(q, 0, d * 0.2, 0.36, 0.23, radial(q, -0.08, d * 0.19 - 0.1, 0.02, 0.42, [[0, '#ffb08a'], [0.5, '#e2603c'], [1, '#a83a1c']])); });
+      [-1, 1].forEach(d => { blob(q, 0, d * 0.2, 0.42, 0.29, '#7a3d08'); blob(q, 0, d * 0.2, 0.36, 0.23, radial(q, -0.08, d * 0.19 - 0.1, 0.02, 0.42, [[0, '#ffd98a'], [0.5, '#e79a3c'], [1, '#b0640f']])); });
       swell(q, -0.36, -0.05, 0, 0.09, 0.36, -0.05, 0.11);
     });
   }
@@ -3407,6 +3408,7 @@ const Cast = (() => {
   // Both arms, growing out of the body. e: how far out they are. from: where they start. big: larger mittens, for the acts that are all about the hands
   function arms(c, r, e, L, R, bend = 0.15, from = SHOULDER, big = 1) {
     if (e <= 0.02) return;
+    e = clamp(e * 2.2); // out quickly, so there is never a speck of a hand
     [L, R].forEach((h, i) => {
       if (!h) return;
       const [x, y] = from[i], hx = h[0] - x, hy = h[1] - y;
@@ -4144,10 +4146,10 @@ const LifeKit = (() => {
     },
     shut(c, k, kind = 'rest', o = {}) {
       both(o, s => {
-        const x = (s * EX + (o.dx || 0)) * k, y = (EY + (o.dy || 0)) * k, a = 0.155 * k;
+        const x = (s * EX + (o.dx || 0)) * k, y = (EY + (o.dy || 0)) * k, a = 0.155 * k, dim = who === 0 || who === 6;
         if (kind !== 'happy') lid(c, x, y, k);
         if (kind === 'happy') swell(c, x - a, y + 0.07 * k, x, y - 0.2 * k, x + a, y + 0.07 * k, 0.05 * k);
-        else if (kind === 'rest') swell(c, x - a, y, x, y + 0.17 * k, x + a, y, 0.042 * k);
+        else if (kind === 'rest') { if (dim) swell(c, x - a, y + 0.035 * k, x, y + 0.225 * k, x + a, y + 0.035 * k, 0.05 * k, tone(SKIN[who][0], 0.45)); swell(c, x - a, y, x, y + 0.17 * k, x + a, y, (dim ? 0.05 : 0.042) * k); } // a light edge, so it shows on dark skin
         else if (kind === 'tight') { swell(c, x + s * a, y - 0.075 * k, x, y - 0.05 * k, x - s * a * 0.8, y + 0.025 * k, 0.034 * k); swell(c, x + s * a, y + 0.105 * k, x, y + 0.09 * k, x - s * a * 0.8, y + 0.025 * k, 0.034 * k); }
         else swell(c, x - a, y + 0.02 * k, x, y + 0.035 * k, x + a, y + 0.02 * k, 0.04 * k);
       });
@@ -4238,6 +4240,58 @@ const LifeKit = (() => {
     for (let i = 0; i < 2; i++) { const q = (t * 1.5 + i * 0.5 + (s > 0 ? 0.3 : 0)) % 1; blob(c, x + n, y + (b - y) * q, 0.018 * k, 0.03 * k, 'rgba(255,255,255,0.9)'); }
   });
   return { Kit, face, swell, pic, radial, blob, tone, SKIN, set who(t) { who = t; } };
+})();
+
+/* ===== Life hand: the chef's sleepy hand and sleeve, painted to match the 3D chef. Same shapes and poses as in art.js, which keeps each one as a picture. ===== */
+const LifeHand = (() => {
+  const TAU = Math.PI * 2;
+  // light or shade creeping in from the edge of a shape: many thin see-through strokes, shifted away from the light
+  function edge(c, path, w, col, a, dx = 0, dy = 0) {
+    c.save(); path(); c.clip(); c.translate(dx, dy); c.strokeStyle = col; const g = c.globalAlpha, n = 12;
+    for (let i = 1; i <= n; i++) { c.globalAlpha = g * a / n * 1.7; c.lineWidth = w * 2 * i / n; path(); c.stroke(); } c.restore();
+  }
+  const spot = (c, x, y, a, b, rot, col, al) => { c.save(); c.translate(x, y); c.rotate(rot); c.scale(1, b / a); const g = c.createRadialGradient(0, 0, 0, 0, 0, a); g.addColorStop(0, `rgba(${col},${al})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, a, 0, TAU); c.fill(); c.restore(); };
+  // a fine crease with a lit lower lip
+  function crease(c, u, x0, y0, cx, cy, x1, y1, a = 0.5, w = 0.022) { [['255,226,196', 0.022, a * 0.7], ['104,48,26', 0, a]].forEach(([col, d, al]) => { c.strokeStyle = `rgba(${col},${al})`; c.lineWidth = w * u; c.beginPath(); c.moveTo(x0, y0 + d * u); c.quadraticCurveTo(cx, cy + d * u, x1, y1 + d * u); c.stroke(); }); }
+  function pores(c, u, x0, y0, w, h) { const R = Logic.mulberry(5); for (let i = 0; i < 150; i++) { c.fillStyle = i % 2 ? 'rgba(120,58,34,0.09)' : 'rgba(255,232,206,0.12)'; c.beginPath(); c.arc(x0 + R() * w, y0 + R() * h, u * (0.008 + R() * 0.014), 0, TAU); c.fill(); } }
+
+  function hand(c, u, pose) {
+    const parts = Art.handParts(u, pose), palm = () => Art.palmPath(c, u); c.lineCap = c.lineJoin = 'round';
+    const each = (p, fn) => { c.save(); c.translate(p.x, p.y); c.rotate(p.a); fn(() => Art.fingerPath(c, p)); c.restore(); };
+    // a thin dark rim keeps it clear of the wood
+    c.strokeStyle = '#6b3520'; c.lineWidth = u * 0.045; parts.forEach(p => each(p, path => { path(); c.stroke(); })); palm(); c.stroke();
+    parts.forEach(p => each(p, path => {
+      const w = p.w, L = p.len, g = c.createLinearGradient(-w * 0.5, 0, w * 0.55, 0); g.addColorStop(0, '#d99c74'); g.addColorStop(0.32, '#f0bd95'); g.addColorStop(0.7, '#d4946b'); g.addColorStop(1, '#9e5c3c');
+      path(); c.fillStyle = g; c.fill(); edge(c, path, w * 0.36, '#8a4427', 0.75, -w * 0.05, -w * 0.05);
+      c.save(); path(); c.clip();
+      spot(c, 0, L - w * 0.32, w * 0.6, w * 0.55, 0, '214,92,74', 0.42); spot(c, 0, L * 0.45, w * 0.5, w * 0.36, 0, '206,104,78', 0.3); spot(c, -w * 0.12, L * 0.2, w * 0.2, L * 0.24, 0, '255,232,205', 0.5); spot(c, -w * 0.12, L * 0.68, w * 0.17, L * 0.13, 0, '255,232,205', 0.4);
+      [-0.045, 0, 0.05].forEach((d, i) => crease(c, u, -w * (0.27 - Math.abs(i - 1) * 0.07), L * (0.44 + d), 0, L * (0.47 + d * 1.3), w * (0.27 - Math.abs(i - 1) * 0.07), L * (0.44 + d), 0.42));
+      crease(c, u, -w * 0.2, L * 0.72, 0, L * 0.735, w * 0.2, L * 0.72, 0.25); pores(c, u, -w * 0.5, 0, w, L);
+      // the nail, seated in its skin
+      const n = w * 0.25, y = L - w * 0.32, nail = () => Art.rr(c, -n, y - n * 1.25, n * 2, n * 2.4, n * 0.92); c.strokeStyle = 'rgba(120,52,34,0.55)'; c.lineWidth = u * 0.03; nail(); c.stroke();
+      const q = c.createLinearGradient(0, y - n * 1.2, 0, y + n * 1.2); q.addColorStop(0, '#f6cdbf'); q.addColorStop(0.55, '#eeb2a2'); q.addColorStop(0.82, '#eeb2a2'); q.addColorStop(0.9, '#fff0e2'); c.fillStyle = q; nail(); c.fill(); spot(c, -n * 0.3, y - n * 0.3, n * 0.35, n * 0.8, 0.1, '255,255,255', 0.75);
+      c.restore();
+    }));
+    const g = c.createRadialGradient(-0.3 * u, -1.55 * u, 0.1 * u, 0, -1.35 * u, 1.05 * u); g.addColorStop(0, '#f2c29a'); g.addColorStop(0.5, '#e0a67d'); g.addColorStop(1, '#ab6844'); palm(); c.fillStyle = g; c.fill();
+    c.save(); palm(); c.clip(); edge(c, palm, 0.2 * u, '#8a4427', 0.5, -0.04 * u, -0.03 * u);
+    // tendons fanning from the wrist, rosy knuckles, one vein
+    [-0.56, 0, 0.56].forEach((x, k) => { const y = k === 1 ? -1.05 : -1.12; spot(c, x * 0.62 * u, -1.5 * u, 0.09 * u, 0.42 * u, -x * 0.5, '255,230,204', 0.34); spot(c, (x * 0.62 + 0.13) * u, -1.48 * u, 0.09 * u, 0.4 * u, -x * 0.5, '120,60,36', 0.2);
+      spot(c, x * u, y * u, 0.27 * u, 0.22 * u, 0, '205,88,68', 0.45); spot(c, (x - 0.05) * u, (y - 0.07) * u, 0.13 * u, 0.09 * u, 0, '255,236,214', 0.6); crease(c, u, (x - 0.1) * u, (y + 0.01) * u, x * u, (y + 0.05) * u, (x + 0.1) * u, (y + 0.01) * u, 0.45); });
+    spot(c, 0.28 * u, -1.62 * u, 0.05 * u, 0.3 * u, 0.5, '86,104,120', 0.22); pores(c, u, -0.85 * u, -2.1 * u, 1.7 * u, 1.3 * u);
+    crease(c, u, -0.74 * u, -1.62 * u, -0.54 * u, -1.48 * u, -0.78 * u, -1.24 * u, 0.55, 0.03); [-0.3, 0.3].forEach(x => { spot(c, x * u, -0.86 * u, 0.06 * u, 0.13 * u, 0, '96,40,22', 0.6); });
+    spot(c, 0, -2.02 * u, 0.95 * u, 0.24 * u, 0, '70,32,20', 0.6); c.restore();
+  }
+
+  function sleeve(c, u, len) {
+    const top = -2.1 - len - 0.5, R = Logic.mulberry(9), arm = () => { c.beginPath(); c.moveTo(-0.72 * u, -2.05 * u); let y = -2.05, k = 0; const l = []; while (y > top) { l.push([y, (0.8 + (k++ % 2 ? 0.05 : -0.02))]); y -= 0.46; } l.forEach(([v, w]) => c.quadraticCurveTo(-(w + 0.05) * u, (v - 0.23) * u, -w * u, (v - 0.46) * u)); l.reverse().forEach(([v, w]) => { c.lineTo(w * u, (v - 0.46) * u); c.quadraticCurveTo((w + 0.05) * u, (v - 0.23) * u, w * u, v * u); }); c.closePath(); };
+    const cloth = () => { const g = c.createLinearGradient(-0.85 * u, 0, 0.85 * u, 0); g.addColorStop(0, '#cdbda6'); g.addColorStop(0.25, '#f7efe0'); g.addColorStop(0.55, '#e9dcc6'); g.addColorStop(1, '#a08a72'); return g; };
+    c.lineJoin = c.lineCap = 'round'; arm(); c.strokeStyle = '#7d6853'; c.lineWidth = u * 0.03; c.stroke(); c.fillStyle = cloth(); c.fill(); c.save(); arm(); c.clip();
+    for (let y = -2.5, k = 0; y > top; y -= 0.3, k++) { const s = k % 2 ? 1 : -1, x = s * (0.3 + R() * 0.2) * u, a = s * (0.18 + R() * 0.2), w = (0.55 + R() * 0.3) * u; spot(c, x, y * u, w, 0.09 * u, a, '92,68,48', 0.42); spot(c, x - 0.04 * u, (y - 0.1) * u, w * 0.9, 0.07 * u, a, '255,252,242', 0.75); }
+    spot(c, 0, -2.42 * u, 0.95 * u, 0.2 * u, 0, '70,48,34', 0.5); c.restore();
+    const cuff = () => Art.rr(c, -0.86 * u, -2.34 * u, 1.72 * u, 0.46 * u, 0.15 * u); cuff(); c.strokeStyle = '#7d6853'; c.stroke(); c.fillStyle = cloth(); c.fill(); edge(c, cuff, 0.09 * u, '#6e563f', 0.5, -0.02 * u, -0.03 * u);
+    c.save(); cuff(); c.clip(); c.fillStyle = '#2f3d68'; c.fillRect(-u, -2.04 * u, 2 * u, 0.06 * u); c.fillStyle = 'rgba(80,58,42,0.45)'; for (let x = -0.8; x < 0.82; x += 0.075) c.fillRect(x * u, -2.27 * u, 0.04 * u, 0.012 * u); spot(c, -0.35 * u, -2.2 * u, 0.4 * u, 0.09 * u, 0, '255,255,250', 0.7); c.restore();
+  }
+  return { hand, sleeve };
 })();
 
 /* ===== Produce: the lifelike veg, board and knife ("Lantern Light"). Swaps the drawn pictures in art.js for the painted ones in art/. ===== */
@@ -4370,7 +4424,7 @@ const Produce = (() => {
     mat, body, spot,
   };
   // The game starts when this settles: with the painted veg, or with the drawn ones if they are missing or very slow.
-  const pictures = Promise.all([load('veg'), load('board')]).then(() => { if (api.late) return; Object.assign(Art, { piece, pieceFast, pieceCanvas, fishBody, knife, board, frost }); EYES.forEach(([x, y, g], t) => { const p = spot(t, x, y), k = g / C * 2.62 * SIZE[t][0] / 0.5 * [1.08, 1.1, 1.04, 1.08, 1.06, 1.08, 1.08][t]; Object.assign(Art.FACE[t], { x: p[0], y: p[1] + 0.04 * k, k }); }); Object.assign(Cast.Kit, LifeKit.Kit); Object.assign(Art, { drawBody: (c, t, r, dpr) => body(c, t, r, dpr), face: LifeKit.face }); api.on = true; document.body.classList.add('lantern'); }, e => console.warn('playing with the drawn veg:', e.message));
+  const pictures = Promise.all([load('veg'), load('board')]).then(() => { if (api.late) return; Object.assign(Art, { piece, pieceFast, pieceCanvas, fishBody, knife, board, frost }); EYES.forEach(([x, y, g], t) => { const p = spot(t, x, y), k = g / C * 2.62 * SIZE[t][0] / 0.5 * [1.08, 1.1, 1.04, 1.08, 1.06, 1.08, 1.08][t]; Object.assign(Art.FACE[t], { x: p[0], y: p[1] + 0.04 * k, k }); }); Object.assign(Cast.Kit, LifeKit.Kit); Object.assign(Art, { drawBody: (c, t, r, dpr) => body(c, t, r, dpr), face: LifeKit.face, lifeHand: LifeHand }); api.on = true; document.body.classList.add('lantern'); }, e => console.warn('playing with the drawn veg:', e.message));
   api.ready = Promise.race([pictures, new Promise(r => setTimeout(() => { if (!api.on) api.late = true; r(); }, 12000))]);
   return api;
 })();

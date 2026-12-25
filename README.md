@@ -83,8 +83,10 @@ src/logic.js      board rules (no drawing)
 src/levels.js     the 60 levels, written by levels/pick.mjs
 src/art.js        every picture, drawn in code: veg, faces, board, knife, frost
 src/produce.js    the lifelike look: swaps the drawn veg, board, knife and frost for the pictures in art/
+src/lifekit.js    lifelike eyes, brows, mouths, limbs, tears and steam, in place of the drawn kit in src/cast/cast.js
+src/lifehand.js   the chef's sleepy hand, painted to match
 src/lantern.css   the warm look of the menus and HUD, on top of style.css
-art/              pictures of the veg (three faces each), the specials, the knife and the board
+art/              pictures of the veg (without faces), the specials, the knife and the board
 src/cast/         who the veg are: one file each for their faces, habits, reactions, escape and voice (see STYLE.md)
 src/game.js       play, animation, sound effects, music slots, watch mode, keys
 src/kitchen.js    the 3D chef and kitchen: models, lights, steam, snow, poses
@@ -102,6 +104,7 @@ levels/           the level factory: candidates, pretend players, judges' scores
 tests/play.mjs    opens the page (give it the address) in a headless browser and takes screenshots
 tests/cast.mjs    draws every face, act and escape of one veg on a sheet: node tests/cast.mjs 4 /tmp/shiitake
 tests/crowd/     a table for AI playtesters: opens the game with a clock they control, so they can look, touch and wait
+tests/life.cjs    the same for the lifelike veg: node tests/life.cjs 4 /tmp/shiitake.png, or moods for every face
 tests/icons.mjs   draws the app icons from src/art.js
 tests/shrink.mjs  makes a 3D model smaller for the web (see the note at its top)
 docs/             screenshots
@@ -110,7 +113,7 @@ BRIEF.md          design brief
 
 To change the game, edit the files in `src/` and run `node build.mjs`. To check the rules and level balance: `node tests/bot.mjs 40` and `node tests/levels.mjs`. To make or reorder levels, see `levels/README.md`.
 
-The veg, specials, knife and board are pictures made for this game with Meshy's image tools (`art/`), put on screen by `src/produce.js`. They have three faces: scared, happy and eyes shut. If they can't load, the game plays with the veg drawn in code (`src/art.js`), which also have all the faces and props described in `src/cast/STYLE.md`. The chef and the kitchen props are 3D models made for this game with Meshy, then shrunk for phones (meshopt and WebP). The chef's face is one picture with four expressions, `models/chef-face.webp`, which `src/kitchen.js` projects onto his head. The characters, names and setting are original.
+The veg, specials, knife and board are pictures made for this game with Meshy's image tools (`art/`), put on screen by `src/produce.js`. The pictures have no faces: the faces, arms, tears and steam are drawn in code by `src/lifekit.js`, so each veg can act the part written for it in `src/cast/`. If the pictures can't load, the game plays with veg drawn wholly in code (`src/art.js`). The chef and the kitchen props are 3D models made for this game with Meshy, then shrunk for phones (meshopt and WebP). The chef's face is one picture with four expressions, `models/chef-face.webp`, which `src/kitchen.js` projects onto his head. The characters, names and setting are original.
 
 ## After Hours
 

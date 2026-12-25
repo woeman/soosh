@@ -77,10 +77,10 @@ const LifeKit = (() => {
     },
     shut(c, k, kind = 'rest', o = {}) {
       both(o, s => {
-        const x = (s * EX + (o.dx || 0)) * k, y = (EY + (o.dy || 0)) * k, a = 0.155 * k;
+        const x = (s * EX + (o.dx || 0)) * k, y = (EY + (o.dy || 0)) * k, a = 0.155 * k, dim = who === 0 || who === 6;
         if (kind !== 'happy') lid(c, x, y, k);
         if (kind === 'happy') swell(c, x - a, y + 0.07 * k, x, y - 0.2 * k, x + a, y + 0.07 * k, 0.05 * k);
-        else if (kind === 'rest') swell(c, x - a, y, x, y + 0.17 * k, x + a, y, 0.042 * k);
+        else if (kind === 'rest') { if (dim) swell(c, x - a, y + 0.035 * k, x, y + 0.225 * k, x + a, y + 0.035 * k, 0.05 * k, tone(SKIN[who][0], 0.45)); swell(c, x - a, y, x, y + 0.17 * k, x + a, y, (dim ? 0.05 : 0.042) * k); } // a light edge, so it shows on dark skin
         else if (kind === 'tight') { swell(c, x + s * a, y - 0.075 * k, x, y - 0.05 * k, x - s * a * 0.8, y + 0.025 * k, 0.034 * k); swell(c, x + s * a, y + 0.105 * k, x, y + 0.09 * k, x - s * a * 0.8, y + 0.025 * k, 0.034 * k); }
         else swell(c, x - a, y + 0.02 * k, x, y + 0.035 * k, x + a, y + 0.02 * k, 0.04 * k);
       });

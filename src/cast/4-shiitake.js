@@ -68,7 +68,7 @@
       c.restore(); return;
     }
     const top = max(-0.15, m.y - 0.6); c.save(); c.translate(0, 0.93 * r); c.scale(1, (0.93 - top) / 1.08); c.translate(0, -0.93 * r);
-    stamp(c, STEM, r); if (pink > 0.01) { Art.rr(c, -0.5 * r, -0.15 * r, r, 1.08 * r, 0.36 * r); c.fillStyle = `rgba(255,110,125,${0.32 * pink})`; c.fill(); }
+    stamp(c, STEM, r); if (pink > 0.01) { Art.rr(c, -0.5 * r, -0.15 * r, r, 1.08 * r, 0.36 * r); c.fillStyle = `rgba(255,110,125,${(Produce.on ? 0.15 : 0.32) * pink})`; c.fill(); }
     c.restore();
   }
   const place = (c, r, m, part, a = 1) => { c.save(); c.globalAlpha *= a; c.translate(m.x * r, m.y * r); c.rotate(m.rot); c.scale(m.sx, m.sy); stamp(c, part, r); c.restore(); };
@@ -106,6 +106,7 @@
   // a little arm growing out of the side of the stem, with a good big mitten. s: -1 or 1 for the side, e: 0..1 how far out
   function reach(c, r, s, x, y, e, bend = 0, y0 = 0.74) {
     if (e <= 0.02) return;
+    e = clamp(e * 2.2); // out quickly, so there is never a speck of a hand
     const x0 = s * 0.5; c.save(); c.translate(x0 * r, y0 * r); c.scale(e, e);
     K.arm(c, r, 0, 0, x - x0, y - y0, CREAM, s * bend);
     c.restore();

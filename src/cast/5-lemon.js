@@ -27,7 +27,7 @@
     pic(c, 'pucker', 0, 0.23 * k, 0.27 * k * s, 0.25 * k * s, q => {
       blob(q, 0, 0, 1, 1, radial(q, 0, 0, 0.2, 1, [[0, 'rgba(130,56,0,0.85)'], [1, 'rgba(150,74,6,0)']]));
       for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + 0.26, x = Math.cos(a), y = Math.sin(a), l = i % 2 ? 0.62 : 0.74; swell(q, x * 0.4, y * 0.4, x * 0.6 - y * 0.04, y * 0.6 + x * 0.04, x * l, y * l, 0.035, 'rgba(96,40,2,0.6)'); }
-      [-1, 1].forEach(d => { blob(q, 0, d * 0.2, 0.42, 0.29, '#5e1d0c'); blob(q, 0, d * 0.2, 0.36, 0.23, radial(q, -0.08, d * 0.19 - 0.1, 0.02, 0.42, [[0, '#ffb08a'], [0.5, '#e2603c'], [1, '#a83a1c']])); });
+      [-1, 1].forEach(d => { blob(q, 0, d * 0.2, 0.42, 0.29, '#7a3d08'); blob(q, 0, d * 0.2, 0.36, 0.23, radial(q, -0.08, d * 0.19 - 0.1, 0.02, 0.42, [[0, '#ffd98a'], [0.5, '#e79a3c'], [1, '#b0640f']])); });
       swell(q, -0.36, -0.05, 0, 0.09, 0.36, -0.05, 0.11);
     });
   }
@@ -97,6 +97,7 @@
   // Both arms, growing out of the body. e: how far out they are. from: where they start. big: larger mittens, for the acts that are all about the hands
   function arms(c, r, e, L, R, bend = 0.15, from = SHOULDER, big = 1) {
     if (e <= 0.02) return;
+    e = clamp(e * 2.2); // out quickly, so there is never a speck of a hand
     [L, R].forEach((h, i) => {
       if (!h) return;
       const [x, y] = from[i], hx = h[0] - x, hy = h[1] - y;
