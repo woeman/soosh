@@ -16,9 +16,6 @@ const loading = (async () => {
     cam = new THREE.PerspectiveCamera(45, 1, 0.05, 30);
     K = buildKitchen(R, scene, assets);
     K.setNight(true); K.chef.root.position.copy(ROOM.nap); K.chef.pose(napPose(8), 0, 0, true);
-    // hand the pictures to the graphics chip one at a time, so the title doesn't freeze while it happens
-    const pics = new Set(); scene.traverse(o => { if (o.material) for (const k in o.material) { const t = o.material[k]; if (t && t.isTexture && t.image) pics.add(t); } });
-    for (const t of pics) { R.initTexture(t); await new Promise(r => setTimeout(r)); }
     if (R.compileAsync) await R.compileAsync(scene, cam);
     if (failed || R.getContext().isContextLost()) throw new Error('the graphics were taken away while loading');
     ready = true;
