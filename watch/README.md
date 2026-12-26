@@ -13,4 +13,4 @@ The boards are real games under the game's own rules. Only the deal is fixed, so
 | `watch.js` | the styles and the director. `WatchStage` in the console tries out one part |
 | `scout.mjs` | finds lively deals: `node watch/scout.mjs <level index> <showy, lively or careful> <how many>` |
 
-After changing `src/logic.js`, `src/levels.js` or `player.js`, find new seeds with `scout.mjs`: the old ones will play differently. The game's own files only have the lines marked `TV`, `film`, `tour` and `add`.
+After changing `src/logic.js`, `src/levels.js` or `player.js`, find new seeds with `scout.mjs`: the old ones will play differently. The game's own files only have the lines marked `TV`, `film`, `tour`, `add` and `end`.

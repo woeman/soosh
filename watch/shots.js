@@ -36,8 +36,22 @@ const WatchShots = (() => {
     face: { time: 'midnight', cam: [[0, [0.18, 1.12, -0.42], [0.1, 1.07, -1.1], 34], [2.4, [0.1, 1.16, -0.1], [0.04, 1.05, -0.95], 38], [5.2, [0, 1.42, 0.66], [0, 1.0, -0.62], 44]] },
     crowd: { time: 'tea', cam: [[0, [-0.34, 1.0, 0.16], [0.12, 0.99, -0.3], 36], [2.8, [0.34, 1.09, 0.3], [-0.02, 0.99, -0.36], 40], [5.2, [0.12, 1.34, 0.72], [0, 1.0, -0.6], 44]] },
   };
+  // Seen from straight above, a board on the left of the picture shows where the counter stops. This runs the wood on, only
+  // while the camera is up there.
+  function longCounter({ THREE, K }, scene) {
+    const c = K.counter, w = 3.5, more = 2.6;
+    for (const s of [-1, 1]) {
+      const g = new THREE.BoxGeometry(more, 0.002, 1.54), m = c.material.clone(); m.map = c.material.map.clone(); m.map.repeat.set((2.4 * more) / w, 1); m.map.offset.set(s > 0 ? 2.4 : -(2.4 * more) / w, 0); m.map.needsUpdate = true; m.transparent = true;
+      const x = new THREE.Mesh(g, m); x.position.copy(c.position); x.position.x += s * (w + more) / 2; x.position.y += 0.034; x.receiveShadow = true; scene.add(x);
+      x.onBeforeRender = (r, sc, cam) => { m.opacity = smooth((cam.position.y - 1.95) / 0.5); };
+    }
+    // and the camera rises through the ceiling beams, so they melt away in front of it
+    const beams = []; scene.traverse(o => { const p = o.geometry && o.geometry.parameters; if (p && p.depth === 6 && p.height === 0.18) beams.push(o); });
+    beams.forEach(b => { const m = (b.material = b.material.clone()); m.transparent = true; b.onBeforeRender = (r, sc, cam) => { m.opacity = 1 - smooth((cam.position.y - 1.9) / 0.4); m.depthWrite = m.opacity > 0.5; }; });
+  }
+  let built = false;
   function addGlides(Scenes) {
-    for (const [name, g] of Object.entries(GLIDES)) Scenes.add('glide-' + name, k => ({
+    for (const [name, g] of Object.entries(GLIDES)) Scenes.add('glide-' + name, k => (built || (built = true, longCounter(k, Scenes.share().scene)), {
       time: g.time, dur: 7.6, topFrom: 4.9, cam: g.cam,
       start(st) { k.K.chef.root.position.copy(k.ROOM.nap); k.K.chef.root.rotation.set(0, 0, 0); k.K.crate.visible = false; },
       update(st, t, dt, snap) {
