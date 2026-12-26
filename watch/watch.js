@@ -29,6 +29,9 @@
     await sleep(0.5); turn(); await done; hand.off(); await sleep(0.7); now = null;
   }
   let awake = false;
+  // two specials meeting: the picture slows for a second, so everyone can be seen flying
+  const T = { speed: 1 };
+  async function savour() { await sleep(0.24); T.speed = 0.5; await sleep(1.1); for (let k = 0.5; k < 1; k += 0.05) { T.speed = k; await frame(); await frame(); } T.speed = 1; }
   const hand = (() => { // glides from veg to veg, presses, drags, and waits under the board while they run
     const h = { x0: 0, y0: 0, x1: 0, y1: 0, t0: 0 }; let on = false, press = 0;
     const put = (x, y) => { h.x0 = h.x1 = x; h.y0 = h.y1 = y; h.t0 = S.clock - (press > 0.5 ? 0.02 : 1); S.hand = h; };
@@ -56,7 +59,7 @@
     async function grab(p, q) { const [x, y] = at(p); await hand.to(x, y, slow ? 0.6 : 0.36, 0); if (!ok()) return; S.glance = p; const s = S.sprites.get(g.c[p].id); if (s) s.shock = 0.5; await sleep(look); hand.press(1); await sleep(0.09); if (!ok()) return; S.glance = -1; const [x1, y1] = at(q); hand.to(x + (x1 - x) * 1.02, y + (y1 - y) * 1.02, 0.2, 1); await sleep(0.05); }
     await grab(a, b); if (!ok()) return;
     if (pair) { me.big = (me.big || 0) + 1; if (!awake) cam.go(cam.name === 'nap' ? 'low' : 'nap', 3); }
-    const p = Off.playMove(a, b); sleep(0.26).then(() => now === me && hand.rest()); await p;
+    const p = Off.playMove(a, b); if (pair) savour(); sleep(0.26).then(() => now === me && hand.rest()); await p;
   }
 
   // ---------- the garden ----------
@@ -68,7 +71,7 @@
     const list = beds.slice(0, o.n).map(b => ({ ...b })); if (o.arrive) list[o.n - 1].stars = 3;
     let shot = null, t0 = 0, cut = false, api = null, up; const opened = new Promise(r => { up = r; });
     const film = (t, g) => { api.t = t; if (!shot) return cut ? (cut = false, { snap: true }) : null; const q = shot(t - t0, g); if (q && cut) { cut = false; q.snap = true; } return q; };
-    Object.defineProperty(film, 'fov', { get: () => (shot && !(api.busy && shot.free) && shot.fov) || 0 });
+    Object.defineProperty(film, 'fov', { get: () => (shot && shot.fov ? shot.fov * (innerWidth < innerHeight ? 1.38 : 1) : 0) });
     api = { t: 0 };
     const set = (name, secs) => { shot = name === 'own' ? null : Sh.GARDEN[name](secs); t0 = api.t; cut = true; };
     if (!o.arrive) set(o.steps[0][0], o.steps[0][1] + 1.2);
@@ -149,7 +152,7 @@
     async start() {
       try { await Promise.race([window.Scenes ? Scenes.loading : new Promise(r => { addEventListener('kitchen', () => r(Scenes.loading)); addEventListener('kitchenfailed', r); }), sleep(45)]); if (window.Scenes && Scenes.ready) Sh.addGlides(Scenes); await show(); } catch (e) { console.error(e); K.failed(e && e.message || e); }
     },
-    turn, won() { now && now.done(); }, lost() { now && now.done(); },
+    get speed() { return T.speed; }, turn, won() { now && now.done(); }, lost() { now && now.done(); },
     cap: () => 400,
     boardX: (W, bw) => { const m = Math.max(18, W * 0.028); return side === 'left' ? m : W - bw - m; },
     view: (W, H, x, bw) => (side === 'left' ? { x: x + bw, y: 0, w: W - x - bw, h: H } : { x: 0, y: 0, w: x, h: H }),
