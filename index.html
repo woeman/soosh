@@ -251,6 +251,8 @@ h1 { white-space: nowrap; font-weight: 800; text-shadow: 0 2px 0 #e0a050, 0 4px 
 <link rel="modulepreload" href="vendor/jsm/libs/meshopt_decoder.module.js">
 <link rel="preload" as="fetch" crossorigin href="models/chef.glb">
 <link rel="preload" as="fetch" crossorigin href="models/kitchen.glb">
+<!-- "?watch=1": the game plays itself for a viewer. Nothing of it loads otherwise (see watch/README.md) -->
+<script>if (new URLSearchParams(location.search).get('watch') === '1') document.write(['watch-kit', 'boot'].map(f => `<script src="watch/${f}.js" data-game="soosh"><\/script>`).join(''));</script>
 </head>
 <body>
 <div id="app">
@@ -4894,6 +4896,7 @@ const Beds = (() => {
 if (typeof module !== 'undefined') module.exports = Beds;
 
 </script>
+<script>if (window.WatchKit && WatchKit.on) document.write(['player', 'shots', 'watch'].map(f => `<script src="watch/${f}.js"><\/script>`).join(''));</script>
 <script>
 /* ===== Sound effects: matching. Lining veg up, cascades, specials, frost. Built from the instruments in sfx.js. ===== */
 const matchSounds = ({ clamp, now, tone, noise, mallet, bell }) => {
@@ -5263,6 +5266,8 @@ const makeSfx = on => {
   const ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
   const easeIO = t => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
 
+  const TV = window.SooshWatch; // the ?watch=1 showreel (watch/), which directs the game itself
+
   // Today's board sits outside the list of levels: it has no number, no stars and no bed in the garden.
   const DAY = -1; let today = Daily.on(new Date());
   const levelAt = i => (i === DAY ? today : LEVELS[i]);
@@ -5406,14 +5411,15 @@ const makeSfx = on => {
     const chefRoom = live && !wide() ? Math.min(150, H * 0.17, Math.max(64, spare)) : 0;
     const across = !titleMode && flat() ? W - Math.max(20, W * 0.055) - 268 : W - 16; // sideways, the counters need a column of their own
     const was = [bx, by, cs].join();
-    cs = Math.floor(Math.min(across / (gw + 0.84), (H - top - bottom - chefRoom) / (gh + 0.84), 78));
+    cs = Math.floor(Math.min(across / (gw + 0.84), (H - top - bottom - chefRoom) / (gh + 0.84), TV ? TV.cap() : 78));
     pad = Math.round(cs * 0.42);
     bw = gw * cs + pad * 2; bh = gh * cs + pad * 2;
     bx0 = Math.round((W - bw) / 2);
     by0 = Math.round(top + Math.max(0, (H - top - bottom - bh) / 2));
     if (live && wide()) { bx0 = Math.round(Math.max((W - bw) / 2, W - bw - Math.max(20, W * 0.055))); hud.style.left = $('#score').style.left = ''; document.body.style.setProperty('--bx', bx0 + bw / 2 + 'px'); document.body.style.setProperty('--bw', Math.max(bw, 380) + 'px'); }
     else if (live) by0 = Math.round(H - bottom - bh);
-    if (!titleMode && flat()) { bx0 = Math.round(W - bw - Math.max(20, W * 0.055)); document.body.style.setProperty('--bx', bx0 / 2 + 'px'); document.body.style.setProperty('--bw', Math.min(bx0 - 28, 420) + 'px'); }
+    if (TV && !titleMode && wide() && !flat()) { bx0 = Math.round(TV.boardX(W, bw)); document.body.style.setProperty('--bx', bx0 + bw / 2 + 'px'); }
+    else if (!titleMode && flat()) { bx0 = Math.round(W - bw - Math.max(20, W * 0.055)); document.body.style.setProperty('--bx', bx0 / 2 + 'px'); document.body.style.setProperty('--bw', Math.min(bx0 - 28, 420) + 'px'); }
     bx = bx0 + pad; by = by0 + pad;
     if (!titleMode) { // the column may just have changed width, which can wrap the goals differently
       const end = hud.getBoundingClientRect().bottom; $('#score').style.top = Math.max(end - 8, $('#goals').getBoundingClientRect().bottom + 4) + 'px';
@@ -5434,7 +5440,8 @@ const makeSfx = on => {
     bgLive = null;
     if (live) {
       [bgLive, b] = sheet();
-      if (wide()) { const g = b.createLinearGradient(bx0 - cs * 3, 0, bx0 + bw * 0.4, 0); g.addColorStop(0, 'rgba(14,8,10,0)'); g.addColorStop(1, 'rgba(14,8,10,0.62)'); b.fillStyle = g; b.fillRect(0, 0, W, H); }
+      if (TV && wide() && !flat()) TV.shade(b, W, H, bx0, by0, bw, bh, cs);
+      else if (wide()) { const g = b.createLinearGradient(bx0 - cs * 3, 0, bx0 + bw * 0.4, 0); g.addColorStop(0, 'rgba(14,8,10,0)'); g.addColorStop(1, 'rgba(14,8,10,0.62)'); b.fillStyle = g; b.fillRect(0, 0, W, H); }
       else {
         const y0 = by0 - cs * 0.95; paintCounter(b, 0, y0, W, H - y0);
         b.globalCompositeOperation = 'destination-out'; const g = b.createLinearGradient(0, y0, 0, by0 - cs * 0.1); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); b.fillStyle = g; b.fillRect(0, y0 - 1, W, by0 - cs * 0.1 - y0 + 1); b.globalCompositeOperation = 'source-over';
@@ -5458,6 +5465,7 @@ const makeSfx = on => {
   // which part of the screen the kitchen shows through
   function liveView() {
     if (titleLive) return wide() ? { view: { x: W * 0.34, y: 0, w: W * 0.66, h: H }, clip: null } : { view: { x: 0, y: H * 0.13, w: W, h: H * 0.5 }, clip: null };
+    if (TV && wide() && !flat()) return { view: TV.view(W, H, bx0, bw), clip: null };
     if (wide()) return { view: { x: 0, y: H * 0.1, w: Math.max(200, bx0), h: H * 0.85 }, clip: null };
     const top = $('#hud').getBoundingClientRect().bottom + 6;
     return { view: { x: 0, y: top, w: W, h: Math.max(60, by0 - top) }, clip: { x: 0, y: 0, w: W, h: Math.min(H, by0) } };
@@ -5465,7 +5473,7 @@ const makeSfx = on => {
   function goLive() {
     if (!kitchen()) return;
     titleLive = false; hush = false; layout();
-    if (window.Scenes.live({ ...liveView(), still: !save.live, armAway: !!paw, onWake: chefWakes })) cover = 1;
+    if (window.Scenes.live({ ...liveView(), still: !save.live, armAway: !!paw, onWake: chefWakes, ...(TV && TV.live()) })) cover = 1;
     draw(0); // laying out wiped the picture
   }
   // he sits up: everyone holds their breath until he drops off again
@@ -5584,8 +5592,8 @@ const makeSfx = on => {
     $('#pips').hidden = levelIdx === DAY;
     if (!demo && levelIdx !== DAY) { save.last = levelIdx; persist(); } // the title's own demo doesn't move your place
     demoBoard = demo; lent = watching && !opts.board; fast = 1; finaleT = 0;
-    game = levelIdx === DAY ? Daily.deal(today, opts.board) : opts.board ? Game.unpack(LEVELS[levelIdx], opts.board) : new Game(LEVELS[levelIdx]);
-    pillRoom = watching && !demo ? 50 : 0; queued = null; hurry = false; met = []; coach(); showPill();
+    game = levelIdx === DAY ? Daily.deal(today, opts.board) : opts.board ? Game.unpack(LEVELS[levelIdx], opts.board) : new Game(LEVELS[levelIdx], opts.seed);
+    pillRoom = watching && !demo && !TV ? 50 : 0; queued = null; hurry = false; met = []; coach(); showPill();
     goalShown = game.collected.slice(); pendingGoal = new Array(TYPES.length).fill(0);
     shownScore = game.score; scoreTween = null; sel = -1; hintCells = null; busy = ending = false; down = null;
     const mid = (x, y) => Math.abs(x - 3) + Math.abs(y - 4); // the key cursor starts on a real square
@@ -6016,7 +6024,7 @@ const makeSfx = on => {
     // bonus: moves left wake rollers, and any specials nobody used go off too
     finaleT = performance.now(); const woken = game.finale(5);
     if (woken) {
-      if (woken.length) popups.push({ x: bx0 + bw / 2, y: by0 + bh * 0.3, text: `${leftAtWin} move${leftAtWin === 1 ? '' : 's'} left!`, life: 0, cheer: true });
+      if (woken.length && !TV) popups.push({ x: bx0 + bw / 2, y: by0 + bh * 0.3, text: `${leftAtWin} move${leftAtWin === 1 ? '' : 's'} left!`, life: 0, cheer: true });
       woken.forEach((i, k) => later(k * 0.1, () => { const p = game.c[i], sp = p && sprites.get(p.id); if (sp) { sp.s = p.s; sp.flash = 1; sp.pop = 1; Sfx.make(); } }));
       updateHud();
       await wait(0.6);
@@ -6028,6 +6036,7 @@ const makeSfx = on => {
     await wait(0.4);
     hurry = false; $('#skip').hidden = true;
     const lv = game.level;
+    if (TV) { busy = false; return TV.won(stars); }
     if (day) return dayDone();
     if (stars > had || watching) setTimeout(() => window.Garden && Garden.prepare(Beds.list(save, LEVELS)), 700);
     const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '10px';
@@ -6068,6 +6077,7 @@ const makeSfx = on => {
     await Garden.visit(Beds.list(save, LEVELS)); toTitle();
   }
   async function loseFlow() {
+    if (TV) return TV.lost();
     busy = ending = true;
     Sfx.lose(); Music.sting('lose'); if (kitchen()) window.Scenes.wakeUp(true);
     sprites.forEach(s => (s.shock = 1.2));
@@ -6097,6 +6107,7 @@ const makeSfx = on => {
   let botTurns = 0;
   async function botTurn() {
     if (!watching || busy || mode !== 'play' || !game) return;
+    if (TV) return TV.turn();
     const turn = ++botTurns;
     await wait(0.6);
     if (turn !== botTurns || !watching || busy || mode !== 'play' || !game.settled()) return;
@@ -6691,7 +6702,13 @@ const makeSfx = on => {
     redraw: () => draw(0), cell: cellPx,
   };
 
-  Produce.ready.then(() => { toTitle(); requestAnimationFrame(frame); }); // once the pictures of the veg are in
+  if (TV) TV.join({ // what the showreel may steer
+    startLevel, runScene, goLive, showHud, hideScreens, updateHud, later, wait, chefWakes, cellPx,
+    begin(i, seed) { demo = false; watching = true; hideScreens(); levelRun++; titleLive = false; return startLevel(i, { seed }); },
+    over() { ending = false; busy = false; }, get escaping() { return escapers.length; }, get clock() { return clock; }, get rect() { return { x: bx0, y: by0, w: bw, h: bh, cs, pad }; },
+    get mode() { return mode; }, set mode(m) { mode = m; }, set hand(h) { botHand = h; }, set glance(i) { sel = i; }, get sprites() { return sprites; }, get board() { return surf.canvas; },
+  });
+  Produce.ready.then(() => { if (TV) TV.start(); else toTitle(); requestAnimationFrame(frame); }); // once the pictures of the veg are in
 })();
 
 </script>
@@ -7316,6 +7333,7 @@ function livePose(t, dt) {
   if (q > 2.3) go('nap'); const p = doze(clamp(q / 2.2, 0, 1)); p.time = 3.2 + clamp(q / 2.2, 0, 1) * 3; return p;
 }
 function liveCam(t) {
+  if (L.film) return L.film(cam, L.view, t);
   const v = L.view, drift = reduced ? 0 : 1;
   // frame the sleeping chef inside L.view: the picture is shifted so its middle is the middle of that area
   const hero = L.title, sx = Math.sin(t * 0.13) * drift, sy = Math.sin(t * 0.09 + 1) * drift;
@@ -7362,7 +7380,8 @@ const Scenes = {
     if (!ready) return false;
     Scenes.stopLive(); cancelAnimationFrame(raf); if (P) cleanup();
     L = { zoom: 1, dirty: true, ...o };
-    K.setNight(true); K.crate.visible = false; K.chef.root.position.copy(ROOM.nap); K.chef.root.rotation.set(0, 0, 0); K.clearBubbles();
+    if (o.time) K.setTime(o.time); else K.setNight(true);
+    K.crate.visible = false; K.chef.root.position.copy(ROOM.nap); K.chef.root.rotation.set(0, 0, 0); K.clearBubbles();
     if (o.board) { L.st = setupPlay('live', o.board); tint(L.st, 0); }
     if (!o.keep) { live.state = 'nap'; live.noise = 0; live.hold = false; }
     away = o.armAway ? 1 : 0; resize(); K.chef.pose(napPose(liveT), liveT, 0, true); drawLive(0);
@@ -7397,6 +7416,8 @@ const Scenes = {
     P.spr.forEach(v => { v.fly = null; if (P.name !== 'ending') { v.s.visible = true; v.s.position.copy(v.home); v.s.material.rotation = 0; } P.setMood(v, 'scared'); }); ['fly', 'panic', 'door', 'snort'].forEach(k => P.fired.add(k)); restCrate(true); K.clearBubbles();
     if (d.time) goHome(P);
   },
+  // for watch/: end the scene here (behind a fade)
+  end() { if (P) { P.t = P.def.dur; } },
   // the screen changed shape: land on the board's new place
   reframe(rect) { if (P) P.o.rect = rect; },
   fadeOut() { if (!ready) return; canvas.classList.remove('on'); const st = P; setTimeout(() => { if (P === st && P && !Scenes.active) { cancelAnimationFrame(raf); cleanup(); } }, 620); },
@@ -7405,6 +7426,8 @@ const Scenes = {
   _live(sec, st) { cancelAnimationFrame(liveRaf); if (st) { live.state = st; live.since = liveT; live.hold = st === 'wake'; } for (let k = 0; k < sec * 15; k++) { liveT += 1 / 15; K.tick(liveT, 1 / 15, 0); K.chef.pose(livePose(liveT, 1 / 15), liveT, 1 / 15); } drawLive(0.01); return live.state; },
   // the back garden (garden.js) is drawn with the same renderer, chef and props
   share: () => ({ R, K, scene, assets }),
+  // for watch/: more scenes, and the shared pieces they are made from
+  add(name, make) { SCENES[name] = make({ THREE, K, V, napPose, clamp, lerp, smooth, seg, BOARD, ROOM, snoreZ, headAt }); },
   _K: () => K, _three: () => ({ R, scene, cam }),
 };
 function dispose(st) { scene.remove(st.group); (st.props || []).forEach(p => p.traverse(o => { if (o.material && o.material.map) o.material.map.dispose(); })); st.group.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); st.tex.dispose(); st.mask.dispose(); }
@@ -8819,8 +8842,9 @@ function moveCam(dt) {
   if (arrive) { const q = arrive.q, v = arrive.v[0], late = smooth((arrive.t - 0.9) / 1.2); const tx = lerp(DOOR.x, q.x, late), tz = lerp(1.2, q.z, late), ty = lerp(0.6, q.y + 0.12, late); L0.set(tx, ty, tz); P0.set(lerp(tx + 0.3, q.x + 0.15, late), ty + lerp(0.75, 0.95, late), tz + lerp(3.2, 1.9, late)); rate = 4; }
   if (shot === 'treat' && G.treat && !check && !arrive) { const [x, y, z, d] = G.treat; L0.set(x, y, z); P0.set(x * 0.55, y + 0.75, z + d); rate = 3; }
   if (shot === 'near' && !check && !arrive && veg.length) { const u = (clock - shotAt) / 8, L = rowZ(Math.ceil(N / PER) - 1), z = lerp(L, Math.max(Z0, L - 5), smooth(u)), y = baseY(0, z); P0.set(0.5 - u * 0.5, y + 0.95, z + 2.4); L0.set(-0.15, y + 0.15, z); }
+  if (film) { const q = film(clock - openAt, { P0, L0, rowZ, baseY, plots, N, DOOR, PER, pathX, treat: G.treat, check, arrive }); if (q) { rate = q.rate || 2; if (q.snap) snap = true; } }
   if (snap || reduced) { eye.copy(P0); look.copy(L0); snap = false; } else { const k = 1 - Math.exp(-dt * rate); eye.lerp(P0, k); look.lerp(L0, k); }
-  const d = eye.clone().sub(look), sp = new THREE.Spherical().setFromVector3(d); sp.theta += yaw + (reduced ? 0 : Math.sin(clock * 0.16) * 0.025); sp.phi = clamp(sp.phi - pitch, 0.3, 1.56); d.setFromSpherical(sp); cam.position.copy(look).add(d); { const side = Math.max(2.2, Math.abs(P0.x) + 0.4); cam.position.x = clamp(cam.position.x, -side, side); } cam.position.y = Math.max(cam.position.y, baseY(cam.position.x, cam.position.z) + 0.3); cam.lookAt(look); fov = f; if (cam.fov !== f) { cam.fov = f; cam.updateProjectionMatrix(); }
+  const d = eye.clone().sub(look), sp = new THREE.Spherical().setFromVector3(d); sp.theta += yaw + (reduced ? 0 : Math.sin(clock * 0.16) * 0.025); sp.phi = clamp(sp.phi - pitch, 0.3, 1.56); d.setFromSpherical(sp); cam.position.copy(look).add(d); { const side = Math.max(2.2, Math.abs(P0.x) + 0.4); cam.position.x = clamp(cam.position.x, -side, side); } cam.position.y = Math.max(cam.position.y, baseY(cam.position.x, cam.position.z) + 0.3); cam.lookAt(look); fov = film && film.fov || f; if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
   G.sky.position.set(cam.position.x * 0.92, cam.position.y + 21.5, cam.position.z - 46);
   { const cz2 = cam.position.z, el = Math.atan2(4.5 - cam.position.y, cz2 + 1.7) + 0.045, D = 45; G.moonS.position.set(cam.position.x - D * lerp(0.1, 0.27, smooth(innerWidth / innerHeight - 0.6)), cam.position.y + Math.tan(el) * D, cz2 - D); G.moonS.quaternion.copy(cam.quaternion); }
 }
@@ -8903,6 +8927,7 @@ const Flat = (() => {
 })();
 
 // ---------- coming and going ----------
+let film = null; // a camera of its own (see tour)
 let raf = 0, last = 0, slow = 0, frames = 0, plan = null, finish = null; // plan: called every frame with the time since the garden opened, until it calls finish
 const veil = $('veil'), dark = async () => { veil.classList.add('on'); await new Promise(r => setTimeout(r, reduced ? 0 : 340)); };
 function loop(now) {
@@ -8952,6 +8977,8 @@ const Garden = {
   // "watch it play" with nothing new to plant: a look round, and the chef comes to the door
   show(list) { return run(list, { begin3: () => rebuild(list), beginFlat: () => Flat.start(list), plan(three) { let woke = false; return t => { if (!three) { if (t > 6) finish(); } else if (t > 5 && !check) { if (woke) finish(); else { woke = true; knock(); } } }; } }); },
   skip() { if (finish) finish(); },
+  // for watch/: a visit with a plan and a camera of its own. o.arrive = [bed, stars before] brings somebody new
+  tour(list, o) { return run(list, { begin3() { film = o.film || null; if (o.arrive) startArrival(list, ...o.arrive); else rebuild(list); }, beginFlat: () => Flat.start(list), plan: () => t => o.plan(t, { knock, done: finish, busy: !!(check || arrive), veg, clock, find() { if (hider && hider.hid && hider.back === undefined) { hider.back = 0; } } }) }).then(() => { film = null; }); },
   // for tests: stop the clock, step it by hand, and look at one picture
   _step(sec, d = 1 / 15) { cancelAnimationFrame(raf); if (!built) return Flat.step(sec); for (let k = 0; k < Math.round(sec / d) && on; k++) { tick(d); if (plan) plan(clock - openAt); } draw(); },
   _: { knock, touch, get veg() { return veg; }, get hider() { return hider; }, get built() { return built; }, get busy() { return !!(check || arrive); }, get info() { return R.info.render; }, get cam() { return cam; } },

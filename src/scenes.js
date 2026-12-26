@@ -259,6 +259,7 @@ function livePose(t, dt) {
   if (q > 2.3) go('nap'); const p = doze(clamp(q / 2.2, 0, 1)); p.time = 3.2 + clamp(q / 2.2, 0, 1) * 3; return p;
 }
 function liveCam(t) {
+  if (L.film) return L.film(cam, L.view, t);
   const v = L.view, drift = reduced ? 0 : 1;
   // frame the sleeping chef inside L.view: the picture is shifted so its middle is the middle of that area
   const hero = L.title, sx = Math.sin(t * 0.13) * drift, sy = Math.sin(t * 0.09 + 1) * drift;
@@ -305,7 +306,8 @@ const Scenes = {
     if (!ready) return false;
     Scenes.stopLive(); cancelAnimationFrame(raf); if (P) cleanup();
     L = { zoom: 1, dirty: true, ...o };
-    K.setNight(true); K.crate.visible = false; K.chef.root.position.copy(ROOM.nap); K.chef.root.rotation.set(0, 0, 0); K.clearBubbles();
+    if (o.time) K.setTime(o.time); else K.setNight(true);
+    K.crate.visible = false; K.chef.root.position.copy(ROOM.nap); K.chef.root.rotation.set(0, 0, 0); K.clearBubbles();
     if (o.board) { L.st = setupPlay('live', o.board); tint(L.st, 0); }
     if (!o.keep) { live.state = 'nap'; live.noise = 0; live.hold = false; }
     away = o.armAway ? 1 : 0; resize(); K.chef.pose(napPose(liveT), liveT, 0, true); drawLive(0);
@@ -340,6 +342,8 @@ const Scenes = {
     P.spr.forEach(v => { v.fly = null; if (P.name !== 'ending') { v.s.visible = true; v.s.position.copy(v.home); v.s.material.rotation = 0; } P.setMood(v, 'scared'); }); ['fly', 'panic', 'door', 'snort'].forEach(k => P.fired.add(k)); restCrate(true); K.clearBubbles();
     if (d.time) goHome(P);
   },
+  // for watch/: end the scene here (behind a fade)
+  end() { if (P) { P.t = P.def.dur; } },
   // the screen changed shape: land on the board's new place
   reframe(rect) { if (P) P.o.rect = rect; },
   fadeOut() { if (!ready) return; canvas.classList.remove('on'); const st = P; setTimeout(() => { if (P === st && P && !Scenes.active) { cancelAnimationFrame(raf); cleanup(); } }, 620); },
@@ -348,6 +352,8 @@ const Scenes = {
   _live(sec, st) { cancelAnimationFrame(liveRaf); if (st) { live.state = st; live.since = liveT; live.hold = st === 'wake'; } for (let k = 0; k < sec * 15; k++) { liveT += 1 / 15; K.tick(liveT, 1 / 15, 0); K.chef.pose(livePose(liveT, 1 / 15), liveT, 1 / 15); } drawLive(0.01); return live.state; },
   // the back garden (garden.js) is drawn with the same renderer, chef and props
   share: () => ({ R, K, scene, assets }),
+  // for watch/: more scenes, and the shared pieces they are made from
+  add(name, make) { SCENES[name] = make({ THREE, K, V, napPose, clamp, lerp, smooth, seg, BOARD, ROOM, snoreZ, headAt }); },
   _K: () => K, _three: () => ({ R, scene, cam }),
 };
 function dispose(st) { scene.remove(st.group); (st.props || []).forEach(p => p.traverse(o => { if (o.material && o.material.map) o.material.map.dispose(); })); st.group.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); st.tex.dispose(); st.mask.dispose(); }

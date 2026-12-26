@@ -472,8 +472,9 @@ function moveCam(dt) {
   if (arrive) { const q = arrive.q, v = arrive.v[0], late = smooth((arrive.t - 0.9) / 1.2); const tx = lerp(DOOR.x, q.x, late), tz = lerp(1.2, q.z, late), ty = lerp(0.6, q.y + 0.12, late); L0.set(tx, ty, tz); P0.set(lerp(tx + 0.3, q.x + 0.15, late), ty + lerp(0.75, 0.95, late), tz + lerp(3.2, 1.9, late)); rate = 4; }
   if (shot === 'treat' && G.treat && !check && !arrive) { const [x, y, z, d] = G.treat; L0.set(x, y, z); P0.set(x * 0.55, y + 0.75, z + d); rate = 3; }
   if (shot === 'near' && !check && !arrive && veg.length) { const u = (clock - shotAt) / 8, L = rowZ(Math.ceil(N / PER) - 1), z = lerp(L, Math.max(Z0, L - 5), smooth(u)), y = baseY(0, z); P0.set(0.5 - u * 0.5, y + 0.95, z + 2.4); L0.set(-0.15, y + 0.15, z); }
+  if (film) { const q = film(clock - openAt, { P0, L0, rowZ, baseY, plots, N, DOOR, PER, pathX, treat: G.treat, check, arrive }); if (q) { rate = q.rate || 2; if (q.snap) snap = true; } }
   if (snap || reduced) { eye.copy(P0); look.copy(L0); snap = false; } else { const k = 1 - Math.exp(-dt * rate); eye.lerp(P0, k); look.lerp(L0, k); }
-  const d = eye.clone().sub(look), sp = new THREE.Spherical().setFromVector3(d); sp.theta += yaw + (reduced ? 0 : Math.sin(clock * 0.16) * 0.025); sp.phi = clamp(sp.phi - pitch, 0.3, 1.56); d.setFromSpherical(sp); cam.position.copy(look).add(d); { const side = Math.max(2.2, Math.abs(P0.x) + 0.4); cam.position.x = clamp(cam.position.x, -side, side); } cam.position.y = Math.max(cam.position.y, baseY(cam.position.x, cam.position.z) + 0.3); cam.lookAt(look); fov = f; if (cam.fov !== f) { cam.fov = f; cam.updateProjectionMatrix(); }
+  const d = eye.clone().sub(look), sp = new THREE.Spherical().setFromVector3(d); sp.theta += yaw + (reduced ? 0 : Math.sin(clock * 0.16) * 0.025); sp.phi = clamp(sp.phi - pitch, 0.3, 1.56); d.setFromSpherical(sp); cam.position.copy(look).add(d); { const side = Math.max(2.2, Math.abs(P0.x) + 0.4); cam.position.x = clamp(cam.position.x, -side, side); } cam.position.y = Math.max(cam.position.y, baseY(cam.position.x, cam.position.z) + 0.3); cam.lookAt(look); fov = film && film.fov || f; if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
   G.sky.position.set(cam.position.x * 0.92, cam.position.y + 21.5, cam.position.z - 46);
   { const cz2 = cam.position.z, el = Math.atan2(4.5 - cam.position.y, cz2 + 1.7) + 0.045, D = 45; G.moonS.position.set(cam.position.x - D * lerp(0.1, 0.27, smooth(innerWidth / innerHeight - 0.6)), cam.position.y + Math.tan(el) * D, cz2 - D); G.moonS.quaternion.copy(cam.quaternion); }
 }
@@ -556,6 +557,7 @@ const Flat = (() => {
 })();
 
 // ---------- coming and going ----------
+let film = null; // a camera of its own (see tour)
 let raf = 0, last = 0, slow = 0, frames = 0, plan = null, finish = null; // plan: called every frame with the time since the garden opened, until it calls finish
 const veil = $('veil'), dark = async () => { veil.classList.add('on'); await new Promise(r => setTimeout(r, reduced ? 0 : 340)); };
 function loop(now) {
@@ -605,6 +607,8 @@ const Garden = {
   // "watch it play" with nothing new to plant: a look round, and the chef comes to the door
   show(list) { return run(list, { begin3: () => rebuild(list), beginFlat: () => Flat.start(list), plan(three) { let woke = false; return t => { if (!three) { if (t > 6) finish(); } else if (t > 5 && !check) { if (woke) finish(); else { woke = true; knock(); } } }; } }); },
   skip() { if (finish) finish(); },
+  // for watch/: a visit with a plan and a camera of its own. o.arrive = [bed, stars before] brings somebody new
+  tour(list, o) { return run(list, { begin3() { film = o.film || null; if (o.arrive) startArrival(list, ...o.arrive); else rebuild(list); }, beginFlat: () => Flat.start(list), plan: () => t => o.plan(t, { knock, done: finish, busy: !!(check || arrive), veg, clock, find() { if (hider && hider.hid && hider.back === undefined) { hider.back = 0; } } }) }).then(() => { film = null; }); },
   // for tests: stop the clock, step it by hand, and look at one picture
   _step(sec, d = 1 / 15) { cancelAnimationFrame(raf); if (!built) return Flat.step(sec); for (let k = 0; k < Math.round(sec / d) && on; k++) { tick(d); if (plan) plan(clock - openAt); } draw(); },
   _: { knock, touch, get veg() { return veg; }, get hider() { return hider; }, get built() { return built; }, get busy() { return !!(check || arrive); }, get info() { return R.info.render; }, get cam() { return cam; } },

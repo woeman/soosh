@@ -1,0 +1,108 @@
+{
+  "game": "Soosh",
+  "styles": [
+    {
+      "id": "escape",
+      "title": "The great escape",
+      "seconds": 540,
+      "chapters": [
+        {
+          "title": "Early morning",
+          "seconds": 90
+        },
+        {
+          "title": "Mid-morning",
+          "seconds": 90
+        },
+        {
+          "title": "Lunch lull",
+          "seconds": 90
+        },
+        {
+          "title": "Tea time",
+          "seconds": 90
+        },
+        {
+          "title": "Closing up",
+          "seconds": 90
+        },
+        {
+          "title": "Midnight",
+          "seconds": 90
+        }
+      ]
+    },
+    {
+      "id": "combo",
+      "title": "Combo night",
+      "seconds": 180,
+      "chapters": [
+        {
+          "title": "Warm-up",
+          "seconds": 60
+        },
+        {
+          "title": "Double trouble",
+          "seconds": 60
+        },
+        {
+          "title": "The big one",
+          "seconds": 60
+        }
+      ]
+    },
+    {
+      "id": "chef",
+      "title": "The chef’s night",
+      "seconds": 240,
+      "chapters": [
+        {
+          "title": "After closing",
+          "seconds": 60
+        },
+        {
+          "title": "Something moved",
+          "seconds": 60
+        },
+        {
+          "title": "A heavy hand",
+          "seconds": 60
+        },
+        {
+          "title": "Where did they go?",
+          "seconds": 60
+        }
+      ]
+    },
+    {
+      "id": "careful",
+      "title": "Careful cook",
+      "seconds": 160,
+      "chapters": [
+        {
+          "title": "Snow angel",
+          "seconds": 80
+        },
+        {
+          "title": "Snow globe",
+          "seconds": 80
+        }
+      ]
+    },
+    {
+      "id": "garden",
+      "title": "The snowy garden",
+      "seconds": 100,
+      "chapters": [
+        {
+          "title": "First snowdrops",
+          "seconds": 40
+        },
+        {
+          "title": "The whole hill",
+          "seconds": 60
+        }
+      ]
+    }
+  ]
+}

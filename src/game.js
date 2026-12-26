@@ -9,6 +9,8 @@
   const ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
   const easeIO = t => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
 
+  const TV = window.SooshWatch; // the ?watch=1 showreel (watch/), which directs the game itself
+
   // Today's board sits outside the list of levels: it has no number, no stars and no bed in the garden.
   const DAY = -1; let today = Daily.on(new Date());
   const levelAt = i => (i === DAY ? today : LEVELS[i]);
@@ -152,14 +154,15 @@
     const chefRoom = live && !wide() ? Math.min(150, H * 0.17, Math.max(64, spare)) : 0;
     const across = !titleMode && flat() ? W - Math.max(20, W * 0.055) - 268 : W - 16; // sideways, the counters need a column of their own
     const was = [bx, by, cs].join();
-    cs = Math.floor(Math.min(across / (gw + 0.84), (H - top - bottom - chefRoom) / (gh + 0.84), 78));
+    cs = Math.floor(Math.min(across / (gw + 0.84), (H - top - bottom - chefRoom) / (gh + 0.84), TV ? TV.cap() : 78));
     pad = Math.round(cs * 0.42);
     bw = gw * cs + pad * 2; bh = gh * cs + pad * 2;
     bx0 = Math.round((W - bw) / 2);
     by0 = Math.round(top + Math.max(0, (H - top - bottom - bh) / 2));
     if (live && wide()) { bx0 = Math.round(Math.max((W - bw) / 2, W - bw - Math.max(20, W * 0.055))); hud.style.left = $('#score').style.left = ''; document.body.style.setProperty('--bx', bx0 + bw / 2 + 'px'); document.body.style.setProperty('--bw', Math.max(bw, 380) + 'px'); }
     else if (live) by0 = Math.round(H - bottom - bh);
-    if (!titleMode && flat()) { bx0 = Math.round(W - bw - Math.max(20, W * 0.055)); document.body.style.setProperty('--bx', bx0 / 2 + 'px'); document.body.style.setProperty('--bw', Math.min(bx0 - 28, 420) + 'px'); }
+    if (TV && !titleMode && wide() && !flat()) { bx0 = Math.round(TV.boardX(W, bw)); document.body.style.setProperty('--bx', bx0 + bw / 2 + 'px'); }
+    else if (!titleMode && flat()) { bx0 = Math.round(W - bw - Math.max(20, W * 0.055)); document.body.style.setProperty('--bx', bx0 / 2 + 'px'); document.body.style.setProperty('--bw', Math.min(bx0 - 28, 420) + 'px'); }
     bx = bx0 + pad; by = by0 + pad;
     if (!titleMode) { // the column may just have changed width, which can wrap the goals differently
       const end = hud.getBoundingClientRect().bottom; $('#score').style.top = Math.max(end - 8, $('#goals').getBoundingClientRect().bottom + 4) + 'px';
@@ -180,7 +183,8 @@
     bgLive = null;
     if (live) {
       [bgLive, b] = sheet();
-      if (wide()) { const g = b.createLinearGradient(bx0 - cs * 3, 0, bx0 + bw * 0.4, 0); g.addColorStop(0, 'rgba(14,8,10,0)'); g.addColorStop(1, 'rgba(14,8,10,0.62)'); b.fillStyle = g; b.fillRect(0, 0, W, H); }
+      if (TV && wide() && !flat()) TV.shade(b, W, H, bx0, by0, bw, bh, cs);
+      else if (wide()) { const g = b.createLinearGradient(bx0 - cs * 3, 0, bx0 + bw * 0.4, 0); g.addColorStop(0, 'rgba(14,8,10,0)'); g.addColorStop(1, 'rgba(14,8,10,0.62)'); b.fillStyle = g; b.fillRect(0, 0, W, H); }
       else {
         const y0 = by0 - cs * 0.95; paintCounter(b, 0, y0, W, H - y0);
         b.globalCompositeOperation = 'destination-out'; const g = b.createLinearGradient(0, y0, 0, by0 - cs * 0.1); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); b.fillStyle = g; b.fillRect(0, y0 - 1, W, by0 - cs * 0.1 - y0 + 1); b.globalCompositeOperation = 'source-over';
@@ -204,6 +208,7 @@
   // which part of the screen the kitchen shows through
   function liveView() {
     if (titleLive) return wide() ? { view: { x: W * 0.34, y: 0, w: W * 0.66, h: H }, clip: null } : { view: { x: 0, y: H * 0.13, w: W, h: H * 0.5 }, clip: null };
+    if (TV && wide() && !flat()) return { view: TV.view(W, H, bx0, bw), clip: null };
     if (wide()) return { view: { x: 0, y: H * 0.1, w: Math.max(200, bx0), h: H * 0.85 }, clip: null };
     const top = $('#hud').getBoundingClientRect().bottom + 6;
     return { view: { x: 0, y: top, w: W, h: Math.max(60, by0 - top) }, clip: { x: 0, y: 0, w: W, h: Math.min(H, by0) } };
@@ -211,7 +216,7 @@
   function goLive() {
     if (!kitchen()) return;
     titleLive = false; hush = false; layout();
-    if (window.Scenes.live({ ...liveView(), still: !save.live, armAway: !!paw, onWake: chefWakes })) cover = 1;
+    if (window.Scenes.live({ ...liveView(), still: !save.live, armAway: !!paw, onWake: chefWakes, ...(TV && TV.live()) })) cover = 1;
     draw(0); // laying out wiped the picture
   }
   // he sits up: everyone holds their breath until he drops off again
@@ -330,8 +335,8 @@
     $('#pips').hidden = levelIdx === DAY;
     if (!demo && levelIdx !== DAY) { save.last = levelIdx; persist(); } // the title's own demo doesn't move your place
     demoBoard = demo; lent = watching && !opts.board; fast = 1; finaleT = 0;
-    game = levelIdx === DAY ? Daily.deal(today, opts.board) : opts.board ? Game.unpack(LEVELS[levelIdx], opts.board) : new Game(LEVELS[levelIdx]);
-    pillRoom = watching && !demo ? 50 : 0; queued = null; hurry = false; met = []; coach(); showPill();
+    game = levelIdx === DAY ? Daily.deal(today, opts.board) : opts.board ? Game.unpack(LEVELS[levelIdx], opts.board) : new Game(LEVELS[levelIdx], opts.seed);
+    pillRoom = watching && !demo && !TV ? 50 : 0; queued = null; hurry = false; met = []; coach(); showPill();
     goalShown = game.collected.slice(); pendingGoal = new Array(TYPES.length).fill(0);
     shownScore = game.score; scoreTween = null; sel = -1; hintCells = null; busy = ending = false; down = null;
     const mid = (x, y) => Math.abs(x - 3) + Math.abs(y - 4); // the key cursor starts on a real square
@@ -762,7 +767,7 @@
     // bonus: moves left wake rollers, and any specials nobody used go off too
     finaleT = performance.now(); const woken = game.finale(5);
     if (woken) {
-      if (woken.length) popups.push({ x: bx0 + bw / 2, y: by0 + bh * 0.3, text: `${leftAtWin} move${leftAtWin === 1 ? '' : 's'} left!`, life: 0, cheer: true });
+      if (woken.length && !TV) popups.push({ x: bx0 + bw / 2, y: by0 + bh * 0.3, text: `${leftAtWin} move${leftAtWin === 1 ? '' : 's'} left!`, life: 0, cheer: true });
       woken.forEach((i, k) => later(k * 0.1, () => { const p = game.c[i], sp = p && sprites.get(p.id); if (sp) { sp.s = p.s; sp.flash = 1; sp.pop = 1; Sfx.make(); } }));
       updateHud();
       await wait(0.6);
@@ -774,6 +779,7 @@
     await wait(0.4);
     hurry = false; $('#skip').hidden = true;
     const lv = game.level;
+    if (TV) { busy = false; return TV.won(stars); }
     if (day) return dayDone();
     if (stars > had || watching) setTimeout(() => window.Garden && Garden.prepare(Beds.list(save, LEVELS)), 700);
     const wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '10px';
@@ -814,6 +820,7 @@
     await Garden.visit(Beds.list(save, LEVELS)); toTitle();
   }
   async function loseFlow() {
+    if (TV) return TV.lost();
     busy = ending = true;
     Sfx.lose(); Music.sting('lose'); if (kitchen()) window.Scenes.wakeUp(true);
     sprites.forEach(s => (s.shock = 1.2));
@@ -843,6 +850,7 @@
   let botTurns = 0;
   async function botTurn() {
     if (!watching || busy || mode !== 'play' || !game) return;
+    if (TV) return TV.turn();
     const turn = ++botTurns;
     await wait(0.6);
     if (turn !== botTurns || !watching || busy || mode !== 'play' || !game.settled()) return;
@@ -1437,5 +1445,11 @@
     redraw: () => draw(0), cell: cellPx,
   };
 
-  Produce.ready.then(() => { toTitle(); requestAnimationFrame(frame); }); // once the pictures of the veg are in
+  if (TV) TV.join({ // what the showreel may steer
+    startLevel, runScene, goLive, showHud, hideScreens, updateHud, later, wait, chefWakes, cellPx,
+    begin(i, seed) { demo = false; watching = true; hideScreens(); levelRun++; titleLive = false; return startLevel(i, { seed }); },
+    over() { ending = false; busy = false; }, get escaping() { return escapers.length; }, get clock() { return clock; }, get rect() { return { x: bx0, y: by0, w: bw, h: bh, cs, pad }; },
+    get mode() { return mode; }, set mode(m) { mode = m; }, set hand(h) { botHand = h; }, set glance(i) { sel = i; }, get sprites() { return sprites; }, get board() { return surf.canvas; },
+  });
+  Produce.ready.then(() => { if (TV) TV.start(); else toTitle(); requestAnimationFrame(frame); }); // once the pictures of the veg are in
 })();

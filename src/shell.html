@@ -26,6 +26,8 @@
 <link rel="modulepreload" href="vendor/jsm/libs/meshopt_decoder.module.js">
 <link rel="preload" as="fetch" crossorigin href="models/chef.glb">
 <link rel="preload" as="fetch" crossorigin href="models/kitchen.glb">
+<!-- "?watch=1": the game plays itself for a viewer. Nothing of it loads otherwise (see watch/README.md) -->
+<script>if (new URLSearchParams(location.search).get('watch') === '1') document.write(['watch-kit', 'boot'].map(f => `<script src="watch/${f}.js" data-game="soosh"><\/script>`).join(''));</script>
 </head>
 <body>
 <div id="app">
@@ -132,6 +134,7 @@
 <script>
 /*@@BEDS@@*/
 </script>
+<script>if (window.WatchKit && WatchKit.on) document.write(['player', 'shots', 'watch'].map(f => `<script src="watch/${f}.js"><\/script>`).join(''));</script>
 <script>
 /*@@GAME@@*/
 </script>
