@@ -116,9 +116,9 @@
       { title: 'Midnight', secs: 119, go: [() => board({ level: 50, seed: 9035, open: 'chapter6', side: 'left', slips: [3], shots: ['nap', 'low', 'street', 'face'] }), () => story({ name: 'ending', level: 50, secs: 12.6 }), () => garden({ n: 60, steps: [['walk', 16], ['rise', 13]] })] },
     ] },
     { id: 'combo', title: 'Combo night', parts: [
-      { title: 'Warm-up', secs: 50, go: [() => board({ level: 1, seed: 8998, taste: 'showy', open: 'glide-crowd', time: 'tea', shots: ['nap', 'low'] })] },
-      { title: 'Double trouble', secs: 50, go: [() => board({ level: 5, seed: 7259, taste: 'showy', open: 'glide-along', time: 'dusk', side: 'left', shots: ['nap', 'street'] })] },
-      { title: 'The big one', secs: 76, go: [() => board({ level: 12, seed: 7481, taste: 'showy', open: 'glide-over', shots: ['nap', 'low', 'face'] }), () => garden({ n: 60, steps: [['rise', 9]] })] },
+      { title: 'Warm-up', secs: 52, go: [() => board({ level: 1, seed: 8998, taste: 'showy', open: 'glide-crowd', time: 'tea', shots: ['nap', 'low'] })] },
+      { title: 'Double trouble', secs: 53, go: [() => board({ level: 5, seed: 7259, taste: 'showy', open: 'glide-along', time: 'dusk', side: 'left', shots: ['nap', 'street'] })] },
+      { title: 'The big one', secs: 75, go: [() => board({ level: 12, seed: 7481, taste: 'showy', open: 'glide-over', shots: ['nap', 'low', 'face'] }), () => garden({ n: 60, steps: [['rise', 9]] })] },
     ] },
     { id: 'chef', title: 'The chef\u2019s night', parts: [
       { title: 'After closing', secs: 36, go: [() => story({ name: 'chapter5', level: 40, secs: 14 }), () => kitchen({ shots: [['nap', 4], ['face', 8], ['cat', 8]] })] },

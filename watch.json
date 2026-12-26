@@ -35,19 +35,19 @@
     {
       "id": "combo",
       "title": "Combo night",
-      "seconds": 176,
+      "seconds": 180,
       "chapters": [
         {
           "title": "Warm-up",
-          "seconds": 50
+          "seconds": 52
         },
         {
           "title": "Double trouble",
-          "seconds": 50
+          "seconds": 53
         },
         {
           "title": "The big one",
-          "seconds": 76
+          "seconds": 75
         }
       ]
     },
