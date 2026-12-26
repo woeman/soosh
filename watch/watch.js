@@ -108,30 +108,30 @@
   // Seeds come from watch/scout.mjs. secs are measured lengths, also in watch.json.
   const STYLES = [
     { id: 'escape', title: 'The great escape', parts: [
-      { title: 'Early morning', secs: 90, go: [() => board({ level: 0, seed: 12069, open: 'chapter1', time: 'dawn', shots: ['nap', 'low', 'face'] }), () => garden({ n: 4, arrive: true, steps: [['along', 8]] })] },
-      { title: 'Mid-morning', secs: 90, go: [() => board({ level: 10, seed: 9812, open: 'chapter2', time: 'morning', side: 'left', shots: ['nap', 'street', 'face'] }), () => garden({ n: 9, arrive: true, steps: [['rise', 10]] })] },
-      { title: 'Lunch lull', secs: 90, go: [() => board({ level: 20, seed: 8554, open: 'chapter3', time: 'noon', slips: [2], shots: ['nap', 'low', 'street'] }), () => garden({ n: 16, steps: [['along', 8], ['knock', 0]] })] },
-      { title: 'Tea time', secs: 90, go: [() => board({ level: 30, seed: 10145, open: 'chapter4', time: 'tea', side: 'left', shots: ['nap', 'face', 'low'] }), () => garden({ n: 28, arrive: true, steps: [['walk', 13]] })] },
-      { title: 'Closing up', secs: 90, go: [() => board({ level: 40, seed: 11514, open: 'chapter5', time: 'dusk', shots: ['nap', 'street', 'low'] }), () => garden({ n: 40, steps: [['rise', 12], ['find', 3]] })] },
-      { title: 'Midnight', secs: 90, go: [() => board({ level: 50, seed: 9035, open: 'chapter6', side: 'left', slips: [3], shots: ['nap', 'low', 'street', 'face'] }), () => story({ name: 'ending', level: 50, secs: 12.6 }), () => garden({ n: 60, steps: [['walk', 16], ['rise', 13]] })] },
+      { title: 'Early morning', secs: 73, go: [() => board({ level: 0, seed: 12069, open: 'chapter1', time: 'dawn', shots: ['nap', 'low', 'face'] }), () => garden({ n: 4, arrive: true, steps: [['along', 8]] })] },
+      { title: 'Mid-morning', secs: 79, go: [() => board({ level: 10, seed: 9812, open: 'chapter2', time: 'morning', side: 'left', shots: ['nap', 'street', 'face'] }), () => garden({ n: 9, arrive: true, steps: [['rise', 10]] })] },
+      { title: 'Lunch lull', secs: 96, go: [() => board({ level: 20, seed: 8554, open: 'chapter3', time: 'noon', slips: [2], shots: ['nap', 'low', 'street'] }), () => garden({ n: 16, steps: [['along', 8], ['knock', 0]] })] },
+      { title: 'Tea time', secs: 102, go: [() => board({ level: 30, seed: 10145, open: 'chapter4', time: 'tea', side: 'left', shots: ['nap', 'face', 'low'] }), () => garden({ n: 28, arrive: true, steps: [['walk', 13]] })] },
+      { title: 'Closing up', secs: 87, go: [() => board({ level: 40, seed: 11514, open: 'chapter5', time: 'dusk', shots: ['nap', 'street', 'low'] }), () => garden({ n: 40, steps: [['rise', 12], ['find', 3]] })] },
+      { title: 'Midnight', secs: 119, go: [() => board({ level: 50, seed: 9035, open: 'chapter6', side: 'left', slips: [3], shots: ['nap', 'low', 'street', 'face'] }), () => story({ name: 'ending', level: 50, secs: 12.6 }), () => garden({ n: 60, steps: [['walk', 16], ['rise', 13]] })] },
     ] },
     { id: 'combo', title: 'Combo night', parts: [
-      { title: 'Warm-up', secs: 60, go: [() => board({ level: 1, seed: 8998, taste: 'showy', open: 'glide-crowd', time: 'tea', shots: ['nap', 'low'] })] },
-      { title: 'Double trouble', secs: 60, go: [() => board({ level: 5, seed: 7259, taste: 'showy', open: 'glide-along', time: 'dusk', side: 'left', shots: ['nap', 'street'] })] },
-      { title: 'The big one', secs: 60, go: [() => board({ level: 12, seed: 7481, taste: 'showy', open: 'glide-over', shots: ['nap', 'low', 'face'] }), () => garden({ n: 60, steps: [['rise', 9]] })] },
+      { title: 'Warm-up', secs: 50, go: [() => board({ level: 1, seed: 8998, taste: 'showy', open: 'glide-crowd', time: 'tea', shots: ['nap', 'low'] })] },
+      { title: 'Double trouble', secs: 50, go: [() => board({ level: 5, seed: 7259, taste: 'showy', open: 'glide-along', time: 'dusk', side: 'left', shots: ['nap', 'street'] })] },
+      { title: 'The big one', secs: 76, go: [() => board({ level: 12, seed: 7481, taste: 'showy', open: 'glide-over', shots: ['nap', 'low', 'face'] }), () => garden({ n: 60, steps: [['rise', 9]] })] },
     ] },
     { id: 'chef', title: 'The chef\u2019s night', parts: [
-      { title: 'After closing', secs: 60, go: [() => story({ name: 'chapter5', level: 40, secs: 14 }), () => kitchen({ shots: [['nap', 4], ['face', 8], ['cat', 8]] })] },
-      { title: 'Something moved', secs: 60, go: [() => story({ name: 'chapter6', level: 50, secs: 13.6 }), () => garden({ n: 32, steps: [['along', 7], ['knock', 0]] })] },
-      { title: 'A heavy hand', secs: 60, go: [() => story({ name: 'chapter3', level: 20, secs: 13.8 }), () => story({ name: 'chapter4', level: 30, secs: 13.6 }), () => kitchen({ time: 'tea', shots: [['low', 4], ['street', 6], ['wake', 6]] })] },
-      { title: 'Where did they go?', secs: 60, go: [() => story({ name: 'ending', level: 50, secs: 12.6 }), () => garden({ n: 52, steps: [['walk', 14], ['rise', 10]] })] },
+      { title: 'After closing', secs: 36, go: [() => story({ name: 'chapter5', level: 40, secs: 14 }), () => kitchen({ shots: [['nap', 4], ['face', 8], ['cat', 8]] })] },
+      { title: 'Something moved', secs: 41, go: [() => story({ name: 'chapter6', level: 50, secs: 13.6 }), () => garden({ n: 32, steps: [['along', 7], ['knock', 0]] })] },
+      { title: 'A heavy hand', secs: 47, go: [() => story({ name: 'chapter3', level: 20, secs: 13.8 }), () => story({ name: 'chapter4', level: 30, secs: 13.6 }), () => kitchen({ time: 'tea', shots: [['low', 4], ['street', 6], ['wake', 6]] })] },
+      { title: 'Where did they go?', secs: 40, go: [() => story({ name: 'ending', level: 50, secs: 12.6 }), () => garden({ n: 52, steps: [['walk', 14], ['rise', 10]] })] },
     ] },
     { id: 'careful', title: 'Careful cook', parts: [
-      { title: 'Snow angel', secs: 80, go: [() => board({ level: 27, seed: 7148, taste: 'careful', calm: 1.6, open: 'glide-face', side: 'left', slips: [2], shots: ['face', 'nap', 'low'] })] },
-      { title: 'Snow globe', secs: 80, go: [() => board({ level: 40, seed: 7370, taste: 'careful', calm: 1.6, open: 'glide-along', time: 'dusk', shots: ['low', 'face', 'nap'] }), () => garden({ n: 20, arrive: true, steps: [['along', 8]] })] },
+      { title: 'Snow angel', secs: 73, go: [() => board({ level: 27, seed: 7148, taste: 'careful', calm: 1.6, open: 'glide-face', side: 'left', slips: [2], shots: ['face', 'nap', 'low'] })] },
+      { title: 'Snow globe', secs: 79, go: [() => board({ level: 40, seed: 7370, taste: 'careful', calm: 1.6, open: 'glide-along', time: 'dusk', shots: ['low', 'face', 'nap'] }), () => garden({ n: 20, arrive: true, steps: [['along', 8]] })] },
     ] },
     { id: 'garden', title: 'The snowy garden', parts: [
-      { title: 'First snowdrops', secs: 40, go: [() => garden({ n: 8, arrive: true, steps: [['along', 9]] }), () => garden({ n: 16, steps: [['walk', 11], ['knock', 0]] })] },
+      { title: 'First snowdrops', secs: 47, go: [() => garden({ n: 8, arrive: true, steps: [['along', 9]] }), () => garden({ n: 16, steps: [['walk', 11], ['knock', 0]] })] },
       { title: 'The whole hill', secs: 60, go: [() => garden({ n: 36, steps: [['along', 9], ['rise', 11], ['find', 3]] }), () => garden({ n: 60, steps: [['walk', 18], ['rise', 14]] })] },
     ] },
   ];

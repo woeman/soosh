@@ -4,99 +4,99 @@
     {
       "id": "escape",
       "title": "The great escape",
-      "seconds": 540,
+      "seconds": 556,
       "chapters": [
         {
           "title": "Early morning",
-          "seconds": 90
+          "seconds": 73
         },
         {
           "title": "Mid-morning",
-          "seconds": 90
+          "seconds": 79
         },
         {
           "title": "Lunch lull",
-          "seconds": 90
+          "seconds": 96
         },
         {
           "title": "Tea time",
-          "seconds": 90
+          "seconds": 102
         },
         {
           "title": "Closing up",
-          "seconds": 90
+          "seconds": 87
         },
         {
           "title": "Midnight",
-          "seconds": 90
+          "seconds": 119
         }
       ]
     },
     {
       "id": "combo",
       "title": "Combo night",
-      "seconds": 180,
+      "seconds": 176,
       "chapters": [
         {
           "title": "Warm-up",
-          "seconds": 60
+          "seconds": 50
         },
         {
           "title": "Double trouble",
-          "seconds": 60
+          "seconds": 50
         },
         {
           "title": "The big one",
-          "seconds": 60
+          "seconds": 76
         }
       ]
     },
     {
       "id": "chef",
       "title": "The chef’s night",
-      "seconds": 240,
+      "seconds": 164,
       "chapters": [
         {
           "title": "After closing",
-          "seconds": 60
+          "seconds": 36
         },
         {
           "title": "Something moved",
-          "seconds": 60
+          "seconds": 41
         },
         {
           "title": "A heavy hand",
-          "seconds": 60
+          "seconds": 47
         },
         {
           "title": "Where did they go?",
-          "seconds": 60
+          "seconds": 40
         }
       ]
     },
     {
       "id": "careful",
       "title": "Careful cook",
-      "seconds": 160,
+      "seconds": 152,
       "chapters": [
         {
           "title": "Snow angel",
-          "seconds": 80
+          "seconds": 73
         },
         {
           "title": "Snow globe",
-          "seconds": 80
+          "seconds": 79
         }
       ]
     },
     {
       "id": "garden",
       "title": "The snowy garden",
-      "seconds": 100,
+      "seconds": 107,
       "chapters": [
         {
           "title": "First snowdrops",
-          "seconds": 40
+          "seconds": 47
         },
         {
           "title": "The whole hill",
